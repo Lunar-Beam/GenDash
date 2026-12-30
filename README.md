@@ -12,7 +12,30 @@ NDash was made for the Hyundai Elantra N. Some gauges use that car's N Mode data
 
 GenDash needs a Standard Gen5W head unit that already runs NEMESIS 1.17 or newer.
 
-## Build it
+## Run it on a PC
+
+This builds GenDash, starts the Android emulator and opens the app with a simulated car. The first run takes about a minute.
+
+```
+python scripts/run-pc.py
+```
+
+Run it again after changing code. To switch what the simulated car is doing:
+
+```
+python scripts/run-pc.py pull
+```
+
+| Scene | What happens |
+| --- | --- |
+| `drive` | A relaxed drive on a loop. This is the default. |
+| `pull` | Full throttle from a stop to about 220 km/h, then braking |
+| `parked` | Idling in P with the handbrake on |
+| `lost` | A drive where the readings drop out and come back |
+
+You need Python 3, a JDK (17 or newer), and Android Studio with an SDK platform, build tools, the emulator and one system image. The simulated readings are made up, not taken from a G70. That code is in `gendash/src/pc` and never goes in the car build.
+
+## Build it for the car
 
 See [BUILDING.md](BUILDING.md).
 
