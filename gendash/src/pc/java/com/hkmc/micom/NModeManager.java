@@ -28,10 +28,12 @@ public class NModeManager {
         for (int tick = 0; listener == target; tick++) {
             SimCar car = PcApp.now();
             if (car.signal) {
-                target.onPowerTorqueTurboBoostReceived(car.powerPacket());
-                target.onGForceDataReceived(car.chassisPacket());
+                if (car.performance) {
+                    target.onPowerTorqueTurboBoostReceived(car.powerPacket());
+                    target.onGForceDataReceived(car.chassisPacket());
+                }
                 if (tick % 20 == 0) target.onOilCoolantTemperature(car.temperaturePacket());
-                if (car.mode != mode) target.onIndividualDriveModeChanged(new DriveMode(mode = car.mode));
+                if (car.performance && car.mode != mode) target.onIndividualDriveModeChanged(new DriveMode(mode = car.mode));
             }
             SystemClock.sleep(50);
         }

@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MAIN, WORK = ROOT / "gendash/src/main", ROOT / "build/pc"
-SCENES = ("parked", "drive", "pull", "lost")
+SCENES = ("parked", "drive", "pull", "lost", "g70")
 AVD, APP = "GenDash", "one.gendash.pc"
 WIDTH, HEIGHT, DENSITY = 1920, 720, 240  # Read from a 2022+ G70.
 OEM = ROOT / "gendash/oem"  # Optional art and font from your own car. Never committed.

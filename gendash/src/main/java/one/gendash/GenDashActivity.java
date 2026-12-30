@@ -610,7 +610,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
             return;
         }
         FactoryNModeFeed.DashboardFrame dash = page == Page.DASH || page == Page.MY_DASH_EDIT
-                ? engine.dashboard(page == Page.DASH && shiftLab.enabled, shiftPattern) : null;
+                ? engine.dashboard(page == Page.DASH && shiftLab.enabled, shiftPattern, hscan.get(Metric.RPM), factorySpeedAt) : null;
         long now = dash == null ? SystemClock.elapsedRealtime() : dash.at;
         if (page == Page.MY_DASH_EDIT && !myDashEditingAllowed(now) && pauseMyDash()) return;
         if (lookShare != null || steeringDirectionDialog != null) {
@@ -1267,7 +1267,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         }
         float speed = freshMyDashPoll(now) ? hscan.get(Metric.SPEED) : Float.NaN;
         float revs = dash.rpmAt >= 0 && dash.rpmAt <= now && now - dash.rpmAt < 500
-                ? dash.readings.get(Metric.RPM) : Float.NaN;
+                ? hscan.withReadingsFrom(dash.readings).get(Metric.RPM) : Float.NaN;
         tributeLayer.display(units.get(Metric.SPEED), speed, revs, shiftLab, dash.cue, samplingLog);
         // Stay inside GenDash. An automatic theme change can rebuild this activity's content.
         if (tributeLayer.getParent() == null) {

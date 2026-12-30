@@ -47,6 +47,7 @@ python scripts/run-pc.py pull
 | `pull` | Full throttle from a stop to about 135 mph, then braking |
 | `parked` | Idling in P with the parking brake on |
 | `lost` | A drive where the readings drop out and come back |
+| `g70` | A drive with only the signals a real G70 has sent so far |
 
 You need Python 3, a JDK (17 or newer), and Android Studio with an SDK platform, build tools, the emulator and one system image. The simulated readings are made up, not taken from a G70. That code is in `gendash/src/pc` and never goes in the car build.
 

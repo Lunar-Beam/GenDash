@@ -27,6 +27,7 @@ final class FactoryTelemetryFeed {
     private static final String LIBRARY = "com.hkmc.ext.hcan";
     private static final String SERVICE = "tm_hscan_service";
     private static final String SPEED_API = "com.hkmc.telematics.hscan.tm_interface.ITM_HSCANService";
+    private static final String SIGNAL_TYPES = "com.hkmc.telematics.hscan.tm_interface.TM_HSCANAdapter$CAN_SIGNAL_TYPE";
     interface Dashboard { boolean active(); }
     private static final long TIMEOUT_MS = 1500;
     private static final int SELECTOR_HISTORY_LIMIT = 6;
@@ -342,6 +343,7 @@ final class FactoryTelemetryFeed {
         private final Object service;
         private final Method getCarSpeed;
         private final ParkReader park;
+        private boolean engineSeen;
         private final EnumMap<FactoryChannel, FactoryGetter> extraGetters = new EnumMap<>(FactoryChannel.class);
 
         private Reader(IBinder binder, Object service, Method getCarSpeed, Class<?> api, ParkReader park) {
@@ -350,7 +352,16 @@ final class FactoryTelemetryFeed {
             this.getCarSpeed = getCarSpeed;
             this.park = park;
             for (FactoryChannel channel : FactoryChannel.values()) {
-                extraGetters.put(channel, FactoryGetter.bind(api, channel.getter, false));
+                extraGetters.put(channel, channel == FactoryChannel.RPM ? bindRpm(api)
+                        : FactoryGetter.bind(api, channel.getter, false));
+            }
+        }
+
+        private static FactoryGetter bindRpm(Class<?> api) {
+            try {
+                return FactoryGetter.bindRpm(api, Class.forName(SIGNAL_TYPES, false, api.getClassLoader()));
+            } catch (ClassNotFoundException | LinkageError absent) {
+                return FactoryGetter.unavailable(FactoryGetter.Status.NOT_EXPOSED);
             }
         }
 
@@ -399,6 +410,8 @@ final class FactoryTelemetryFeed {
             for (Map.Entry<FactoryChannel, FactoryGetter> entry : extraGetters.entrySet()) {
                 FactoryChannel channel = entry.getKey();
                 FactoryGetter.Sample sample = entry.getValue().read(service, observedAt);
+                // Zero is also the default before any engine message. Trust it only after a real reading.
+                if (channel == FactoryChannel.RPM && !(engineSeen |= sample.raw > 0)) continue;
                 if (sample.status == FactoryGetter.Status.VALUE) data.put(channel, sample.raw);
                 if (channel == FactoryChannel.SELECTOR) selector = sample;
                 if (channel == FactoryChannel.BATTERY) battery = sample;

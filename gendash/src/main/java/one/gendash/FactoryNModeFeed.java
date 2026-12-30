@@ -271,9 +271,10 @@ final class FactoryNModeFeed {
                 observation == null ? -1 : observation.timestamp);
     }
 
-    DashboardFrame dashboard(boolean enabled, ShiftPattern pattern) {
+    /** The polled engine speed stands in when the car sends no N Mode packets. */
+    DashboardFrame dashboard(boolean enabled, ShiftPattern pattern, float polledRpm, long polledAt) {
         Session current = session;
-        return current == null ? noDashboard(pattern, SystemClock.elapsedRealtime()) : current.dashboard(enabled, pattern);
+        return current == null ? noDashboard(pattern, SystemClock.elapsedRealtime()) : current.dashboard(enabled, pattern, polledRpm, polledAt);
     }
 
     static final class DashboardFrame {
@@ -584,15 +585,21 @@ final class FactoryNModeFeed {
 
         synchronized Frame readings(long now) { return mergeReadings(now); }
 
-        synchronized DashboardFrame dashboard(boolean enabled, ShiftPattern pattern) {
+        synchronized DashboardFrame dashboard(boolean enabled, ShiftPattern pattern, float polledRpm, long polledAt) {
             // Capture time inside the existing read lock. Reception cannot change RPM between the tach and cue.
             long nowNs = SystemClock.elapsedRealtimeNanos();
             long now = nowNs / 1_000_000L;
             if (closed) return noDashboard(pattern, now);
             Frame readings = mergeReadings(now);
-            ShiftPattern.Cue cue = pattern.step(enabled, readings.get(Metric.RPM), power == null ? -1 : power.timestamp, now);
+            float rpm = readings.get(Metric.RPM);
+            long rpmAt = power == null ? -1 : power.timestamp;
+            if (Float.isNaN(rpm)) {
+                rpm = polledRpm;
+                rpmAt = polledAt;
+            }
+            ShiftPattern.Cue cue = pattern.step(enabled, rpm, rpmAt, now);
             return new DashboardFrame(now, readings, temperatures, cue,
-                    power == null ? -1 : power.timestamp, tribute.freshAt(nowNs));
+                    rpmAt, tribute.freshAt(nowNs));
         }
 
         private Frame mergeReadings(long now) {

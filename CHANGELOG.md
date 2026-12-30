@@ -1,5 +1,10 @@
 # Changelog
 
+## GenDash 0.5.1 · Android build 51
+
+- RPM now works from the G70's own engine reading when the car sends no N Mode data. This also covers the shift light, peaks, graphs and logs. It was found in the G70's software and still needs a check in the car.
+- `python scripts/run-pc.py g70` simulates only the signals a real G70 has sent so far.
+
 ## GenDash 0.5.0 · Android build 50
 
 - Renamed the app from NDash to GenDash, with its own app ID, `one.gendash`. It installs beside NDash and does not share its data or settings.

@@ -90,7 +90,8 @@ final class PerformanceTelemetry {
         BRAKE(Metric.BRAKE_INPUT, "getCylPrsrVal"),
         STEERING(Metric.STEERING_ANGLE, "navi_getSasAngleVal"),
         BATTERY(Metric.BATTERY_CHARGE, "getBatSoc"),
-        SELECTOR(Metric.GEAR_SELECTOR, "getGearPosition");
+        SELECTOR(Metric.GEAR_SELECTOR, "getGearPosition"),
+        RPM(Metric.RPM, null); // See FactoryGetter.bindRpm.
 
         final Metric metric;
         final String getter;
@@ -104,6 +105,7 @@ final class PerformanceTelemetry {
             if (Float.isNaN(raw) || Float.isInfinite(raw)) return Float.NaN;
             switch (this) {
                 case PEDAL: return raw >= 0 && raw <= 254 ? raw : Float.NaN;
+                case RPM: return raw >= 0 && raw <= 10000 ? raw : Float.NaN;
                 case BRAKE: return raw >= 0 ? raw : Float.NaN;
                 // getBatSoc can return a default zero rather than a measured charge.
                 case BATTERY: return raw > 0 && raw <= 100 ? raw : Float.NaN;

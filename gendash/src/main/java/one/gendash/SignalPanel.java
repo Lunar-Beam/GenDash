@@ -19,7 +19,7 @@ import one.gendash.PerformanceTelemetry.Unit;
 /** Diagnostics are about sample availability. A live value does not imply known calibration. */
 final class SignalPanel extends LinearLayout {
     static final long POLL_AGE_MS = 1500;
-    private static final Metric[] POLLED = {Metric.SPEED, Metric.GEAR_SELECTOR, Metric.PEDAL_INPUT, Metric.BRAKE_INPUT,
+    private static final Metric[] POLLED = {Metric.SPEED, Metric.RPM, Metric.GEAR_SELECTOR, Metric.PEDAL_INPUT, Metric.BRAKE_INPUT,
             Metric.STEERING_ANGLE, Metric.BATTERY_CHARGE};
     private static final Metric[] ENGINE = {Metric.RPM, Metric.BOOST, Metric.OIL_TEMP, Metric.COOLANT_TEMP,
             Metric.G_LONGITUDINAL, Metric.G_LATERAL, Metric.POWER, Metric.TORQUE};

@@ -179,7 +179,7 @@ public class RecoveryTest {
         feed.restart(last, false);
         Handler.drain();
         ShiftPattern pattern = new ShiftPattern(6000, 0);
-        FactoryNModeFeed.DashboardFrame held = feed.dashboard(false, pattern);
+        FactoryNModeFeed.DashboardFrame held = feed.dashboard(false, pattern, Float.NaN, -1);
         require(!held.readings.hasReadings() && !held.readings.hasColdOil(), "no fresh evidence or cold oil reminder on resume");
         require(feed.feeds().snapshot(FeedHealth.Feed.TEMPERATURE, ms).count == 0, "held oil is not a receipt");
         ms++;
@@ -188,7 +188,7 @@ public class RecoveryTest {
         TemperatureSamples snapshot = held.temperatures;
         require(snapshot.oil.state(held.at) == HELD && snapshot.oil.display(held.at) == 59.75f
                 && snapshot.coolant.state(held.at) == UNSEEN, "late packet must not blank or rewrite pending draw");
-        require(feed.dashboard(false, pattern).readings.get(OIL_TEMP) == 80, "next draw has new sample");
+        require(feed.dashboard(false, pattern, Float.NaN, -1).readings.get(OIL_TEMP) == 80, "next draw has new sample");
     }
 
     static void homeDuringTeardown() {

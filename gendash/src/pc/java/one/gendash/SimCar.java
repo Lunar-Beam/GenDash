@@ -3,7 +3,7 @@ package one.gendash;
 
 /** PC build only. A made-up car: every reading is a pure function of the scene and its elapsed time. */
 public final class SimCar {
-    public enum Scene { PARKED, DRIVE, PULL, LOST }
+    public enum Scene { PARKED, DRIVE, PULL, LOST, G70 }
 
     private static final double G_KMH_PER_S = 35.30394;
     private static final double G_PER_COUNT = 0.000127465;
@@ -16,11 +16,12 @@ public final class SimCar {
 
     // Units match what the app shows: km/h, rpm, psi, °C, degrees, g. Load is 0 to 1.
     public final double speed, rpm, boost, load, oil, coolant, steering, lateral, longitudinal;
-    public final boolean park, handbrake, signal;
+    public final boolean park, handbrake, signal, performance;
     public final int mode;
 
     private SimCar(Scene scene, double t) {
         signal = scene != Scene.LOST || t % 25 < 12;
+        performance = scene != Scene.G70; // A real G70 sent temperatures but no other N Mode packets.
         park = handbrake = scene == Scene.PARKED;
         mode = scene == Scene.PULL ? 1 : 0; // Sport, Normal.
         speed = speed(scene, t);

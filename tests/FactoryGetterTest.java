@@ -23,7 +23,25 @@ final class FactoryGetterTest {
         require(FactoryGetter.bind(LocalService.class, "getGearPStatus", false).read(source, 500).status == Status.UNSUPPORTED_TYPE,
                 "do not reinterpret a boolean as a battery charge or raw gear value");
         handbrake();
+        engineSpeed();
         System.out.println("GenDash named factory getter type, denied/missing, and transient failure recovery checks passed.");
+    }
+
+    public static final class Types { public static final byte CAN_GET_RPM = 3; }
+    public static final class MovedTypes { public static final byte CAN_GET_RPM = 1; }
+    public static final class Can {
+        public float setCanSignalValue(int type, int value) {
+            require(type == 3 && value == 0, "never use a type that stores a value");
+            return 742.5f;
+        }
+    }
+
+    private static void engineSpeed() {
+        require(FactoryGetter.bindRpm(Can.class, Types.class).read(new Can(), 0).raw == 742.5f, "read the engine speed");
+        for (Class<?> types : new Class<?>[]{MovedTypes.class, Can.class})
+            require(FactoryGetter.bindRpm(Can.class, types).read(new Can(), 0).status == Status.NOT_EXPOSED,
+                    "never call it when the library does not name type 3 as the RPM getter");
+        require(FactoryGetter.bindRpm(LocalService.class, Types.class).read(null, 0).status == Status.NOT_EXPOSED, "missing call");
     }
 
     private static void handbrake() {

@@ -10,7 +10,7 @@ body:
     id: gendash-version
     attributes:
       label: GenDash version
-      placeholder: "0.5.0 (build 50)"
+      placeholder: "0.5.1 (build 51)"
     validations:
       required: true
   - type: input

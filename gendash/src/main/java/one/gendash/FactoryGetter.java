@@ -7,7 +7,7 @@ import java.math.BigInteger;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
-/** A single allowlisted, zero-argument factory getter and its per-connection retry state. */
+/** A single allowlisted factory getter and its per-connection retry state. Only RPM takes arguments. */
 final class FactoryGetter {
     private static final long RETRY_MS = 1000;
     private static final String CHARGE_GETTER = "getBatSoc";
@@ -34,6 +34,7 @@ final class FactoryGetter {
     }
 
     private final Method getter;
+    private Object[] arguments = {};
     private final boolean allowBoolean;
     private final boolean primaryCharge;
     private Sample issue;
@@ -52,6 +53,26 @@ final class FactoryGetter {
 
     static FactoryGetter bindHandbrake(Class<?> api) {
         return bindInt(api, "getParkingBrakeStatus");
+    }
+
+    /**
+     * Engine speed on cars that send no N Mode packets. The factory call is named setCanSignalValue, but its
+     * CAN_GET_RPM type only returns the last engine speed. Every other type stores a value, so the car's own
+     * library must name this one, with the number that was checked on a 2022+ G70.
+     */
+    static FactoryGetter bindRpm(Class<?> api, Class<?> signalTypes) {
+        try {
+            if (signalTypes.getField("CAN_GET_RPM").getByte(null) != 3) return unavailable(Status.NOT_EXPOSED);
+            Method method = api.getMethod("setCanSignalValue", int.class, int.class);
+            if (method.getReturnType() != float.class) return unavailable(Status.UNSUPPORTED_TYPE);
+            FactoryGetter result = new FactoryGetter(method, false, Status.NOT_SEEN);
+            result.arguments = new Object[]{3, 0};
+            return result;
+        } catch (ReflectiveOperationException | LinkageError | IllegalArgumentException absent) {
+            return unavailable(Status.NOT_EXPOSED);
+        } catch (SecurityException denied) {
+            return unavailable(Status.DENIED);
+        }
     }
 
     static FactoryGetter bindInt(Class<?> api, String name) {
@@ -86,7 +107,7 @@ final class FactoryGetter {
     Sample read(Object service, long now) {
         if (disabled || now < retryAt) return issue;
         try {
-            Object value = getter.invoke(service);
+            Object value = getter.invoke(service, arguments);
             float raw;
             if (primaryCharge && value instanceof Number) {
                 try { raw = chargeRaw((Number) value); }
