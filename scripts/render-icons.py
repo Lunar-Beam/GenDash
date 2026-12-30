@@ -1,29 +1,15 @@
 #!/usr/bin/env python3
-"""Optional artwork maintenance. Normal GenDash builds use the committed PNGs."""
-from io import BytesIO
+"""Resize gendash/packaging/icon.png into the launcher icons. Only needed after changing it."""
 from pathlib import Path
 
-import cairosvg
 from PIL import Image
 
+ROOT = Path(__file__).resolve().parents[1]
+SIZES = {"ldpi": 36, "mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
 
-def main():
-    root = Path(__file__).resolve().parents[1]
-    svg = root / "docs/branding/gendash-icon.svg"
-    # Rasterize once at a finer grid, then antialias the edge at each target size.
-    pixels = cairosvg.svg2png(bytestring=svg.read_bytes(), output_width=1536, output_height=1536)
-    with Image.open(BytesIO(pixels)) as art:
-        art = art.convert("RGBA")
-    res = root / "gendash/src/main/res"
-    assets = {res / f"drawable-{name}/gendash.png": side for name, side in (
-        ("ldpi", 36), ("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192),
-    )}
-    assets[root / "gendash/packaging/icon.png"] = 256
-    for path, side in assets.items():
-        path.parent.mkdir(parents=True, exist_ok=True)
-        art.resize((side, side), Image.Resampling.LANCZOS).save(path, optimize=True)
-        print(f"{side}x{side}  {path.relative_to(root)}")
-
-
-if __name__ == "__main__":
-    main()
+with Image.open(ROOT / "gendash/packaging/icon.png") as art:
+    art = art.convert("RGBA")
+for name, side in SIZES.items():
+    path = ROOT / f"gendash/src/main/res/drawable-{name}/gendash.png"
+    art.resize((side, side), Image.Resampling.LANCZOS).save(path, optimize=True)
+    print(f"{side}x{side}  {path.relative_to(ROOT)}")

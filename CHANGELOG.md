@@ -7,7 +7,7 @@
 - One theme, **Dark**. It follows the 2022+ G70: the same colors, text sizes and page layout as the factory menus, and chrome dials with copper needles. The NDash themes are gone.
 - Custom Look still lets you choose your own colors. Saved setups and shared looks that used an NDash theme open as Dark and keep their own colors and layout.
 - Removed Drive Mode Themes, since there is only one theme left. The drive mode badge stays.
-- The winged emblem replaces the N logo, in the app and on the launcher icon.
+- The winged emblem replaces the N logo in the app, and the launcher has a new icon.
 - Settings now look like the factory menus: status bar, title bar, sections on the left, a list in the middle and a picture on the right. The clock and date sit in the middle of the bar. Turn that off under **Clock & Top Bar**.
 - Graph pages fit on one screen. The readings sit beside the graph, so nothing needs scrolling. This covers single graphs, run comparisons, the boost check, warm-up and the peaks page. Graph scales no longer show negative speeds or repeat the same number.
 - Removed instruction and explainer text from the screens. **My Dash** settings now has an **Edit My Dash** row, so you no longer need to know about holding the page for 3 seconds. Holding still works.

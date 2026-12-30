@@ -24,7 +24,7 @@ The Python checks cover Android and NEMESIS versions and filters, the app-only d
 
 The last command builds `build/GenDash-0.5.0-unsigned.apk`; it does not sign or install it. The hand-written OEM declarations in `gendash/src/compile-stubs/` are compile-time only. The real optional interfaces are supplied by the head unit at runtime, not bundled into the APK.
 
-Check the six compiled launcher icons with `python3 tests/test_launcher_icons.py /path/to/build-tools/35.0.0/aapt build/GenDash-0.5.0-unsigned.apk`. The PNGs are included; building the APK does not need image tools. To regenerate the icons after editing the [SVG master](docs/branding/gendash-icon.svg), use the optional `scripts/render-icons.py` with CairoSVG 2.9.1 (and its Cairo library) and Pillow 13.0.0.
+Check the six compiled launcher icons with `python3 tests/test_launcher_icons.py /path/to/build-tools/35.0.0/aapt build/GenDash-0.5.0-unsigned.apk`. The PNGs are included; building the APK does not need image tools. To change the icon, replace `gendash/packaging/icon.png` (256x256) and run `scripts/render-icons.py`, which needs Pillow.
 
 ## Factory art
 

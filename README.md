@@ -1,16 +1,31 @@
 # GenDash
 
+<img src="gendash/packaging/icon.png" width="96" alt="GenDash icon">
+
 Dash gauges for the Genesis G70.
+
+![Street page](docs/screenshots/street.png)
 
 GenDash shows live gauges on the factory head unit. It only reads from the car and never sends it commands. It is an unofficial project based on [NDash](https://github.com/MDVibeCode7/NDash) by TheStarLordz (MDVibeCode7) and NDash contributors.
 
 ## Status
 
-**Early work. There is no GenDash release to install yet, and it has not been tested on a G70.**
+**Early work. There is no GenDash download yet.**
+
+GenDash opens on a 2022+ G70. So far it has only been checked parked with the engine off. Gear, speed, steering, accelerator and brake showed readings. RPM, boost, power, torque, temperatures, G-force and drive mode were blank and still need a check with the engine running.
 
 NDash was made for the Hyundai Elantra N. Some gauges use that car's N Mode data, so they may stay blank on a G70 until another source is found.
 
 GenDash needs a Standard Gen5W head unit that already runs NEMESIS 1.17 or newer.
+
+## Screenshots
+
+These use a simulated car on a PC, without the Genesis factory pictures or font.
+
+| | |
+| --- | --- |
+| ![Track page](docs/screenshots/track.png) | ![Drag page](docs/screenshots/drag.png) |
+| ![Turbo boost graph](docs/screenshots/graph.png) | ![Settings](docs/screenshots/settings.png) |
 
 ## Run it on a PC
 
@@ -39,7 +54,13 @@ The emulator uses the same screen size and density as a 2022+ G70. To see the fa
 
 ## Build it for the car
 
-See [BUILDING.md](BUILDING.md).
+One command sets the version, then builds, signs and packages the app:
+
+```
+python scripts/release.py
+```
+
+It needs Android SDK Platform 19 and your own signing key, which it creates the first time. See [BUILDING.md](BUILDING.md).
 
 ## Guides
 
@@ -51,8 +72,6 @@ These came with NDash 0.4.12, the version GenDash started from. They still use t
 - [First checks on a head unit](TESTER-NOTES.md)
 - [Verifying an official NDash download](VERIFY.md)
 - [Changelog](CHANGELOG.md)
-
-The files in `downloads/` are old official NDash builds, not GenDash.
 
 ## Report a bug
 
