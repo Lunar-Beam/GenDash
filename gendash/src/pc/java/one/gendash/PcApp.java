@@ -9,6 +9,11 @@ import android.os.IBinder;
 import android.os.SystemClock;
 import com.hkmc.micom.ISystemService;
 import com.hkmc.telematics.hscan.tm_interface.ITM_HSCANService;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
@@ -29,6 +34,7 @@ public final class PcApp extends Application {
         // Made-up readings must never appear in a car.
         if (!"ranchu".equals(Build.HARDWARE) && !"goldfish".equals(Build.HARDWARE))
             throw new IllegalStateException("The PC build only runs in the Android emulator.");
+        useMenuFont();
         try {
             addLibrary(getPackageManager());
             Field cache = Class.forName("android.os.ServiceManager").getDeclaredField("sCache");
@@ -38,6 +44,18 @@ public final class PcApp extends Application {
             services.put("com.hkmc.micom.system", new ISystemService.Stub());
         } catch (ReflectiveOperationException changed) {
             throw new IllegalStateException("This Android version needs a new way to add the simulated car.", changed);
+        }
+    }
+
+    /** The emulator lacks the radio's menu font. Use the copy from gendash/oem when the build has one. */
+    private void useMenuFont() {
+        File copy = new File(getCacheDir(), "menu.ttf");
+        try (InputStream in = getAssets().open("Mobis-Bold.ttf"); OutputStream out = new FileOutputStream(copy)) {
+            byte[] part = new byte[8192];
+            for (int n; (n = in.read(part)) > 0;) out.write(part, 0, n);
+            System.setProperty("gendash.font", copy.getPath());
+        } catch (IOException missing) {
+            // Falls back to the emulator's own font.
         }
     }
 

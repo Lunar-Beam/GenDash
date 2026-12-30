@@ -8,6 +8,7 @@ public final class GarageProfilesTest {
     public static void main(String[] args) {
         exactSetupRoundTrip();
         inactiveAndAbsentLookRoundTrip();
+        retiredThemesKeepTheGarage();
         malformedV1RestoresEmpty();
         invalidSetupCannotBeStored();
         namesAreTrimmedAndUnique();
@@ -29,7 +30,6 @@ public final class GarageProfilesTest {
         GarageProfiles.Setup copy = restored.get(NAME);
         need(empty.get(NAME) == null, "saving a profile leaves the original snapshot untouched");
         need(copy != null, "a named setup with punctuation and Unicode is restored");
-        need(copy.theme == DashboardTheme.ARCTIC, "preset theme is independent of the custom look base");
         need(copy.customActive && model.customLook.encode().equals(copy.customLook.encode()), "active custom colors are exact");
         need(GAUGES.equals(copy.layout), "nondefault gauge slots and focus tiles are exact");
         need(copy.redline == 7200, "display redline is independent of the shift cue");
@@ -39,11 +39,11 @@ public final class GarageProfilesTest {
 
     private static void inactiveAndAbsentLookRoundTrip() {
         CustomLook parkedLook = nondefault().customLook;
-        CustomLook allAuto = CustomLook.defaults(DashboardTheme.ICE);
+        CustomLook allAuto = CustomLook.defaults(DashboardTheme.DARK);
         GarageProfiles restored = GarageProfiles.restore(GarageProfiles.restore(null)
-                .add("Inactive", plain(DashboardTheme.CARBON, parkedLook))
-                .add("Reset colors", plain(DashboardTheme.ICE, allAuto))
-                .add("Preset only", plain(DashboardTheme.ICE, null)).save());
+                .add("Inactive", plain(DashboardTheme.DARK, parkedLook))
+                .add("Reset colors", plain(DashboardTheme.DARK, allAuto))
+                .add("Preset only", plain(DashboardTheme.DARK, null)).save());
         GarageProfiles.Setup inactive = restored.get("Inactive"), absent = restored.get("Preset only");
         need(!inactive.customActive && parkedLook.encode().equals(inactive.customLook.encode()),
                 "preserve saved custom colors even when a preset is active");
@@ -53,15 +53,24 @@ public final class GarageProfilesTest {
         need(!absent.customActive && absent.customLook == null, "no custom look remains absent");
     }
 
+    private static void retiredThemesKeepTheGarage() {
+        // One profile is even named after a theme. Only the saved ids may change.
+        GarageProfiles now = GarageProfiles.restore(null).add("CARBON", nondefault()).add("Daily", plain(DashboardTheme.DARK, null))
+                .assign(true, "CARBON").assign(false, "Daily");
+        String old = now.save().replace("\nDARK\n", "\nARCTIC\n").replace("v1:DARK:", "v1:N_SLATE:");
+        need(!old.equals(now.save()) && old.contains("\nCARBON\nARCTIC\nv1:N_SLATE:"), "fixture uses retired themes");
+        need(GarageProfiles.restore(old).save().equals(now.save()), "names, colors, gauges and tab assignments all survive");
+    }
+
     private static void malformedV1RestoresEmpty() {
         String valid = GarageProfiles.restore(null).add(NAME, nondefault())
-                .add("Keep nothing on corrupt save", plain(DashboardTheme.CARBON, null)).save();
+                .add("Keep nothing on corrupt save", plain(DashboardTheme.DARK, null)).save();
         need(valid.startsWith("v1\n"), "fixture covers Garage v1");
         emptyRestore(valid.replace(SHIFT, "v1,on,6350,6350,HALO,ONE,DIM,ICE,VIOLET"), "invalid Shift Lab gap");
-        emptyRestore(valid.replace("\nARCTIC\n", "\nBAD_THEME\n"), "unknown theme");
-        emptyRestore(valid.replace(nondefault().customLook.encode(), "v1:ICE:000:00CCFF:112233"), "invalid custom color");
+        emptyRestore(valid.replace("\nDARK\n", "\nBAD_THEME\n"), "unknown theme");
+        emptyRestore(valid.replace(nondefault().customLook.encode(), "v1:DARK:000:00CCFF:112233"), "invalid custom color");
         emptyRestore(valid.replace(nondefault().customLook.encode(), ""), "active custom look without colors");
-        emptyRestore(valid.replace(nondefault().customLook.encode(), "v1:ICE:-:-:-"), "active custom look with all channels Auto");
+        emptyRestore(valid.replace(nondefault().customLook.encode(), "v1:DARK:-:-:-"), "active custom look with all channels Auto");
         emptyRestore(valid.replace("\n1\n", "\ntrue\n"), "invalid custom-active flag");
         emptyRestore(valid.replace(",OIL,BOOST,", ",OIL,OIL,"), "invalid gauge slots");
         emptyRestore(valid.replace(GAUGES, GAUGES.replace("v2,", "v1,").replace("PEAK_RPM", "CHARGE")), "noncanonical layout");
@@ -74,16 +83,16 @@ public final class GarageProfilesTest {
     }
 
     private static void invalidSetupCannotBeStored() {
-        reject(() -> new GarageProfiles.Setup(DashboardTheme.CARBON, null, false, "garbage", 6700, ShiftLab.defaults()),
+        reject(() -> new GarageProfiles.Setup(DashboardTheme.DARK, null, false, "garbage", 6700, ShiftLab.defaults()),
                 "only canonical DashboardLayout.save() encodings are accepted");
-        reject(() -> new GarageProfiles.Setup(DashboardTheme.CARBON, null, false, GAUGES, 0, ShiftLab.defaults()),
+        reject(() -> new GarageProfiles.Setup(DashboardTheme.DARK, null, false, GAUGES, 0, ShiftLab.defaults()),
                 "only valid display redlines are accepted");
-        reject(() -> new GarageProfiles.Setup(DashboardTheme.CARBON, null, true, GAUGES, 6700, ShiftLab.defaults()),
+        reject(() -> new GarageProfiles.Setup(DashboardTheme.DARK, null, true, GAUGES, 6700, ShiftLab.defaults()),
                 "a custom look cannot be active when absent");
-        reject(() -> new GarageProfiles.Setup(DashboardTheme.CARBON, CustomLook.defaults(DashboardTheme.ICE), true,
+        reject(() -> new GarageProfiles.Setup(DashboardTheme.DARK, CustomLook.defaults(DashboardTheme.DARK), true,
                 GAUGES, 6700, ShiftLab.defaults()), "a nonnull palette without overrides cannot be active");
         reject(() -> new GarageProfiles.Setup(null, null, false, GAUGES, 6700, ShiftLab.defaults()), "theme is required");
-        reject(() -> new GarageProfiles.Setup(DashboardTheme.CARBON, null, false, GAUGES, 6700, null), "Shift Lab is required");
+        reject(() -> new GarageProfiles.Setup(DashboardTheme.DARK, null, false, GAUGES, 6700, null), "Shift Lab is required");
         reject(() -> GarageProfiles.restore(null).add("Missing", null), "a profile needs a setup");
     }
 
@@ -122,7 +131,7 @@ public final class GarageProfilesTest {
     }
 
     private static void manualLoadIsIndependentOfTabAssignments() {
-        GarageProfiles.Setup street = plain(DashboardTheme.ORIGINAL, null), track = nondefault();
+        GarageProfiles.Setup street = plain(DashboardTheme.DARK, null), track = nondefault();
         GarageProfiles garage = GarageProfiles.restore(null).add("Daily", street).add("Circuit", track);
         need(garage.assigned(false) == null && garage.assigned(true) == null, "tab assignments are opt-in");
         need(garage.get("Circuit") == track, "an unassigned profile can still be used manually");
@@ -153,13 +162,13 @@ public final class GarageProfilesTest {
     }
 
     private static void replacementKeepsAssignments() {
-        GarageProfiles.Setup street = plain(DashboardTheme.ORIGINAL, null), track = nondefault();
+        GarageProfiles.Setup street = plain(DashboardTheme.DARK, null), track = nondefault();
         GarageProfiles initial = GarageProfiles.restore(null).add("Daily", street).add("Circuit", track)
                 .assign(false, "Daily").assign(true, "Circuit");
         GarageProfiles renamed = initial.replace("circuit", "CIRCUIT", track);
         need("CIRCUIT".equals(renamed.assignedName(true)) && renamed.get("circuit") == track,
                 "case-only rename updates the label without moving the assignment");
-        GarageProfiles.Setup update = plain(DashboardTheme.PURE, null);
+        GarageProfiles.Setup update = plain(DashboardTheme.DARK, null);
         GarageProfiles updated = renamed.replace("Circuit", "Autocross", update);
         need(updated.assigned(false) == street && updated.assigned(true) == update, "replacement changes only that tab's assigned setup");
         need(updated.get("Circuit") == null && updated.get("Autocross") == update && updated.profiles().size() == 2,
@@ -169,12 +178,12 @@ public final class GarageProfilesTest {
         reject(() -> updated.replace("Ghost", "New", update), "cannot replace a missing profile");
         reject(() -> updated.replace("Autocross", "New", null), "cannot replace a setup with null");
         GarageProfiles restored = GarageProfiles.restore(updated.save());
-        need("Autocross".equals(restored.assignedName(true)) && restored.assigned(true).theme == DashboardTheme.PURE,
+        need("Autocross".equals(restored.assignedName(true)) && restored.assigned(true).theme == DashboardTheme.DARK,
                 "new assignment name and setup survive restore");
     }
 
     private static void removingOnlyClearsRelatedBindings() {
-        GarageProfiles.Setup street = plain(DashboardTheme.ORIGINAL, null), track = nondefault();
+        GarageProfiles.Setup street = plain(DashboardTheme.DARK, null), track = nondefault();
         GarageProfiles garage = GarageProfiles.restore(null).add("Unused", track).add("Daily", street).add("Circuit", track)
                 .assign(false, "Daily").assign(true, "Circuit");
         GarageProfiles reordered = garage.remove("Unused");
@@ -219,9 +228,9 @@ public final class GarageProfilesTest {
     }
 
     private static GarageProfiles.Setup nondefault() {
-        CustomLook look = CustomLook.defaults(DashboardTheme.ICE).with(CustomLook.Channel.BACKGROUND, 0x000000)
+        CustomLook look = CustomLook.defaults(DashboardTheme.DARK).with(CustomLook.Channel.BACKGROUND, 0x000000)
                 .with(CustomLook.Channel.ACCENT, 0x00ccff).with(CustomLook.Channel.PANEL, 0x112233);
-        return new GarageProfiles.Setup(DashboardTheme.ARCTIC, look, true, GAUGES, 7200,
+        return new GarageProfiles.Setup(DashboardTheme.DARK, look, true, GAUGES, 7200,
                 ShiftLab.restore(SHIFT, null, null));
     }
 

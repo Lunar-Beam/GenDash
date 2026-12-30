@@ -184,6 +184,7 @@ final class LookSharePanel extends LinearLayout {
                 }).setNegativeButton("Cancel", null).create();
         usbChooser.setOnDismissListener(window -> { if (usbChooser == window) usbChooser = null; });
         usbChooser.show();
+        style.dress(usbChooser);
         statusText("Choose a file to preview. Nothing has been applied.");
     }
 

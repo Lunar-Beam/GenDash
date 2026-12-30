@@ -454,6 +454,7 @@ final class MyDashEditor extends LinearLayout {
             if (window == menu) { menu = null; preview = null; }
         });
         dialog.show();
+        if (dialog instanceof AlertDialog) style.dress((AlertDialog) dialog);
     }
 
     private boolean owns(DialogInterface dialog, MyDashLayout before) {

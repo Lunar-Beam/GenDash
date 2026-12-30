@@ -74,19 +74,19 @@ final class HeaderArtwork {
         }
         private final Paint ink = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path shape = new Path();
-        private final float size;
+        private final float dp;
 
         BarIcon(Context context, DashStyle style, Kind kind) {
             super(context);
-            size = style.dp(24);
+            dp = style.dp(100) / 100f;
             setContentDescription(kind.spoken);
             ink.setStyle(Paint.Style.STROKE);
             ink.setStrokeWidth(2);
             ink.setStrokeJoin(Paint.Join.MITER);
             ink.setColor(style.theme.text);
-            if (kind == Kind.BACK) line(15, 4, 8, 12, 15, 20);
-            else if (kind == Kind.HOME) { line(3, 12, 12, 4, 21, 12); line(6, 10, 6, 20, 18, 20, 18, 10); }
-            else { line(4, 6, 20, 6); line(4, 12, 20, 12); line(4, 18, 20, 18); }
+            if (kind == Kind.BACK) line(6.5f, -9.8f, -6, 0, 6.5f, 9.8f);
+            else if (kind == Kind.HOME) { line(0, -8.8f, 9.6f, -1, 9.6f, 9, -9.6f, 9, -9.6f, -1); shape.close(); }
+            else { line(-9.3f, -6.3f, 9.3f, -6.3f); line(-9.3f, 0, 9.3f, 0); line(-9.3f, 6.3f, 9.3f, 6.3f); }
         }
 
         private void line(float... points) {
@@ -97,8 +97,8 @@ final class HeaderArtwork {
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
             canvas.save();
-            canvas.translate((getWidth() - size) / 2, (getHeight() - size) / 2);
-            canvas.scale(size / 24, size / 24);
+            canvas.translate(getWidth() / 2f, getHeight() / 2f);
+            canvas.scale(dp, dp);
             canvas.drawPath(shape, ink);
             canvas.restore();
         }

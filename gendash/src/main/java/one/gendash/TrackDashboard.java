@@ -3,13 +3,14 @@ package one.gendash;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Shader;
 import android.text.TextUtils;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import one.gendash.DashboardTheme.SlateDial;
 import one.gendash.PerformanceTelemetry.Frame;
 import one.gendash.PerformanceTelemetry.Metric;
 import one.gendash.PerformanceTelemetry.Unit;
@@ -137,7 +138,7 @@ final class TrackDashboard extends LinearLayout {
             style.beside(top, style.label(unit.label, 15, style.theme.dim), 6);
             style.below(this, top, 0, -2);
             sweep = new Sweep(context, style);
-            style.below(this, sweep, 5, style.genesis ? 26 : 19);
+            style.below(this, sweep, 5, 26);
             LinearLayout ticks = style.row();
             for (int i = 0; i <= 4; i++) {
                 TextView tick = style.label(tickLabel(i), 12, style.theme.dim);
@@ -165,11 +166,9 @@ final class TrackDashboard extends LinearLayout {
     }
 
     private static final class Sweep extends View {
-        private static final int SEGMENTS = 40;
         private final Paint ink = new Paint();
         private final DashStyle style;
-        private int lit;
-        private float slateProgress = -1;
+        private float progress = -1;
 
         Sweep(Context context, DashStyle style) {
             super(context);
@@ -178,67 +177,29 @@ final class TrackDashboard extends LinearLayout {
         }
 
         void show(float rpm) {
-            float next = SlateDial.progress(rpm);
-            int active = Math.max(0, Math.round(SEGMENTS * next));
-            boolean exact = style.genesis || style.theme.preset == DashboardTheme.N_SLATE || Math.max(next, slateProgress) > style.redline;
-            boolean changed = active != lit || (exact && next != slateProgress);
-            lit = active;
-            slateProgress = next;
-            if (changed) invalidate();
+            float next = RpmRedline.progress(rpm);
+            if (next == progress) return;
+            progress = next;
+            invalidate();
         }
 
         @Override protected void onDraw(Canvas canvas) {
-            if (style.theme.preset == DashboardTheme.N_SLATE) {
-                drawSlate(canvas);
-                return;
-            }
-            if (style.genesis) {
-                drawGenesis(canvas);
-                return;
-            }
-            float width = getWidth() / (float) SEGMENTS;
-            float gap = Math.min(width * .28f, style.dp(3));
-            float red = getWidth() * style.redline;
-            for (int i = 0; i < SEGMENTS; i++) {
-                ink.setColor(i < lit ? style.theme.accent : style.theme.track);
-                float start = i * width;
-                float top = getHeight() * .38f * (1 - (float) i / (SEGMENTS - 1));
-                float end = start + width - (i == SEGMENTS - 1 ? 0 : gap);
-                canvas.drawRect(start, top, end, getHeight(), ink);
-                float highStart = Math.max(start, red);
-                if (end > highStart) {
-                    ink.setColor(style.redGuide());
-                    canvas.drawRect(highStart, top, end, getHeight(), ink);
-                    float highEnd = Math.min(end, getWidth() * slateProgress);
-                    if (highEnd > highStart) {
-                        ink.setColor(style.redFill());
-                        canvas.drawRect(highStart, top, highEnd, getHeight(), ink);
-                    }
-                }
-            }
-            if (style.theme.custom) drawCustomRedline(canvas, red, style.dp(4), getHeight());
-            else {
-                ink.setColor(style.redGuide());
-                canvas.drawRect(red, 0, red + Math.max(1, style.dp(1)), getHeight() * .28f, ink);
-            }
-        }
-
-        private void drawGenesis(Canvas canvas) {
             float edge = style.dp(2), right = getWidth() - edge, bottom = getHeight() - style.dp(8);
             float red = edge + (right - edge) * style.redline;
             ink.setStyle(Paint.Style.FILL);
-            ink.setColor(0xff232327);
+            ink.setColor(style.theme.track);
             canvas.drawRect(edge, 0, right, bottom, ink);
-            if (slateProgress > 0) {
-                float marker = edge + (right - edge) * slateProgress;
-                int color = slateProgress > style.redline ? style.redFill() : style.gaugeFill();
-                ink.setShader(new android.graphics.LinearGradient(edge, 0, marker, 0, 0xff4a241a, color, android.graphics.Shader.TileMode.CLAMP));
+            if (progress > 0) {
+                float marker = edge + (right - edge) * progress;
+                int color = progress > style.redline ? style.redFill() : style.gaugeFill();
+                ink.setShader(new LinearGradient(edge, 0, marker, 0,
+                        style.gaugeGlow() & 0x00ffffff | 0x60000000, color, Shader.TileMode.CLAMP));
                 canvas.drawRect(edge, 0, marker, bottom, ink);
                 ink.setShader(null);
                 ink.setColor(style.theme.text);
                 canvas.drawRect(marker - style.dp(1), 0, marker + style.dp(1), bottom, ink);
             }
-            ink.setColor(DashboardTheme.GENESIS_CHROME);
+            ink.setColor(style.chrome());
             canvas.drawRect(edge, bottom, red, bottom + style.dp(1), ink);
             ink.setColor(style.redGuide());
             canvas.drawRect(red, bottom, right, bottom + style.dp(3), ink);
@@ -248,46 +209,11 @@ final class TrackDashboard extends LinearLayout {
                 ink.setColor(i / 40f >= style.redline ? style.redGuide() : major ? style.theme.text : style.theme.dim);
                 canvas.drawRect(x, bottom, x + style.dp(1), bottom + style.dp(major ? 8 : 4), ink);
             }
-        }
-
-        private void drawSlate(Canvas canvas) {
-            int left = style.dp(2), right = getWidth() - left;
-            int top = style.dp(3), bottom = Math.max(top + 1, getHeight() - style.dp(6));
-            float red = left + (right - left) * style.redline;
-            ink.setColor(style.theme.custom ? style.theme.border : SlateDial.STEEL);
-            canvas.drawRect(left, top, red, bottom, ink);
-            ink.setColor(style.redGuide());
-            canvas.drawRect(red, top, right, bottom, ink);
-            float marker = left + (right - left) * slateProgress;
-            if (slateProgress > 0) {
-                ink.setColor(style.theme.accent);
-                canvas.drawRect(left, top, Math.min(marker, red), bottom, ink);
+            if (style.theme.custom) {
+                // A custom panel can hide the red, so the limit also gets a mark in the text color.
+                ink.setColor(style.theme.text);
+                canvas.drawRect(red - style.dp(1), 0, red + style.dp(1), bottom, ink);
             }
-            if (slateProgress > style.redline) {
-                ink.setColor(style.redFill());
-                canvas.drawRect(red, top, marker, bottom, ink);
-            }
-            if (style.theme.custom) drawCustomRedline(canvas, red, top, bottom);
-            ink.setColor(style.theme.dim);
-            ink.setStrokeWidth(style.dp(1));
-            for (int i = 0; i <= 8; i++) {
-                float x = left + (right - left) * i / 8f;
-                canvas.drawLine(x, bottom + style.dp(1), x, getHeight() - style.dp(i % 2 == 0 ? 0 : 2), ink);
-            }
-            if (slateProgress >= 0) {
-                ink.setColor(style.theme.custom ? style.theme.text : SlateDial.POINTER);
-                ink.setStrokeWidth(style.dp(2));
-                canvas.drawLine(marker, 0, marker, bottom + style.dp(1), ink);
-            }
-        }
-
-        private void drawCustomRedline(Canvas canvas, float x, int top, int bottom) {
-            int half = Math.max(1, style.dp(1));
-            // Readable against the panel above the band and the high fill inside it.
-            ink.setColor(style.theme.text);
-            canvas.drawRect(x - half, 0, x + half, top, ink);
-            ink.setColor(style.redlineNotch());
-            canvas.drawRect(x - half, top, x + half, bottom, ink);
         }
     }
 }

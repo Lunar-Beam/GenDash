@@ -50,7 +50,8 @@ final class LookCode {
         String[] parts = payload.split("\\|", -1);
         if (parts.length != 5 || !PREFIX.equals(parts[0]) || !safeCanvas(parts[4]) || !format.valid(parts[4])) return null;
         try {
-            DashboardTheme theme = DashboardTheme.valueOf(parts[1]);
+            DashboardTheme theme = DashboardTheme.valueOf(DashboardTheme.current(parts[1]));
+            parts[2] = DashboardTheme.current(parts[2]);
             CustomLook custom = "-".equals(parts[2]) ? null : CustomLook.restore(parts[2]);
             if (!"-".equals(parts[2]) && (custom == null || !custom.hasOverrides() || theme != custom.preset
                     || !custom.encode().equals(parts[2]))) return null;

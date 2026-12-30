@@ -22,7 +22,7 @@ final class CustomLookEditor extends LinearLayout {
     private final int redlineRpm;
     private final LinearLayout preview;
     private final TextView hex;
-    private final Button base, inherit;
+    private final Button inherit;
     private final Button[] channels = new Button[3];
     private final Button[] swatches = new Button[SWATCHES.length];
     private final SeekBar[] sliders = new SeekBar[3];
@@ -32,11 +32,9 @@ final class CustomLookEditor extends LinearLayout {
     private boolean updating, queued;
     private final Runnable redraw = () -> { queued = false; syncPreview(); };
 
-    interface ChooseBase { void choose(CustomLookEditor editor); }
-
-    CustomLookEditor(Context context, boolean narrow, int redlineRpm, CustomLook initial, ChooseBase chooseBase) {
+    CustomLookEditor(Context context, boolean narrow, int redlineRpm, CustomLook initial) {
         super(context);
-        controls = new DashStyle(context, DashboardTheme.CARBON, redlineRpm);
+        controls = new DashStyle(context, DashboardTheme.DARK, redlineRpm);
         this.redlineRpm = redlineRpm;
         draft = initial;
         setOrientation(narrow ? VERTICAL : HORIZONTAL);
@@ -54,15 +52,13 @@ final class CustomLookEditor extends LinearLayout {
         controls.below(left, preview, 0, -2);
         controls.below(left, controls.button("Reset colors", view -> { draft = CustomLook.defaults(draft.preset); refresh(); }), 6, -2);
 
-        base = controls.button("", view -> chooseBase.choose(this));
-        controls.below(right, base, 0, -2);
         LinearLayout tabBar = controls.row();
         for (int i = 0; i < CHANNELS.length; i++) {
             Channel selected = CHANNELS[i];
             channels[i] = controls.button(NAMES[i], view -> { channel = selected; refresh(); });
             controls.share(tabBar, channels[i], 1, i == 0 ? 0 : 5, -2);
         }
-        controls.below(right, tabBar, 6, -2);
+        controls.below(right, tabBar, 0, -2);
         hex = controls.label("", 15, controls.theme.text);
         controls.below(right, hex, 7, -2);
         int columns = narrow ? 4 : 8;
@@ -117,7 +113,6 @@ final class CustomLookEditor extends LinearLayout {
     }
 
     CustomLook look() { return draft; }
-    void setBase(DashboardTheme preset) { draft = draft.withBase(preset); refresh(); }
 
     private int pickerColor() {
         // Editing the automatic panel starts from what's on screen, not the unaltered preset.
@@ -133,11 +128,10 @@ final class CustomLookEditor extends LinearLayout {
         DashboardPalette p = draft.palette();
         int chosen = pickerColor();
         int shown = channel == Channel.BACKGROUND ? p.background : channel == Channel.ACCENT ? p.accent : p.panel;
-        base.setText("Base: " + draft.preset.title + "  ▾");
         String selected = "#" + CustomLook.hex(chosen);
         hex.setText(chosen == shown ? (channel == Channel.PANEL && !draft.overridden(channel) ? "Automatic panel · " : "Color · ") + selected
                 : selected + "  ·  Display #" + CustomLook.hex(shown) + " for contrast");
-        inherit.setText(channel == Channel.PANEL ? "Use automatic panel" : "Use preset color");
+        inherit.setText(channel == Channel.PANEL ? "Use automatic panel" : "Use the Dark theme color");
         updating = true;
         for (int i = 0; i < channels.length; i++) channels[i].setSelected(CHANNELS[i] == channel);
         for (int i = 0; i < sliders.length; i++) {

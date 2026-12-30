@@ -76,7 +76,7 @@ public final class MyDashLayoutTest {
                 require(wire.equals(MyDashLayout.parse(wire).encode()), "restore " + wire);
                 require((twoTiles().edit(0, gauge, face) != null) == (rows == 1), "short edit " + wire);
                 if (rows == 2) require(draft.resize(0, 4, 2) == null, "no squashed dial " + wire);
-                String code = LookCode.encode(DashboardTheme.CARBON, null, new DashboardLayout(), wire);
+                String code = LookCode.encode(DashboardTheme.DARK, null, new DashboardLayout(), wire);
                 LookCode.Look look = LookCode.decode(code, value -> MyDashLayout.parse(value) != null);
                 require(look != null && wire.equals(look.canvas), "look code round trip: " + wire);
                 DashPreset preset = DashPreset.read(DashPreset.Kind.CANVAS, DashPreset.fromCanvas(draft).bytes());
@@ -572,7 +572,7 @@ public final class MyDashLayoutTest {
             area += s.width * s.height;
         }
         equal(96, area, "all half-cells used " + title);
-        String code = LookCode.encode(DashboardTheme.CARBON, null, new DashboardLayout(), wire);
+        String code = LookCode.encode(DashboardTheme.DARK, null, new DashboardLayout(), wire);
         require(DashPreset.fromLook(code).canvas.encode().equals(wire), "clipboard look " + title);
         require(DashPreset.read(DashPreset.Kind.CANVAS, DashPreset.fromCanvas(draft).bytes()).canvas.encode().equals(wire),
                 "canvas USB " + title);

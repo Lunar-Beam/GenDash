@@ -1,5 +1,7 @@
 /build/
 /dist/
+# Art and fonts from a car belong to its maker. Keep them out of this public repository.
+/gendash/oem/
 .DS_Store
 ._*
 local.properties

@@ -7,7 +7,6 @@ import android.content.ContentResolver;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
-import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -17,7 +16,6 @@ import android.os.SystemClock;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.TextUtils;
-import android.text.style.ForegroundColorSpan;
 import android.text.style.RelativeSizeSpan;
 import android.view.Choreographer;
 import android.view.ContextThemeWrapper;
@@ -61,22 +59,33 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     private static final String AUTHOR_HANDLE = "MDVibeCode7";
     private static final String AUTHOR_PROFILE = "https://github.com/" + AUTHOR_HANDLE;
     private enum Page { DASH, SETTINGS, CUSTOM_LOOK, RPM_REDLINE, LAYOUT, SHIFT_LIGHT, GARAGE, MY_DASH_EDIT, LOOK_SHARE, LOGS, LIVE_PEAKS, LOG_PEAKS, GRAPH, RUNS, RUN_REVIEW,
-        BOOST_CHECK, WARMUP, SIGNALS, GEAR_REVIEW, OCTANE, ADVANCED, PASSENGER, PASSENGER_PREFS, DRIVE_MODE, PAGES, ENGINE_CHECK }
+        BOOST_CHECK, WARMUP, SIGNALS, GEAR_REVIEW, OCTANE, ADVANCED, PASSENGER, PASSENGER_PREFS, PAGES, ENGINE_CHECK }
     private static final String PAGES_TITLE = "Dashboard Pages";
     private static final String LAYOUT_TITLE = "Gauges & Layout";
-    private static final String MODE_TITLE = "Drive Mode Themes";
 
     private enum SettingsGroup {
-        INDEX("GenDash Settings", null),
-        CUSTOM("Customization", INDEX), GARAGE("Garage", INDEX), SHIFT("RPM & Shift", INDEX),
-        LOGS("Logs", INDEX), DIAGNOSTICS("Diagnostics", INDEX), GENERAL("General", INDEX),
-        THEMES("Themes & Colors", CUSTOM), HEADER("Clock & Top Bar", CUSTOM),
-        MY_DASH("My Dash", CUSTOM), STEERING("Steering Graphic", CUSTOM),
-        UNITS("Units & Graphs", CUSTOM), TRIBUTE("Easter egg", GENERAL);
+        INDEX("GenDash Settings", null, null, null),
+        CUSTOM("Customization", INDEX, "Choose the pages, gauges, colors and units.", "set_bg_display_adj_img"),
+        GARAGE("Garage", INDEX, "Save named setups and share your look.", "usm_climate_icon_n_sedan_03_dis"),
+        SHIFT("RPM & Shift", INDEX, "Set the redline, shift cues and monitors.", "set_etc_drivemode_comfort"),
+        LOGS("Logs", INDEX, "Record drives and review saved runs.", "set_bg_adv_custombtn_img_calendar"),
+        DIAGNOSTICS("Diagnostics", INDEX, "Check the signals GenDash gets from the car.", "set_bg_systeminfo_img"),
+        GENERAL("General", INDEX, "Radio backup and app information.", "set_bg_general_img"),
+        THEMES("Themes & Colors", CUSTOM, "Choose the theme or your own colors.", "set_bg_theme_black"),
+        HEADER("Clock & Top Bar", CUSTOM, "Choose what the top bar shows.", "set_bg_time_format_img_01"),
+        MY_DASH("My Dash", CUSTOM, "Arrange a gauge page of your own.", "pro_bg_split_screen"),
+        STEERING("Steering Graphic", CUSTOM, "Set which way the steering graphic turns.", "pro_bg_left_hand_steering"),
+        UNITS("Units & Graphs", CUSTOM, "Choose the unit for each reading.", "set_bg_unit_img"),
+        TRIBUTE("Easter egg", GENERAL, "One surprise per use.", null);
 
-        final String title;
+        final String title, about, art;
         final SettingsGroup parent;
-        SettingsGroup(String title, SettingsGroup parent) { this.title = title; this.parent = parent; }
+        SettingsGroup(String title, SettingsGroup parent, String about, String art) {
+            this.title = title;
+            this.parent = parent;
+            this.about = about;
+            this.art = art;
+        }
     }
     // Keep the category for child-screen returns, not as a saved preference or a new Park state.
     private SettingsGroup settingsGroup = SettingsGroup.INDEX;
@@ -155,17 +164,15 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     private SharedPreferences preferences;
     private static final String MODE_CLOCK = "driveModeClock";
     private static final String CENTER_CLOCK = "clock.centered.v1";
-    private boolean modeThemeEnabled, clockBesideMode, clockCentered;
-    private final DashboardTheme[] modeLooks = new DashboardTheme[DriveModeLink.Mode.values().length];
+    private boolean clockBesideMode, clockCentered;
     private DriveModeLink.Mode displayedMode;
     // Exit finishes this Activity. Hand the immutable badge to the next foreground
     // instance on the main thread only; never persist it or retain a receiver.
     private static DriveModeLink.Last pausedMode;
-    private DashboardTheme modeOverride;
     private TextView modeCaption, modeValue;
     private LinearLayout modeBrand;
     private DashboardTheme theme;
-    private DashboardPalette palette, headerPalette;
+    private DashboardPalette palette;
     private CustomLook customLook;
     private boolean customLookActive;
     private CustomLookEditor lookEditor;
@@ -243,7 +250,9 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
 
     private final Choreographer.FrameCallback updateRequested = frameTimeNanos -> {
         refreshPending = false;
-        if (foreground && !refreshDriveMode()) present();
+        if (!foreground) return;
+        refreshDriveMode();
+        present();
     };
     private final Runnable sample = new Runnable() {
         @Override public void run() {
@@ -312,10 +321,6 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         for (Metric metric : Metric.values()) units.set(metric, preferences.getString(unitKey(metric), ""));
         clockBesideMode = preferences.getBoolean(MODE_CLOCK, true);
         clockCentered = preferences.getBoolean(CENTER_CLOCK, true);
-        modeThemeEnabled = preferences.getBoolean(DriveModeLink.AUTO, false);
-        for (DriveModeLink.Mode mode : DriveModeLink.Mode.values()) {
-            modeLooks[mode.ordinal()] = mode.theme(preferences.getString(mode.key, null));
-        }
         // The legacy badge preference remains readable in backups, but cannot disable the header.
         engine.followDriveMode(true);
     }
@@ -695,26 +700,12 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         return foreground && page == Page.DASH ? engine.driveMode() : null;
     }
 
-    private DashboardTheme overrideFor(DriveModeLink.Mode mode) {
-        return mode == null || !modeThemeEnabled ? null : modeLooks[mode.ordinal()];
-    }
-
-    // Rebuild only for a different palette, never for a repeated event. No page exit, run reset or preference writes.
-    private boolean refreshDriveMode() {
-        if (page != Page.DASH) return false;
+    private void refreshDriveMode() {
+        if (page != Page.DASH) return;
         DriveModeLink.Mode mode = dashboardMode();
-        if (overrideFor(mode) != modeOverride) {
-            int y = dashboardScroll == null ? 0 : dashboardScroll.getScrollY();
-            render();
-            DashboardSwipe next = dashboardScroll;
-            if (y > 0 && next != null) next.post(() -> { if (dashboardScroll == next) next.scrollTo(0, y); });
-            return true;
-        }
-        if (displayedMode != mode) {
-            displayedMode = mode;
-            updateModeBadge();
-        }
-        return false;
+        if (displayedMode == mode) return;
+        displayedMode = mode;
+        updateModeBadge();
     }
 
     private void updateModeBadge() {
@@ -755,10 +746,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         modeValue = modeCaption = null;
         modeBrand = null;
         displayedMode = dashboardMode();
-        modeOverride = overrideFor(displayedMode);
-        palette = modeOverride != null ? DashboardPalette.preset(modeOverride)
-                : customLookActive ? customLook.palette() : DashboardPalette.preset(theme);
-        headerPalette = palette.headerPalette();
+        palette = customLookActive ? customLook.palette() : DashboardPalette.preset(theme);
         boolean settingsControls = page != Page.DASH && page != Page.MY_DASH_EDIT
                 && page != Page.GRAPH && page != Page.LIVE_PEAKS && page != Page.LOG_PEAKS
                 && page != Page.RUN_REVIEW && page != Page.RUNS;
@@ -795,10 +783,17 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         boolean narrow = getResources().getConfiguration().screenWidthDp < 820;
         boolean dashboard = page == Page.DASH;
         LinearLayout screen = style.column();
-        screen.setBackground(style.backdrop());
+        // The factory page frame: status bar, title bar, then a menu, a list and a picture with a short description.
+        boolean menu = page == Page.SETTINGS && settingsGroup != SettingsGroup.INDEX && !narrow;
+        boolean picture = getResources().getConfiguration().screenWidthDp >= 1200 && settingsGroup.art != null
+                && (menu && settingsGroup != SettingsGroup.UNITS || page == Page.RPM_REDLINE || page == Page.GARAGE || page == Page.LOOK_SHARE);
+        screen.setBackground(style.backdrop(menu, picture));
         int inset = style.dp(narrow ? 10 : dashboard ? 22 : 17);
+        boolean framed = !dashboard && !narrow && page != Page.MY_DASH_EDIT;
         if (dashboard) {
             screen.addView(dashboardHeader(narrow, inset), new LinearLayout.LayoutParams(-1, -2));
+        } else if (framed) {
+            screen.addView(pageHeader(false), new LinearLayout.LayoutParams(-1, -2));
         } else {
             screen.setPadding(inset, style.dp(5), inset, style.dp(6));
             screen.addView(pageHeader(narrow), new LinearLayout.LayoutParams(-1, -2));
@@ -826,18 +821,24 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         }
         scroll.setFillViewport(true);
         scroll.setVerticalScrollBarEnabled(page != Page.DASH);
-        if (page == Page.SETTINGS && settingsGroup != SettingsGroup.INDEX && !narrow) {
+        scroll.setScrollbarFadingEnabled(false);
+        if (menu || picture) {
             LinearLayout panes = style.row();
-            style.share(panes, settingsMenu(), 24, 0, -1);
-            View divider = style.rule(palette.border);
-            LinearLayout.LayoutParams line = new LinearLayout.LayoutParams(style.dp(2), -1);
-            line.setMargins(style.dp(10), style.dp(10), style.dp(18), style.dp(10));
-            panes.addView(divider, line);
-            style.share(panes, scroll, 76, 0, -1);
+            panes.setBaselineAligned(false);
+            if (menu) {
+                panes.addView(settingsMenu(), new LinearLayout.LayoutParams(style.dp(250), -1));
+                panes.addView(style.rule(palette.track), new LinearLayout.LayoutParams(style.dp(2), -1));
+            }
+            style.share(panes, scroll, 1, 0, -1);
+            if (picture) {
+                panes.addView(style.rule(palette.track), new LinearLayout.LayoutParams(style.dp(2), -1));
+                panes.addView(settingsPicture(), new LinearLayout.LayoutParams(style.dp(424), -1));
+            }
             style.fill(screen, panes);
         } else style.fill(screen, scroll);
         LinearLayout body = style.column();
-        body.setPadding(dashboard ? inset : 0, style.dp(8), dashboard ? inset : 0, style.dp(6));
+        int side = menu ? 0 : dashboard || framed ? inset : 0;
+        body.setPadding(side, style.dp(menu ? 0 : 8), side, style.dp(6));
         scroll.addView(body, new ScrollView.LayoutParams(-1, -2));
         switch (page) {
             case DASH:
@@ -868,12 +869,14 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
                     });
                 });
                 break;
-            case SETTINGS: showSettings(body, narrow); break;
+            case SETTINGS:
+                showSettings(body);
+                if (menu) joinRows(body);
+                break;
             case PAGES: showPages(body); break;
             case ENGINE_CHECK: showEngineCheck(body); break;
             case PASSENGER: showPassenger(body); break;
             case PASSENGER_PREFS: showPassengerSettings(body); break;
-            case DRIVE_MODE: showDriveMode(body, narrow); break;
             case CUSTOM_LOOK: showCustomLook(body, narrow, pendingLook); break;
             case RPM_REDLINE: showRpmRedline(body); break;
             case SHIFT_LIGHT: showShiftLab(body, narrow); break;
@@ -909,7 +912,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     }
 
     private LinearLayout dashboardHeader(boolean narrow, int inset) {
-        DashStyle bar = new DashStyle(this, headerPalette, redlineRpm);
+        DashStyle bar = new DashStyle(this, palette, redlineRpm);
         boolean showTabs = !dashboardButtonsHidden && pages.count() > 1;
         boolean inlineTabs = showTabs && getResources().getConfiguration().screenWidthDp >= (pages.count() == 4 ? 1220 : 1120);
         boolean paired = clockBesideMode;
@@ -986,7 +989,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         addRecordingTimer(header, bar);
         View settings = new HeaderArtwork.SettingsGear(this, bar);
         bar.action(settings, v -> openSettingsGroup(SettingsGroup.INDEX));
-        if (bar.genesis) settings.setBackground(bar.flatIcon());
+        settings.setBackground(bar.flatIcon());
         LinearLayout.LayoutParams gearSize = new LinearLayout.LayoutParams(bar.dp(52), bar.dp(48));
         gearSize.leftMargin = bar.dp(8);
         header.addView(settings, gearSize);
@@ -1037,20 +1040,19 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         parkingBrake.showUntil(car.parkingBrakeApplied(now) ? car.parkingBrakeDeadline() : -1);
     }
 
-    private static final int STATUS_HEIGHT = 50;
+    private static final int BAR_HEIGHT = 60;
 
-    /** Time and date in the middle of the bar, as on the factory screen. */
+    /** The time in the middle of the bar with the date after it, as on the factory screen. */
     private LinearLayout statusClock(DashStyle bar) {
         LinearLayout group = bar.row();
-        bar.beside(group, dashboardClock(bar, false, true), 0);
-        TextClock day = new TextClock(this);
-        day.setTypeface(DashStyle.LABEL);
-        day.setTextColor(bar.theme.text);
-        day.setTextSize(19);
-        day.setIncludeFontPadding(false);
-        day.setFormat12Hour("EEE, MMM. d");
-        day.setFormat24Hour("EEE, MMM. d");
-        bar.beside(group, day, 22);
+        // The same date, unseen, keeps the time itself in the middle.
+        View balance = statusDate(bar);
+        balance.setVisibility(View.INVISIBLE);
+        bar.beside(group, balance, 0);
+        TextClock time = dashboardClock(bar, false, true);
+        time.setTextSize(page == Page.DASH ? 32 : 40);
+        bar.beside(group, time, 16);
+        bar.beside(group, statusDate(bar), 16);
         if (page == Page.DASH) {
             parkingBrake = new HeaderArtwork.ParkingBrake(this, bar);
             LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(bar.dp(33), bar.dp(26));
@@ -1060,18 +1062,32 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         return group;
     }
 
+    private TextClock statusDate(DashStyle bar) {
+        TextClock day = new TextClock(this);
+        day.setTypeface(DashStyle.LABEL);
+        day.setTextColor(bar.theme.text);
+        day.setTextSize(page == Page.DASH ? 23 : 29);
+        day.setSingleLine(true);
+        day.setIncludeFontPadding(false);
+        day.setFormat12Hour("EEE, MMM. d");
+        day.setFormat24Hour("EEE, MMM. d");
+        return day;
+    }
+
     private void addBarIcon(LinearLayout row, HeaderArtwork.BarIcon.Kind kind, Runnable action) {
         View icon = new HeaderArtwork.BarIcon(this, style, kind);
         icon.setBackground(style.flatIcon());
         icon.setOnClickListener(v -> action.run());
-        row.addView(icon, new LinearLayout.LayoutParams(style.dp(72), style.dp(STATUS_HEIGHT)));
+        row.addView(icon, new LinearLayout.LayoutParams(style.dp(128), style.dp(BAR_HEIGHT)));
     }
 
-    /** The status bar over a gray title strip, on every page except the dashboards. */
+    /** The factory status bar and title bar, on every page except the dashboards. */
     private LinearLayout factoryHeader(LinearLayout actions) {
         View before = new View(this), after = new View(this);
         LinearLayout clock = statusClock(style);
         LinearLayout bar = centeredRow(clock, before, after);
+        bar.setPadding(style.dp(8), 0, 0, 0);
+        bar.setBackgroundColor(palette.background);
         addBarIcon(bar, HeaderArtwork.BarIcon.Kind.BACK, this::onBackPressed);
         addBarIcon(bar, HeaderArtwork.BarIcon.Kind.HOME, () -> move(Page.DASH));
         addBarIcon(bar, HeaderArtwork.BarIcon.Kind.MENU, () -> openSettingsGroup(SettingsGroup.INDEX));
@@ -1079,15 +1095,18 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         style.beside(bar, clock, 0);
         style.share(bar, after, 1, 0, 1);
         android.widget.FrameLayout strip = new android.widget.FrameLayout(this);
-        strip.setMinimumHeight(style.dp(48));
-        strip.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{palette.border, palette.panel}));
-        android.widget.TextView title = style.label(pageTitle(), 22, palette.text);
+        strip.setBackground(style.titleBar());
+        TextView title = style.title(pageTitle(), 28);
         strip.addView(title, new android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
-        strip.addView(actions, new android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.END | Gravity.CENTER_VERTICAL));
+        // Title bar buttons start at the left edge and fill the bar.
+        for (int i = 0; i < actions.getChildCount(); i++) {
+            View action = actions.getChildAt(i);
+            if (action instanceof Button) action.getLayoutParams().height = style.dp(BAR_HEIGHT);
+        }
+        strip.addView(actions, new android.widget.FrameLayout.LayoutParams(-2, -1, Gravity.START));
         LinearLayout header = style.column();
-        style.below(header, bar, 0, -2);
-        style.below(header, strip, 4, -2);
+        style.below(header, bar, 0, BAR_HEIGHT);
+        style.below(header, strip, 0, BAR_HEIGHT);
         return header;
     }
 
@@ -1111,8 +1130,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         if (paired) {
             SpannableString pattern = new SpannableString("h:mm a");
             int suffix = pattern.length() - 1;
-            pattern.setSpan(new RelativeSizeSpan(.62f), suffix, pattern.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            pattern.setSpan(new ForegroundColorSpan(bar.theme.dim), suffix, pattern.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            pattern.setSpan(new RelativeSizeSpan(.46f), suffix, pattern.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             time.setFormat12Hour(pattern);
             time.setFormat24Hour("HH:mm");
             time.setPadding(0, 0, bar.dp(3), 0); // The scaled suffix measures a hair short.
@@ -1371,7 +1389,6 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     private void showPassengerSettings(LinearLayout body) {
         showTopBar(body);
         coldOilSwitch(body);
-        modeThemeSwitch(body);
         style.below(body, layoutChoice("Live graph window", liveGraphWindow.label, this::chooseLiveGraphWindow), 7, -2);
     }
 
@@ -1396,7 +1413,6 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
             case ENGINE_CHECK: return "Engine signal check";
             case PASSENGER: return "Passenger view";
             case PASSENGER_PREFS: return "Passenger settings";
-            case DRIVE_MODE: return MODE_TITLE;
             case CUSTOM_LOOK: return "Custom Look";
             case RPM_REDLINE: return "RPM redline";
             case SHIFT_LIGHT: return "Shift Lab";
@@ -1770,11 +1786,11 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         move(Page.SETTINGS);
     }
 
-    private void showSettings(LinearLayout body, boolean narrow) {
+    private void showSettings(LinearLayout body) {
         switch (settingsGroup) {
             case INDEX: showSettingsIndex(body); break;
             case CUSTOM: showCustomization(body); break;
-            case THEMES: showAppearanceSettings(body, narrow); break;
+            case THEMES: showAppearanceSettings(body); break;
             case HEADER: showTopBar(body); break;
             case MY_DASH: showCanvasSettings(body); break;
             case STEERING: showSteeringSettings(body); break;
@@ -1788,8 +1804,37 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         }
     }
 
-    private void groupTile(SettingsTiles grid, SettingsTiles.Icon icon, SettingsGroup target, String hint) {
-        grid.add(icon, target.title, hint, () -> openSettingsGroup(target));
+    private void groupTile(SettingsTiles grid, SettingsTiles.Icon icon, SettingsGroup target) {
+        grid.add(icon, target.title, target.about, () -> openSettingsGroup(target));
+    }
+
+    private void groupRow(LinearLayout body, SettingsGroup target, String hint) {
+        style.below(body, style.listRow(target.title, hint, true, v -> openSettingsGroup(target)), 0, -2);
+    }
+
+    /** Rows in a factory list touch, and loose text starts where the row text does. */
+    private void joinRows(LinearLayout body) {
+        int edge = style.dp(24);
+        for (int i = 0; i < body.getChildCount(); i++) {
+            View child = body.getChildAt(i);
+            if (child instanceof Button) ((LinearLayout.LayoutParams) child.getLayoutParams()).topMargin = 0;
+            else if (child instanceof TextView) child.setPadding(edge, 0, edge, style.dp(4));
+        }
+    }
+
+    /** The right side of a factory settings page: a picture of the topic under one line about it. */
+    private View settingsPicture() {
+        android.widget.FrameLayout side = new android.widget.FrameLayout(this);
+        if (!palette.custom) {
+            android.widget.ImageView art = new android.widget.ImageView(this);
+            art.setImageDrawable(style.factoryArt(settingsGroup.art));
+            side.addView(art, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        }
+        TextView about = style.label(settingsGroup.about, 20, palette.dim);
+        about.setGravity(Gravity.CENTER);
+        about.setPadding(style.dp(8), style.dp(13), style.dp(8), 0);
+        side.addView(about, new android.widget.FrameLayout.LayoutParams(-1, -2));
+        return side;
     }
 
     private static final SettingsGroup[] SETTINGS_MENU = {SettingsGroup.CUSTOM, SettingsGroup.GARAGE, SettingsGroup.SHIFT,
@@ -1800,44 +1845,42 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         SettingsGroup open = settingsGroup;
         while (open.parent != SettingsGroup.INDEX) open = open.parent;
         LinearLayout list = style.column();
-        for (SettingsGroup group : SETTINGS_MENU) {
-            Button item = style.button(group.title, v -> openSettingsGroup(group));
-            item.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-            item.setTypeface(DashStyle.LABEL);
-            item.setTextSize(21);
-            item.setTextColor(group == open ? palette.accent : palette.text);
-            item.setSelected(group == open);
-            item.setBackground(style.flatIcon());
-            item.setMinHeight(style.dp(74));
-            style.below(list, item, 0, -2);
-        }
         ScrollView scroll = new ScrollView(this);
+        for (SettingsGroup group : SETTINGS_MENU) {
+            Button item = style.listRow(group.title, null, false, v -> openSettingsGroup(group));
+            item.setTextSize(28);
+            item.setTextColor(group == open ? palette.accent : palette.dim);
+            item.setSelected(group == open);
+            item.setPadding(style.dp(22), 0, style.dp(8), 0);
+            item.setMinHeight(style.dp(72));
+            style.below(list, item, 0, -2);
+            // The list is longer than the screen, so bring the open section into view.
+            if (group == open) scroll.post(() -> scroll.scrollTo(0, item.getBottom() - scroll.getHeight()));
+        }
         scroll.addView(list);
+        scroll.setScrollbarFadingEnabled(false);
         return scroll;
     }
 
     private void showSettingsIndex(LinearLayout body) {
-        SettingsTiles grid = new SettingsTiles(body, style, false);
-        groupTile(grid, Icon.TUNE, SettingsGroup.CUSTOM, "Pages, gauges, themes & units");
-        groupTile(grid, Icon.GARAGE, SettingsGroup.GARAGE, "Profiles, assignments & sharing");
-        groupTile(grid, Icon.RPM, SettingsGroup.SHIFT, "Redline, cues & monitors");
-        groupTile(grid, Icon.LOGS, SettingsGroup.LOGS, "Advanced report, drives & runs");
-        groupTile(grid, Icon.SIGNAL, SettingsGroup.DIAGNOSTICS, "Signals, reports & advanced logs");
-        groupTile(grid, Icon.GENERAL, SettingsGroup.GENERAL, "Radio backup & app info");
+        SettingsTiles grid = new SettingsTiles(body, style);
+        groupTile(grid, Icon.TUNE, SettingsGroup.CUSTOM);
+        groupTile(grid, Icon.GARAGE, SettingsGroup.GARAGE);
+        groupTile(grid, Icon.RPM, SettingsGroup.SHIFT);
+        groupTile(grid, Icon.LOGS, SettingsGroup.LOGS);
+        groupTile(grid, Icon.SIGNAL, SettingsGroup.DIAGNOSTICS);
+        groupTile(grid, Icon.GENERAL, SettingsGroup.GENERAL);
         showAssignedSettingsNote(body);
     }
 
     private void showCustomization(LinearLayout body) {
-        SettingsTiles grid = new SettingsTiles(body, style, true);
-        groupTile(grid, Icon.COLOR, SettingsGroup.THEMES, "Presets and custom colors");
-        grid.add(Icon.PAGES, PAGES_TITLE, "Order, visibility and start page", () -> move(Page.PAGES));
-        grid.add(Icon.GAUGES, LAYOUT_TITLE, "Arrange Street gauges", () -> move(Page.LAYOUT));
-        groupTile(grid, Icon.CLOCK, SettingsGroup.HEADER, "Clock style and page buttons");
-        grid.add(Icon.MODES, MODE_TITLE, modeThemeEnabled ? "Automatic themes on" : "Automatic themes off",
-                () -> move(Page.DRIVE_MODE));
-        groupTile(grid, Icon.CANVAS, SettingsGroup.MY_DASH, myDashEnabled() ? "Open your custom layout" : "Show your custom layout");
-        groupTile(grid, Icon.WHEEL, SettingsGroup.STEERING, "Set the steering direction");
-        groupTile(grid, Icon.GRAPH, SettingsGroup.UNITS, "Reading units and graph time");
+        groupRow(body, SettingsGroup.THEMES, customLookActive ? "Your own colors" : theme.title);
+        style.below(body, layoutChoice(PAGES_TITLE, "Order, visibility and start page", () -> move(Page.PAGES)), 0, -2);
+        style.below(body, layoutChoice(LAYOUT_TITLE, "Arrange the Street gauges", () -> move(Page.LAYOUT)), 0, -2);
+        groupRow(body, SettingsGroup.HEADER, "Clock style and page buttons");
+        groupRow(body, SettingsGroup.MY_DASH, myDashEnabled() ? "Open your own layout" : "Show your own layout");
+        groupRow(body, SettingsGroup.STEERING, "Steering direction");
+        groupRow(body, SettingsGroup.UNITS, "Reading units and graph time");
         showAssignedSettingsNote(body);
     }
 
@@ -1859,39 +1902,20 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
                 : style.listRow(name.substring(0, split), name.substring(split + 2), opens, listener);
     }
 
-    private void showAppearanceSettings(LinearLayout body, boolean narrow) {
+    private void showAppearanceSettings(LinearLayout body) {
         showAssignedSettingsNote(body);
-        DashboardTheme[] choices = DashboardTheme.values();
-        section(body, "Dashboard themes", "Choose a preset or edit your own colors.");
-        LinearLayout row = null;
-        int columns = getResources().getConfiguration().screenWidthDp < 460 ? 2 : narrow ? 3 : 4;
-        for (int i = 0; i < choices.length; i++) {
-            if (i % columns == 0) {
-                row = style.row();
-                style.below(body, row, 7, -2);
-            }
-            DashboardTheme choice = choices[i];
-            LinearLayout tile = style.panel(9);
-            tile.setMinimumHeight(style.dp(82));
-            style.action(tile, v -> {
+        for (DashboardTheme choice : DashboardTheme.values()) {
+            style.below(body, SettingsTiles.choice(style, choice.title, null, !customLookActive && choice == theme, false, () -> {
                 theme = choice;
                 customLookActive = false;
                 if (!usingAssignedSetup) {
                     preferences.edit().putString("theme", choice.name()).putBoolean(CustomLook.PREF_ACTIVE, false).apply();
                 }
                 render();
-            });
-            tile.setSelected(!customLookActive && choice == theme);
-            style.below(tile, style.rule(choice.accent), 0, 3);
-            style.below(tile, style.title(choice.title, 20), 6, -2);
-            style.below(tile, style.label(choice.description, 14, palette.dim), 3, -2);
-            style.share(row, tile, 1, i % columns == 0 ? 0 : 7, -1);
+            }), 0, -2);
         }
-        for (int i = choices.length % columns; i > 0 && i < columns; i++) {
-            // A Space contributes no natural height; a plain View can fill the wrap-content row.
-            style.share(row, new android.widget.Space(this), 1, 7, -1);
-        }
-        style.below(body, layoutChoice("Custom Look", customLookActive ? "Active" : "Edit colors", () -> move(Page.CUSTOM_LOOK)), 10, -2);
+        style.below(body, SettingsTiles.choice(style, "Custom Look", "Your own colors", customLookActive, true,
+                () -> move(Page.CUSTOM_LOOK)), 0, -2);
     }
 
     private void showTopBar(LinearLayout body) {
@@ -1917,62 +1941,6 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
                     preferences.edit().putBoolean(DASHBOARD_BUTTONS_HIDDEN, dashboardButtonsHidden).apply();
                     render();
                 }), 8, -2);
-    }
-
-    private void modeThemeSwitch(LinearLayout body) {
-        style.below(body, SettingsTiles.toggle(body, style, "Theme by drive mode",
-                "Switch colors automatically. Your saved look stays intact.", modeThemeEnabled, on -> {
-                    if (!foreground || (page != Page.DRIVE_MODE && page != Page.PASSENGER_PREFS)) return;
-                    modeThemeEnabled = on;
-                    preferences.edit().putBoolean(DriveModeLink.AUTO, modeThemeEnabled).apply();
-                    render();
-                }), page == Page.PASSENGER_PREFS ? 7 : 0, -2);
-    }
-
-    private void showDriveMode(LinearLayout body, boolean narrow) {
-        modeThemeSwitch(body);
-        if (!modeThemeEnabled) return;
-        section(body, "Theme assignments", "Choose a preset for each mode or keep the saved look for that tab. These choices never edit Garage.");
-        int columns = narrow ? 2 : 3;
-        LinearLayout row = null;
-        int i = 0;
-        for (DriveModeLink.Mode mode : DriveModeLink.Mode.values()) {
-            if (i % columns == 0) {
-                row = style.row();
-                style.below(body, row, 8, -2);
-            }
-            DashboardTheme color = modeLooks[mode.ordinal()];
-            String name = color == null ? "Saved look" : color.title;
-            LinearLayout box = style.panel(10);
-            style.action(box, v -> chooseModeTheme(mode));
-            box.setContentDescription(mode.title + ", " + name + ". Choose theme");
-            LinearLayout line = style.row();
-            style.share(line, style.title(mode.title, 18), 1, 0, -2);
-            style.beside(line, style.label(name + "  ▾", 15, palette.text), 6);
-            style.below(box, line, 1, -2);
-            style.below(box, style.rule(color == null ? palette.border : color.accent), 8, 3);
-            style.share(row, box, 1, i % columns == 0 ? 0 : 8, -1);
-            i++;
-        }
-        style.below(body, style.label("Read-only. A mode change may be needed after opening GenDash. Missing or expired data restores the usual look.", 14, palette.dim), 12, -2);
-    }
-
-    private void chooseModeTheme(DriveModeLink.Mode mode) {
-        if (!foreground || page != Page.DRIVE_MODE || !modeThemeEnabled) return;
-        DashboardTheme[] choices = DashboardTheme.values();
-        String[] names = new String[choices.length + 1];
-        names[0] = "Saved look";
-        for (int i = 0; i < choices.length; i++) names[i + 1] = choices[i].title;
-        DashboardTheme current = modeLooks[mode.ordinal()];
-        showDialog(dialogBuilder().setTitle(mode.title + "  /  Dashboard theme")
-                .setSingleChoiceItems(names, current == null ? 0 : current.ordinal() + 1, (window, item) -> {
-                    window.dismiss();
-                    if (page != Page.DRIVE_MODE || !foreground || !modeThemeEnabled) return;
-                    DashboardTheme choice = item == 0 ? null : choices[item - 1];
-                    modeLooks[mode.ordinal()] = choice;
-                    preferences.edit().putString(mode.key, choice == null ? DriveModeLink.SAVED : choice.name()).apply();
-                    render();
-                }).setNegativeButton("Cancel", null));
     }
 
     private void showCanvasSettings(LinearLayout body) {
@@ -2062,10 +2030,9 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         int columns = getResources().getConfiguration().screenWidthDp < 460 ? 1 : 2;
         for (int i = 0; i < metrics.length; i += columns) {
             LinearLayout pair = style.row();
-            pair.setMinimumHeight(style.dp(59));
             style.share(pair, unitRow(metrics[i]), 1, 0, -1);
-            if (columns == 2 && i + 1 < metrics.length) style.share(pair, unitRow(metrics[i + 1]), 1, 7, -1);
-            style.below(body, pair, 5, -2);
+            if (columns == 2 && i + 1 < metrics.length) style.share(pair, unitRow(metrics[i + 1]), 1, 0, -1);
+            style.below(body, pair, 0, -2);
         }
     }
 
@@ -2147,17 +2114,9 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     }
 
     private void showCustomLook(LinearLayout body, boolean narrow, CustomLook pending) {
-        section(body, "Dashboard colors", "Pick a base theme and edit background, accent and panel colors. Adjust while parked.");
+        section(body, "Dashboard colors", "Edit the background, accent and panel colors. Adjust while parked.");
         CustomLook initial = pending != null ? pending : customLook != null ? customLook : CustomLook.defaults(theme);
-        lookEditor = new CustomLookEditor(this, narrow, redlineRpm, initial, editor -> {
-            DashboardTheme[] choices = DashboardTheme.values();
-            String[] labels = new String[choices.length];
-            for (int i = 0; i < choices.length; i++) labels[i] = choices[i].title;
-            showDialog(dialogBuilder().setTitle("Base theme").setSingleChoiceItems(labels, editor.look().preset.ordinal(), (window, which) -> {
-                window.dismiss();
-                if (lookEditor != null) lookEditor.setBase(choices[which]);
-            }).setNegativeButton("Cancel", null));
-        });
+        lookEditor = new CustomLookEditor(this, narrow, redlineRpm, initial);
         style.below(body, lookEditor, 8, -2);
     }
 
@@ -2512,6 +2471,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         steeringDirectionDialog = picker;
         picker.setOnDismissListener(window -> { if (steeringDirectionDialog == window) steeringDirectionDialog = null; });
         picker.show();
+        style.dress(picker);
         requestRefresh();
     }
 
@@ -2737,8 +2697,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
 
     private LinearLayout credits() {
         LinearLayout row = style.row();
-        row.setPadding(style.dp(11), style.dp(6), style.dp(6), style.dp(6));
-        row.setBackground(style.box(palette.panel, palette.border));
+        row.setPadding(style.dp(24), style.dp(6), style.dp(22), style.dp(6));
         LinearLayout byline = style.column();
         style.below(byline, style.label("Based on NDash by", 14, palette.dim), 0, -2);
         style.below(byline, style.title("TheStarLordz", 20), 2, -2);
@@ -2759,17 +2718,12 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     private View unitRow(Metric metric) {
         Unit[] choices = DashboardUnits.options(metric);
         Unit current = units.get(metric);
-        LinearLayout row = style.row();
-        row.setPadding(style.dp(10), 0, style.dp(10), 0);
-        row.setBackground(style.box(palette.panel, palette.border));
-        style.share(row, style.title(metric.label, 16), 1, 0, -2);
-        if (choices.length == 1) {
-            style.beside(row, style.label(metric.numeric() ? "Raw only" : "Unscaled positions", 14, palette.dim), 5);
-        } else {
-            Button change = style.button(current.label + "  ▾", v -> chooseUnit(metric, choices, (Button) v));
-            change.setContentDescription(metric.label + " unit, " + current.label);
-            style.beside(row, change, 6);
+        if (choices.length > 1) {
+            return style.listRow(metric.label, current.label, true, v -> chooseUnit(metric, choices, (Button) v));
         }
+        Button row = style.listRow(metric.label, metric.numeric() ? "Raw only" : "Unscaled positions", false, null);
+        row.setClickable(false);
+        row.setFocusable(false);
         return row;
     }
 
@@ -2786,8 +2740,8 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
                     String id = options[which].name();
                     if (units.set(metric, id)) {
                         preferences.edit().putString(unitKey(metric), id).apply();
-                        button.setText(options[which].label + "  ▾");
-                        button.setContentDescription(metric.label + " unit, " + options[which].label);
+                        button.setText(style.rowText(metric.label, options[which].label));
+                        button.setContentDescription(metric.label + ", " + options[which].label);
                     }
                     window.dismiss();
                 }).setNegativeButton("Cancel", null));
@@ -2953,7 +2907,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
             if (!TextUtils.equals(recordButton.getText(), action)) recordButton.setText(action);
             recordButton.setSelected(samplingLog);
             recordButton.setEnabled(recorder == null || samplingLog);
-            recordButton.setTextColor(samplingLog ? palette.recording() : palette.text);
+            recordButton.setTextColor(samplingLog ? palette.recording() : page == Page.SETTINGS ? palette.dim : palette.text);
         }
         long seconds = (now - logClock) / 1000;
         if (samplingLog) {
@@ -3717,8 +3671,8 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     }
 
     private void section(LinearLayout content, String title, String caption) {
-        style.below(content, style.title(title, 19), content.getChildCount() == 0 ? 0 : 15, -2);
-        style.below(content, style.label(caption, 16, palette.dim), 3, -2);
+        style.below(content, style.title(title, 24), content.getChildCount() == 0 ? 12 : 18, -2);
+        style.below(content, style.label(caption, 18, palette.dim), 3, -2);
     }
 
     private AlertDialog.Builder dialogBuilder() {
@@ -3732,6 +3686,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         hideMyDashRecovery();
         clearRecordedSelector();
         dialog = builder.show();
+        style.dress(dialog);
         dialog.setOnDismissListener(window -> { if (dialog == window) dialog = null; });
     }
 
@@ -3810,7 +3765,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
             case ADVANCED: move(advancedBack); break;
             case OCTANE: move(octaneBack); break;
             case PAGES: case ENGINE_CHECK:
-            case DRIVE_MODE: case CUSTOM_LOOK: case RPM_REDLINE: case LAYOUT: move(Page.SETTINGS); break;
+            case CUSTOM_LOOK: case RPM_REDLINE: case LAYOUT: move(Page.SETTINGS); break;
             case SHIFT_LIGHT: case GARAGE: case LOOK_SHARE: move(Page.SETTINGS); break;
             case MY_DASH_EDIT: move(Page.DASH); break;
             default: move(Page.DASH);

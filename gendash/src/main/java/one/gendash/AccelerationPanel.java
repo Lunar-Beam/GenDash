@@ -75,13 +75,12 @@ final class AccelerationPanel extends LinearLayout {
         controls.addView(style.label("Target", 15, dim));
         // On compact screens put the three speed targets above the two distances.
         int perRow = narrow ? 3 : choices.length;
-        boolean stackUnits = getResources().getConfiguration().screenWidthDp < 1200;
         for (int i = 0; i < choices.length; i += perRow) {
             LinearLayout buttons = style.row();
             for (int j = 0; j < perRow && i + j < choices.length; j++) {
                 Target choice = choices[i + j];
                 Button button = style.button(choice.label, v -> choose.choose(choice));
-                if (stackUnits && !choice.distance()) {
+                if (!choice.distance()) {
                     // Keep km/h together rather than breaking the label at the slash.
                     button.setText(choice.label.replace(' ', '\n'));
                     button.setContentDescription(choice.label);

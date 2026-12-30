@@ -17,8 +17,8 @@ ROOT = Path(__file__).resolve().parents[1]
 MAIN, WORK = ROOT / "gendash/src/main", ROOT / "build/pc"
 SCENES = ("parked", "drive", "pull", "lost")
 AVD, APP = "GenDash", "one.gendash.pc"
-# A guess at the head unit's screen. Change it, then delete the GenDash virtual device to apply it.
-WIDTH, HEIGHT, DENSITY = 1920, 720, 160
+WIDTH, HEIGHT, DENSITY = 1920, 720, 240  # Read from a 2022+ G70.
+OEM = ROOT / "gendash/oem"  # Optional art and font from your own car. Never committed.
 WINDOWS = os.name == "nt"
 HOME = Path.home() / ".android"
 
@@ -77,8 +77,14 @@ def build():
 
     apk = WORK / "GenDash-pc.apk"
     run(tools / f"aapt2{exe}", "compile", "--dir", MAIN / "res", "-o", WORK / "res.zip")
+    extra = []
+    if (OEM / "res").is_dir():
+        run(tools / f"aapt2{exe}", "compile", "--dir", OEM / "res", "-o", WORK / "oem.zip")
+        extra.append(WORK / "oem.zip")
+    if (OEM / "assets").is_dir():
+        extra += ["-A", OEM / "assets"]
     run(tools / f"aapt2{exe}", "link", "-I", platform, "--manifest", WORK / "AndroidManifest.xml",
-        "--rename-manifest-package", APP, "--java", WORK / "gen", "-o", WORK / "raw.apk", WORK / "res.zip")
+        "--rename-manifest-package", APP, "--java", WORK / "gen", "-o", WORK / "raw.apk", WORK / "res.zip", *extra)
     sources = [p for folder in (MAIN / "java", ROOT / "gendash/src/pc/java", WORK / "gen") for p in folder.rglob("*.java")]
     (WORK / "sources").write_text("\n".join(f'"{p.as_posix()}"' for p in sources), encoding="utf-8")
     run(java_tool("javac"), "-nowarn", "-encoding", "UTF-8", "-source", "8", "-target", "8",
@@ -171,6 +177,7 @@ def main():
     adb(serial, "install", "-r", "-g", *old, apk)
     adb(serial, "shell", "settings", "put", "secure", "immersive_mode_confirmations", "confirmed")
     adb(serial, "shell", "svc", "power", "stayon", "true")
+    adb(serial, "shell", "wm", "density", str(DENSITY))
     set_scene(serial, "drive")
     adb(serial, "shell", "am", "start", "-W", "-S", "-n", f"{APP}/one.gendash.GenDashActivity")
     time.sleep(2)

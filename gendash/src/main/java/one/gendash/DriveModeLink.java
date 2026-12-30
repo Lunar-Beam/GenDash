@@ -2,34 +2,24 @@
 package one.gendash;
 /** One foreground display session. Only the last mode and its timing may cross a Home visit. */
 final class DriveModeLink {
+    // No longer used, but radio backups made by older versions contain them.
     static final String BADGE = "driveModeBadge", AUTO = "driveModeTheme";
-    static final String SAVED = "SAVED";
     // Limit time away from the feed, not the length of an unchanged drive.
     private static final long RETURN_WINDOW_MS = 300_000L;
     private static final long SILENCE_MS = PerformanceTelemetry.ENGINE_SAMPLE_MAX_AGE_MS;
 
     enum Mode {
-        NORMAL(0, "Normal", DashboardTheme.GENESIS), SPORT(1, "Sport", DashboardTheme.CARBON),
-        ECO(2, "Eco", DashboardTheme.PURE), N(6, "N", DashboardTheme.N_MODE_INSPIRED),
-        CUSTOM_1(4, "N Custom 1", DashboardTheme.ICE), CUSTOM_2(13, "N Custom 2", DashboardTheme.N_SLATE);
+        NORMAL(0, "Normal"), SPORT(1, "Sport"), ECO(2, "Eco"), N(6, "N"), CUSTOM_1(4, "N Custom 1"), CUSTOM_2(13, "N Custom 2");
 
         final int code;
         final String title, key;
-        final DashboardTheme initial;
-        Mode(int code, String title, DashboardTheme initial) {
-            this.code = code; this.title = title; this.initial = initial;
-            key = "driveModeLook." + name();
+        Mode(int code, String title) {
+            this.code = code; this.title = title;
+            key = "driveModeLook." + name(); // Also only read from old backups.
         }
 
         static Mode decode(int raw) {
             for (Mode mode : values()) if (mode.code == raw) return mode;
-            return null;
-        }
-
-        // Null means leave the active manual / Garage palette untouched.
-        DashboardTheme theme(String setting) {
-            if (setting == null) return initial;
-            for (DashboardTheme theme : DashboardTheme.values()) if (theme.name().equals(setting)) return theme;
             return null;
         }
     }

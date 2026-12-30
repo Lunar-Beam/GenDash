@@ -26,7 +26,7 @@ final class SelectorReadout extends LinearLayout {
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
         if (street) style.below(this, style.rule(style.theme.accent), 0, 1);
         style.below(this, style.label(street ? "Gear" : "Selector", 15, style.theme.dim), street ? 3 : 0, -2);
-        value = new FittedDigits(context, digits, theme.selectorInk(false));
+        value = new FittedDigits(context, digits, theme.accent);
         value.setGravity(street ? Gravity.CENTER : Gravity.START | Gravity.CENTER_VERTICAL);
         style.fill(this, value);
         ordinaryCaption = street ? "Selector position" : "Position only";
@@ -91,8 +91,7 @@ final class SelectorReadout extends LinearLayout {
             return;
         }
         value.setText(reading.label);
-        int ink = theme.selectorInk(available);
-        if (value.getCurrentTextColor() != ink) value.setTextColor(ink);
+        if (value.getCurrentTextColor() != theme.accent) value.setTextColor(theme.accent);
         String qualifier = agreement || reading.targetGear ? reading.dctCaption() : null;
         caption.setText(qualifier == null ? ordinaryCaption : qualifier);
         setClickable(true);

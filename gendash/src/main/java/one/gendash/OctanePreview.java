@@ -77,7 +77,7 @@ final class OctanePreview {
             style.below(card, value, 2, 31);
             if (source != null) style.below(card, style.label(source, 13, style.theme.dim), 1, -2);
             style.below(card, freshness, 2, -2);
-            style.share(row, card, 1, gap, -2);
+            style.share(row, card, 1, gap, -1);
         }
 
         void show(OctaneEvidence.LiveSample sample) {

@@ -1,6 +1,7 @@
 // Copyright (C) 2026 TheStarLordz (MDVibeCode7) and NDash contributors.  SPDX-License-Identifier: GPL-3.0-only
 package one.gendash;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -75,6 +76,8 @@ final class GarageProfiles {
         try {
             GarageProfiles decoded = EMPTY;
             for (int i = HEADER; i < fields.length; i += FIELDS_PER_PROFILE) {
+                fields[i + 1] = DashboardTheme.current(fields[i + 1]);
+                fields[i + 2] = DashboardTheme.current(fields[i + 2]);
                 Setup setup = new Setup(DashboardTheme.valueOf(fields[i + 1]), CustomLook.restore(fields[i + 2]),
                         "1".equals(fields[i + 3]), fields[i + 4], Integer.parseInt(fields[i + 5]),
                         ShiftLab.restore(fields[i + 6], null, null));
@@ -83,7 +86,7 @@ final class GarageProfiles {
             decoded = new GarageProfiles(decoded.entries, readBinding(fields[1], decoded.entries.size()),
                     readBinding(fields[2], decoded.entries.size()));
             // Existing settings readers can fall back to defaults. A profile must not silently do that.
-            return saved.equals(decoded.save()) ? decoded : EMPTY;
+            return Arrays.equals(fields, decoded.save().split("\n", -1)) ? decoded : EMPTY;
         } catch (IllegalArgumentException invalid) {
             return EMPTY;
         }

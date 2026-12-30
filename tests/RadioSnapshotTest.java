@@ -12,7 +12,7 @@ public final class RadioSnapshotTest {
         catch (IOException expected) { }
     }
     private static void canvasAndGarage() throws Exception {
-        GarageProfiles.Setup setup = new GarageProfiles.Setup(DashboardTheme.CARBON, null, false,
+        GarageProfiles.Setup setup = new GarageProfiles.Setup(DashboardTheme.DARK, null, false,
                 new DashboardLayout().save(), RpmRedline.DEFAULT_RPM, ShiftLab.defaults());
         GarageProfiles garage = GarageProfiles.restore(null);
         for (int i = 0; i < GarageProfiles.MAX_PROFILES; i++) garage = garage.add("Setup " + i, setup);

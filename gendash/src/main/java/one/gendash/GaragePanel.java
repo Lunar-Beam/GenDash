@@ -109,7 +109,7 @@ final class GaragePanel extends LinearLayout {
         LinearLayout card = style.panel(9);
         style.below(card, style.title(profile.name, 18), 0, -2);
         Setup setup = profile.setup;
-        String look = setup.customActive ? "Custom Look · " + setup.customLook.preset.title : setup.theme.title;
+        String look = setup.customActive ? "Custom Look" : setup.theme.title;
         style.below(card, caption(look + " · " + setup.redline + " RPM redline"), 3, -2);
         LinearLayout row = style.row();
         Button load = style.button("Load now", view -> {
@@ -176,6 +176,12 @@ final class GaragePanel extends LinearLayout {
         input.setHint("Profile name");
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         input.setSingleLine(true);
+        input.setTypeface(DashStyle.LABEL);
+        input.setTextSize(22);
+        input.setTextColor(style.theme.text);
+        input.setHintTextColor(style.theme.dim);
+        input.setPadding(style.dp(12), style.dp(8), style.dp(12), style.dp(8));
+        input.setBackground(style.box(style.theme.panel, style.theme.border));
         input.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_FLAG_NO_FULLSCREEN);
         input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(GarageProfiles.MAX_NAME_LENGTH)});
         if (!creating) {
@@ -183,7 +189,7 @@ final class GaragePanel extends LinearLayout {
             input.selectAll();
         }
         LinearLayout field = new LinearLayout(builder.getContext());
-        field.setPadding(style.dp(18), style.dp(6), style.dp(18), style.dp(3));
+        field.setPadding(style.dp(18), style.dp(12), style.dp(18), style.dp(12));
         field.addView(input, new LinearLayout.LayoutParams(-1, -2));
         AlertDialog name = builder.setTitle(creating ? "Save current setup" : "Rename profile")
                 .setView(field).setNegativeButton("Cancel", null).setPositiveButton("Save", null).create();
@@ -241,6 +247,7 @@ final class GaragePanel extends LinearLayout {
             if (dialog == window) { dialog = null; assigning = false; }
         });
         next.show();
+        style.dress(next);
     }
 
     void dismiss() {

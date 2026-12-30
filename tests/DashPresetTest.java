@@ -21,10 +21,11 @@ public final class DashPresetTest {
     private static final String CANVAS = "v1;RPM,RETRO,0,0,2,2;SPEED,DIGITAL,2,1,3,1";
     private static final String CANVAS_FILE = "NDD1|" + CANVAS + "|2DBDF97B";
     private static final String EMPTY_FILE = "NDD1|v1|8D25B713";
-    private static final String PALETTE = "v1:CARBON:012345:336699:102030";
+    private static final String PALETTE = "v1:DARK:012345:336699:102030";
     private static final String STREET = "v2,BOOST,COOLANT,PEAK_RPM,STEERING,ACCELERATOR,BRAKE,POWER,TORQUE,FORCE,BOOST";
-    private static final String LOOK_BODY = "NDL1|CARBON|" + PALETTE + '|' + STREET + '|';
-    private static final String LOOK_FILE = LOOK_BODY + CANVAS + "|279E61FD";
+    private static final String LOOK_BODY = "NDL1|DARK|" + PALETTE + '|' + STREET + '|';
+    private static final String LOOK_FILE = LOOK_BODY + CANVAS + "|53EC9C4F";
+    private static final String OLD_LOOK_FILE = "NDL1|CARBON|v1:CARBON:012345:336699:102030|" + STREET + '|' + CANVAS + "|279E61FD";
     private static final GearUsbExport.AppDirectories NO_SCOPED = () -> null;
     private static final GearUsbExport.SaveGuard PARKED = () -> { };
 
@@ -63,12 +64,12 @@ public final class DashPresetTest {
     }
 
     private static void lookExactClipboardBytes() {
-        String clipboard = LookCode.encode(DashboardTheme.CARBON, CustomLook.restore(PALETTE),
+        String clipboard = LookCode.encode(DashboardTheme.DARK, CustomLook.restore(PALETTE),
                 DashboardLayout.restore(STREET), CANVAS);
         require(LOOK_FILE.equals(clipboard), "fixture matches historical clipboard code bytes");
         DashPreset restored = DashPreset.read(DashPreset.Kind.LOOK, ascii(clipboard + "\r\n"));
         require(restored != null && restored.kind == DashPreset.Kind.LOOK, "existing clipboard code is a USB look file");
-        require(restored.look.theme == DashboardTheme.CARBON && PALETTE.equals(restored.look.custom.encode())
+        require(restored.look.theme == DashboardTheme.DARK && PALETTE.equals(restored.look.custom.encode())
                         && STREET.equals(restored.look.layout) && CANVAS.equals(restored.canvas.encode()),
                 "look restores exactly the palette, Street slots and My Dash geometry");
         DashPreset exported = DashPreset.fromLook(" \n" + clipboard + "\t");
@@ -76,6 +77,10 @@ public final class DashPresetTest {
                 "clipboard whitespace does not change the exported NDL1 bytes");
         require(LookCode.decode(new String(exported.bytes(), StandardCharsets.US_ASCII), CANVAS::equals) != null,
                 "USB look bytes remain compatible with existing paste and preview");
+        DashPreset old = DashPreset.read(DashPreset.Kind.LOOK, ascii(OLD_LOOK_FILE));
+        require(old != null && old.look.theme == DashboardTheme.DARK && PALETTE.equals(old.look.custom.encode())
+                        && Arrays.equals(ascii(OLD_LOOK_FILE), old.bytes()),
+                "a file saved with a retired theme opens on Dark with its colors, and is not rewritten");
         require(DashPreset.fromLook(clipboard + '\0') == null, "no clipboard control or binary padding");
     }
 
@@ -93,7 +98,7 @@ public final class DashPresetTest {
         MyDashLayout full = denseCanvas();
         String canvas = full.encode();
         require(canvas.length() > 512 && canvas.length() <= MyDashLayout.MAX_ENCODED_LENGTH, "test a real long v2 layout");
-        String code = LookCode.encode(DashboardTheme.CARBON, CustomLook.restore(PALETTE), DashboardLayout.restore(STREET), canvas);
+        String code = LookCode.encode(DashboardTheme.DARK, CustomLook.restore(PALETTE), DashboardLayout.restore(STREET), canvas);
         require(code.length() > 960 && code.length() <= LookCode.MAX_LENGTH, "the whole look exceeds the old limit");
         require(seal(LOOK_BODY + canvas).equals(code), "v2 does not change the appearance envelope");
         DashPreset look = DashPreset.fromLook(" \n" + code + "\t");

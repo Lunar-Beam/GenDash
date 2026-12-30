@@ -21,7 +21,6 @@ final class CustomLook {
     }
 
     static CustomLook defaults(DashboardTheme preset) { return new CustomLook(preset, AUTO, AUTO, AUTO); }
-    CustomLook withBase(DashboardTheme next) { return next == preset ? this : new CustomLook(next, background, accent, panel); }
     boolean hasOverrides() { return background != AUTO || accent != AUTO || panel != AUTO; }
 
     boolean overridden(Channel channel) { return raw(channel) != AUTO; }
@@ -59,7 +58,7 @@ final class CustomLook {
 
     static CustomLook restore(String value) {
         if (value == null || value.length() > 45) return null;
-        String[] fields = value.split(":", -1);
+        String[] fields = DashboardTheme.current(value).split(":", -1);
         if (fields.length != 5 || !"v1".equals(fields[0])) return null;
         try {
             DashboardTheme preset = DashboardTheme.valueOf(fields[1]);

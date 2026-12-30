@@ -15,5 +15,10 @@ final class RpmRedline {
     static int index(int rpm) { return (restore(rpm) - MIN_RPM) / STEP_RPM; }
     static int atIndex(int index) { return MIN_RPM + Math.max(0, Math.min(STEPS, index)) * STEP_RPM; }
     static float fraction(int rpm) { return restore(rpm) / PerformanceTelemetry.RPM_SCALE; }
+    /** Where a reading sits on the gauge, or -1 when there is none. Zero is a reading. */
+    static float progress(float rpm) {
+        if (rpm < 0 || Float.isNaN(rpm) || Float.isInfinite(rpm)) return -1;
+        return Math.min(1, rpm / PerformanceTelemetry.RPM_SCALE);
+    }
     private RpmRedline() { }
 }

@@ -62,7 +62,7 @@ final class MyDashArt {
             if (!visible) accent = emphasis;
         } else {
             if (!visible) accent = colors.text;
-            emphasis = !light && tile.accent == Accent.RED && !colors.preset.carbon ? 0xffff6675 : accent;
+            emphasis = !light && tile.accent == Accent.RED ? 0xffff6675 : accent;
         }
     }
 

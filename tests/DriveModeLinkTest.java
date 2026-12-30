@@ -160,9 +160,6 @@ public final class DriveModeLinkTest {
             link.report(255, t * 1_000_000L);
         }
         check(link.current(305999) == DriveModeLink.Mode.N && link.current(306000) == DriveModeLink.Mode.N, "hold across five minutes with valid RPM");
-        check(DriveModeLink.Mode.N.theme(null) == DashboardTheme.N_MODE_INSPIRED, "N default");
-        check(DriveModeLink.Mode.SPORT.theme("PURE") == DashboardTheme.PURE, "user preset");
-        check(DriveModeLink.Mode.ECO.theme("SAVED") == null && DriveModeLink.Mode.N.theme("bad") == null, "manual fallback");
         System.out.println("PASS: exact factory mode map, startup, rejected follow-ups, expiry and receipt ordering.");
     }
 }

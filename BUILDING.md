@@ -12,7 +12,6 @@ python3 tests/test_package_compat.py
 python3 tests/test_unified_logs.py
 python3 tests/test_mydash_integration.py
 python3 tests/test_dashboard_header.py
-python3 tests/test_manual_gear_ui.py
 python3 tests/test_mode_exit.py
 python3 tests/test_battery_recording.py
 python3 tests/test_drag_actions.py
@@ -21,11 +20,26 @@ python3 tests/test_drag_actions.py
 
 The JVM suites run without an Android device or vehicle. They cover moving and stationary Drag arming, both 60 mph crossing directions, delayed samples, standing launches, saved traces, handbrake freshness, missing values and late replies. The receiver tests check drive-mode handoff, the optional profile read and the fresh-RPM retry. The battery fixture checks the registered service name, getter priority, timing and raw HSCAN isolation with simulated Android and BCM classes. It does not prove head-unit access.
 
-The Python checks cover Android and NEMESIS versions and filters, the app-only descriptor, listing icon, unified logs, My Dash, parking-brake indicator, header, gauge captions, 6MT opt-in and gear text. They also simulate normal and denied Exit calls and reopen a drive log to verify the first charge reading. These are host tests, not Android window tests.
+The Python checks cover Android and NEMESIS versions and filters, the app-only descriptor, listing icon, unified logs, My Dash, parking-brake indicator, header and gauge captions. They also simulate normal and denied Exit calls and reopen a drive log to verify the first charge reading. These are host tests, not Android window tests.
 
 The last command builds `build/GenDash-0.4.12-unsigned.apk`; it does not sign or install it. The hand-written OEM declarations in `gendash/src/compile-stubs/` are compile-time only. The real optional interfaces are supplied by the head unit at runtime, not bundled into the APK.
 
 Check the six compiled launcher icons with `python3 tests/test_launcher_icons.py /path/to/build-tools/35.0.0/aapt build/GenDash-0.4.12-unsigned.apk`. The PNGs are included; building the APK does not need image tools. To regenerate the icons after editing the [SVG master](docs/branding/gendash-icon.svg), use the optional `scripts/render-icons.py` with CairoSVG 2.9.1 (and its Cairo library) and Pillow 13.0.0.
+
+## Factory art
+
+GenDash can use the pictures and menu font from a G70's own software. They belong to the car maker, so they are not in this repository and Git ignores the folder. Without them, GenDash draws its own background and icons and leaves the pictures out.
+
+Copy the pictures from your own car's software into `gendash/oem/res/drawable-hdpi/`, keeping the names below. For the PC run, also copy `/system/fonts/Mobis-Bold.ttf` into `gendash/oem/assets/`. The car already has that font.
+
+| Files | Used for |
+| --- | --- |
+| `co_bg, co_bg_1280450_ch_l, co_bg_1280450_ch_r` | Page backgrounds |
+| `hom_theme_layout_66, hom_userprofile_66, hom_indi_mode_66, hom_calendar_66x66, hom_ve_diag_66, hom_set_general_66` | Settings icons |
+| `set_bg_display_adj_img, usm_climate_icon_n_sedan_03_dis, set_etc_drivemode_comfort, set_bg_adv_custombtn_img_calendar, set_bg_systeminfo_img, set_bg_general_img` | Pictures for the main sections |
+| `set_bg_theme_black, set_bg_time_format_img_01, pro_bg_split_screen, pro_bg_left_hand_steering, set_bg_unit_img` | Pictures for the Customization pages |
+
+Both build scripts include the folder when it exists. Move it away before building an APK that you plan to share.
 
 ## Package an already signed APK
 

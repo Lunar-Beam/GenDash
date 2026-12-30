@@ -1,10 +1,14 @@
 // Copyright (C) 2026 TheStarLordz (MDVibeCode7) and NDash contributors.  SPDX-License-Identifier: GPL-3.0-only
 package one.gendash;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.ColorFilter;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.PixelFormat;
 import android.graphics.PorterDuff;
 import android.graphics.Shader;
 import android.graphics.Typeface;
@@ -21,23 +25,31 @@ import android.text.style.ForegroundColorSpan;
 import android.text.style.RelativeSizeSpan;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.CheckedTextView;
 import android.widget.LinearLayout;
+import android.widget.ListView;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
+import java.io.File;
+
 final class DashStyle {
-    static final Typeface DIGITS = Typeface.create("sans-serif-medium", Typeface.NORMAL);
-    static final Typeface LABEL = Typeface.create("sans-serif", Typeface.NORMAL);
-    static final Typeface TITLE = Typeface.create("sans-serif-medium", Typeface.NORMAL);
+    /** The menu font is already on the radio. The PC build points this property at its own copy. */
+    static final Typeface LABEL = menuFont(new File(System.getProperty("gendash.font", "/system/fonts/Mobis-Bold.ttf")));
+    static final Typeface TITLE = LABEL, DIGITS = LABEL;
+
+    private static Typeface menuFont(File file) {
+        return file.canRead() ? Typeface.createFromFile(file) : Typeface.create("sans-serif-medium", Typeface.NORMAL);
+    }
 
     private final Context context;
     final DashboardPalette theme;
     final ShiftLab shiftLab;
     final float redline;
     private final float density;
-    private final boolean nMode, settingsControls;
-    final boolean genesis;
+    private final boolean settingsControls;
 
     DashStyle(Context context, DashboardTheme theme) {
         this(context, theme, RpmRedline.DEFAULT_RPM);
@@ -61,20 +73,15 @@ final class DashStyle {
         this.theme = theme;
         this.shiftLab = shiftLab;
         redline = RpmRedline.fraction(redlineRpm);
-        nMode = !theme.custom && theme.preset == DashboardTheme.N_MODE_INSPIRED;
-        genesis = !theme.custom && theme.preset == DashboardTheme.GENESIS;
         density = context.getResources().getDisplayMetrics().density;
     }
 
-    boolean lightChrome() { return theme.custom ? theme.text == 0xff000000 : theme.preset == DashboardTheme.ARCTIC; }
-    int redGuide() {
-        if (lightChrome()) return 0xffa02c3d;
-        if (genesis) return DashboardTheme.GENESIS_RED;
-        return theme.preset == DashboardTheme.N_MODE_INSPIRED ? DashboardTheme.RpmStripe.RED_GUIDE : DashboardTheme.SlateDial.RED_TRACK;
-    }
-    int redFill() { return genesis ? DashboardTheme.GENESIS_RED_FILL : lightChrome() ? 0xff751426 : DashboardTheme.SlateDial.RED_FILL; }
-    int gaugeFill() { return genesis ? DashboardTheme.GENESIS_NEEDLE : theme.accent; }
-    int redlineNotch() { return DashboardPalette.preferredText(redFill()); }
+    boolean lightChrome() { return theme.text == 0xff000000; }
+    int redGuide() { return lightChrome() ? 0xffa02c3d : DashboardTheme.RED; }
+    int redFill() { return lightChrome() ? 0xff751426 : DashboardTheme.RED_FILL; }
+    int gaugeFill() { return theme.custom ? theme.accent : DashboardTheme.NEEDLE; }
+    int gaugeGlow() { return theme.custom ? theme.accent : DashboardTheme.NEEDLE_GLOW; }
+    int chrome() { return theme.custom ? theme.dim : DashboardTheme.CHROME; }
 
     int dp(float n) { return Math.round(n * density); }
 
@@ -105,7 +112,7 @@ final class DashStyle {
         Button button = new Button(context);
         button.setText(value);
         button.setAllCaps(false);
-        button.setTextSize(settingsControls ? 17 : 15);
+        button.setTextSize(settingsControls ? 20 : 15);
         button.setTextColor(theme.text);
         button.setTypeface(TITLE);
         button.setPadding(dp(14), 0, dp(14), 0);
@@ -124,19 +131,24 @@ final class DashStyle {
     Button listRow(String name, String value, boolean opens, View.OnClickListener listener) {
         Button row = button(name, listener);
         if (value != null) {
-            SpannableString text = new SpannableString(name + "\n" + value);
-            text.setSpan(new RelativeSizeSpan(.78f), name.length() + 1, text.length(), 0);
-            text.setSpan(new ForegroundColorSpan(theme.dim), name.length() + 1, text.length(), 0);
-            row.setText(text);
+            row.setText(rowText(name, value));
             row.setContentDescription(name + ", " + value);
         }
-        row.setTypeface(LABEL);
-        row.setTextSize(20);
+        row.setTextSize(26);
+        row.setTextColor(theme.dim);
         row.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
-        row.setMinHeight(dp(64));
+        row.setPadding(dp(24), dp(4), dp(22), dp(4));
+        row.setMinHeight(dp(70));
         row.setBackground(flatRow());
         if (opens) row.setCompoundDrawablesWithIntrinsicBounds(null, null, new Chevron(dp(22), theme.text), null);
         return row;
+    }
+
+    CharSequence rowText(String name, String value) {
+        SpannableString text = new SpannableString(name + "\n" + value);
+        text.setSpan(new RelativeSizeSpan(22 / 26f), name.length() + 1, text.length(), 0);
+        text.setSpan(new ForegroundColorSpan(theme.dim), name.length() + 1, text.length(), 0);
+        return text;
     }
 
     private static final class Chevron extends ShapeDrawable {
@@ -214,66 +226,89 @@ final class DashStyle {
 
     View rule(int color) {
         View line = new View(context);
-        if (genesis && color == theme.accent) {
-            // A chrome glint. Coral is kept for whatever is selected, as on the factory screen.
-            line.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0x00ffffff, 0x70ffffff, 0x00ffffff}));
-        } else if (nMode && color == theme.accent) {
-            line.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                    new int[]{DashboardTheme.RpmStripe.BLUE, color}));
-        } else line.setBackgroundColor(!theme.custom && theme.preset == DashboardTheme.N_SLATE && color == theme.accent ? theme.border : color);
+        // The glint on a factory button edge. The accent itself is kept for whatever is selected.
+        if (!theme.custom && color == theme.accent) line.setBackground(new GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0x00f9cabf, 0x51f9cabf, 0x00f9cabf}));
+        else line.setBackgroundColor(color);
         return line;
     }
 
-    GradientDrawable box(int fill, int line) {
-        GradientDrawable box;
-        if (genesis && fill == theme.panel) {
-            box = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, line == theme.accent
-                    ? new int[]{DashboardTheme.GENESIS_SELECTED_TOP, DashboardTheme.GENESIS_SELECTED_BOTTOM}
-                    : new int[]{DashboardTheme.GENESIS_PANEL_TOP, DashboardTheme.GENESIS_PANEL_BOTTOM});
-        } else if (nMode && fill == theme.panel) {
-            box = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                    new int[]{fill, theme.background, DashboardTheme.N_MODE_PANEL_EDGE});
-        } else if (!theme.custom && theme.preset == DashboardTheme.N_SLATE && fill == theme.panel) {
-            box = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                    new int[]{DashboardTheme.SLATE_PANEL_TOP, fill});
-        } else {
-            box = new GradientDrawable();
-            box.setColor(fill);
-        }
-        box.setCornerRadius(dp(genesis ? 1 : 3));
+    Drawable box(int fill, int line) {
+        if (!theme.custom && fill == theme.panel) return new Plate(line == theme.accent ? Plate.SELECTED : Plate.NORMAL, false);
+        GradientDrawable box = new GradientDrawable();
+        box.setColor(fill);
         box.setStroke(Math.max(1, dp(1)), line);
         return box;
     }
 
-    Drawable backdrop() {
-        if (nMode) {
-            return new LayerDrawable(new Drawable[]{new ColorDrawable(theme.background),
-                    slantedBand(DashboardTheme.N_MODE_FIELD_BAND, 83, 64, 16),
-                    slantedBand(DashboardTheme.N_MODE_FIELD_RAIL, 86, 67, 1.4f)});
+    /** A factory button face. The gradients and edges were measured from the car's own menus. */
+    private static final class Plate extends Drawable {
+        // Each face: the fill, the outline, and whether the fill runs across instead of down.
+        static final int[][] NORMAL = {{0x33a8a8a8, 0x1c999999, 0x04848484, 0x002d2d2d, 0x185e5e5e}, {0xff444444, 0xff313131, 0xff252525}};
+        static final int[][] SELECTED = {{0x660e0a08, 0x660e0a08}, {0xffba544d, 0xffba544d}};
+        static final int[][] PRESSED = {{0x3a050201, 0x91521e16, 0xbf521e16, 0x94521e16, 0x3a050201}, {0x007c381d, 0xbf7c381d, 0x007c381d}};
+        static final int[][] FOCUSED = {{0x00c66f64, 0x30c66f64, 0x53c66f64, 0x31c66f64, 0x00c66f64}, {0x00db9e95, 0x70db9e95, 0x00db9e95}};
+        private final int[][] face;
+        private final boolean across;
+        private final Paint fill = new Paint(), edge = new Paint();
+
+        Plate(int[][] face, boolean across) {
+            this.face = face;
+            this.across = across;
         }
-        if (genesis) return mesh();
-        if (theme.custom || !theme.preset.carbon) return new ColorDrawable(theme.background);
-        int step = Math.max(3, dp(3));
-        Bitmap tile = Bitmap.createBitmap(step * 4, step * 4, Bitmap.Config.ARGB_8888);
-        tile.setDensity(context.getResources().getDisplayMetrics().densityDpi);
-        Canvas canvas = new Canvas(tile);
-        Paint p = new Paint();
-        for (int y = 0; y < 4; y++) {
-            for (int x = 0; x < 4; x++) {
-                boolean along = (x - y + 4) % 4 < 2;
-                p.setColor(along ? 0xff131215 : 0xff0e0e11);
-                canvas.drawRect(x * step, y * step, (x + 1) * step, (y + 1) * step, p);
-                p.setColor(along ? 0xff18171a : 0xff141317);
-                canvas.drawRect(x * step, y * step, x * step + (along ? step : 1),
-                        y * step + (along ? 1 : step), p);
-            }
+
+        @Override protected void onBoundsChange(android.graphics.Rect area) {
+            fill.setShader(shade(area, face[0]));
+            edge.setShader(shade(area, face[1]));
         }
-        BitmapDrawable result = new BitmapDrawable(context.getResources(), tile);
-        result.setTileModeXY(Shader.TileMode.REPEAT, Shader.TileMode.REPEAT);
-        return result;
+
+        private Shader shade(android.graphics.Rect area, int[] colors) {
+            return new LinearGradient(area.left, area.top, across ? area.right : area.left, across ? area.top : area.bottom,
+                    colors, null, Shader.TileMode.CLAMP);
+        }
+
+        @Override public void draw(Canvas canvas) {
+            android.graphics.Rect r = getBounds();
+            canvas.drawRect(r, fill);
+            canvas.drawRect(r.left, r.top, r.right, r.top + 1, edge);
+            canvas.drawRect(r.left, r.bottom - 1, r.right, r.bottom, edge);
+            if (across) return;
+            canvas.drawRect(r.left, r.top + 1, r.left + 1, r.bottom - 1, edge);
+            canvas.drawRect(r.right - 1, r.top + 1, r.right, r.bottom - 1, edge);
+        }
+
+        @Override public void setAlpha(int alpha) { }
+        @Override public void setColorFilter(ColorFilter filter) { }
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
-    /** The woven texture on the factory menus: absent at the top, faint toward the bottom. */
+    /** A picture from the owner's own car, added by the build from gendash/oem. Null when it is not there. */
+    Drawable factoryArt(String name) {
+        android.content.res.Resources all = context.getResources();
+        int id = all.getIdentifier(name, "drawable", all.getResourcePackageName(R.drawable.gendash));
+        return id == 0 ? null : all.getDrawable(id);
+    }
+
+    Drawable backdrop() { return backdrop(false, false); }
+
+    /** The lit part of the factory background moves away from whatever covers one side. */
+    Drawable backdrop(boolean leftCovered, boolean rightCovered) {
+        if (theme.custom) return new ColorDrawable(theme.background);
+        Drawable art = factoryArt(leftCovered == rightCovered ? "co_bg" : leftCovered ? "co_bg_1280450_ch_l" : "co_bg_1280450_ch_r");
+        if (!(art instanceof BitmapDrawable)) return mesh();
+        Bitmap picture = ((BitmapDrawable) art).getBitmap();
+        Paint smooth = new Paint(Paint.FILTER_BITMAP_FLAG);
+        return new ColorDrawable(theme.background) {
+            @Override public void draw(Canvas canvas) {
+                super.draw(canvas);
+                android.graphics.Rect area = getBounds();
+                int height = Math.round(picture.getHeight() * area.width() / (float) picture.getWidth());
+                canvas.drawBitmap(picture, null, new android.graphics.Rect(area.left, area.bottom - height, area.right, area.bottom), smooth);
+            }
+        };
+    }
+
+    /** Stands in for the factory background when the build has none. */
     private Drawable mesh() {
         int size = Math.max(6, dp(9));
         Bitmap tile = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
@@ -291,44 +326,89 @@ final class DashStyle {
                 new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{solid, solid, clear | 0x59000000})});
     }
 
+    /** Gives a shown popup the factory font, colors and round marks instead of the platform's blue. */
+    void dress(AlertDialog popup) {
+        if (theme.custom) return;
+        for (String panel : new String[]{"topPanel", "contentPanel", "customPanel", "buttonPanel"}) {
+            View part = platformView(popup, panel);
+            if (part != null) part.setBackground(null);
+        }
+        View frame = platformView(popup, "parentPanel"), line = platformView(popup, "titleDivider");
+        if (frame != null) {
+            GradientDrawable face = new GradientDrawable();
+            face.setColor(0xff111111);
+            face.setStroke(Math.max(1, dp(1)), 0xff4d4d4d);
+            frame.setBackground(face);
+        }
+        if (line != null) line.setBackgroundColor(0xff4d4d4d);
+        popupText(platformView(popup, "alertTitle"), 26, theme.text);
+        popupText(popup.findViewById(android.R.id.message), 20, theme.dim);
+        for (int which = AlertDialog.BUTTON_NEUTRAL; which <= AlertDialog.BUTTON_POSITIVE; which++) {
+            popupText(popup.getButton(which), 22, theme.text);
+        }
+        ListView list = popup.getListView();
+        if (list == null) return;
+        list.setSelector(flatIcon());
+        list.setDivider(new ColorDrawable(DashboardTheme.LIST_LINE));
+        list.setDividerHeight(Math.max(1, dp(1)));
+        for (int i = 0; i < list.getChildCount(); i++) dressRow(list.getChildAt(i));
+        list.setOnHierarchyChangeListener(new ViewGroup.OnHierarchyChangeListener() {
+            @Override public void onChildViewAdded(View parent, View child) { dressRow(child); }
+            @Override public void onChildViewRemoved(View parent, View child) { }
+        });
+    }
+
+    private View platformView(AlertDialog popup, String name) {
+        return popup.findViewById(context.getResources().getIdentifier(name, "id", "android"));
+    }
+
+    private static void popupText(View view, int size, int color) {
+        if (!(view instanceof TextView)) return;
+        TextView text = (TextView) view;
+        text.setTypeface(LABEL);
+        text.setTextSize(size);
+        text.setTextColor(color);
+    }
+
+    private void dressRow(View row) {
+        popupText(row, 22, theme.dim);
+        if (!(row instanceof CheckedTextView) || ((CheckedTextView) row).getCheckMarkDrawable() == null) return;
+        StateListDrawable mark = new StateListDrawable();
+        mark.addState(new int[]{android.R.attr.state_checked}, SettingsTiles.radio(this, true));
+        mark.addState(new int[0], SettingsTiles.radio(this, false));
+        ((CheckedTextView) row).setCheckMarkDrawable(mark);
+    }
+
+    Drawable titleBar() {
+        return theme.custom ? new ColorDrawable(theme.panel)
+                : new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xff1d1d1d, 0xff161616});
+    }
+
     /** A flat list row: no box, a hairline underneath, and the highlight only while touched. */
     Drawable flatRow() {
-        StateListDrawable states = new StateListDrawable();
-        states.addState(new int[]{android.R.attr.state_pressed}, box(theme.panel, theme.accent));
-        states.addState(new int[]{android.R.attr.state_focused}, box(theme.panel, theme.accent));
+        StateListDrawable states = flatIcon();
         // Push the other three edges of the outline out of view.
         GradientDrawable outline = new GradientDrawable();
-        outline.setStroke(Math.max(1, dp(1)), theme.border);
+        outline.setStroke(Math.max(1, dp(1)), theme.custom ? theme.border : DashboardTheme.LIST_LINE);
         LayerDrawable line = new LayerDrawable(new Drawable[]{outline});
         line.setLayerInset(0, -dp(3), -dp(3), -dp(3), 0);
         states.addState(new int[0], line);
         return states;
     }
 
-    Drawable flatIcon() {
+    StateListDrawable flatIcon() {
         StateListDrawable states = new StateListDrawable();
-        states.addState(new int[]{android.R.attr.state_pressed}, box(theme.panel, theme.accent));
-        states.addState(new int[]{android.R.attr.state_focused}, box(theme.panel, theme.accent));
+        states.addState(new int[]{android.R.attr.state_pressed}, touched(Plate.PRESSED));
+        states.addState(new int[]{android.R.attr.state_focused}, touched(Plate.FOCUSED));
         return states;
     }
 
-    private static ShapeDrawable slantedBand(int color, float top, float bottom, float width) {
-        Path path = new Path();
-        path.moveTo(top, 0);
-        path.lineTo(top + width, 0);
-        path.lineTo(bottom + width, 100);
-        path.lineTo(bottom, 100);
-        path.close();
-        ShapeDrawable band = new ShapeDrawable(new PathShape(path, 100, 100));
-        band.getPaint().setColor(color);
-        band.getPaint().setAntiAlias(true);
-        return band;
+    private Drawable touched(int[][] face) {
+        return theme.custom ? box(theme.panel, theme.accent) : new Plate(face, true);
     }
 
     private StateListDrawable selectable() {
-        StateListDrawable states = new StateListDrawable();
-        states.addState(new int[]{android.R.attr.state_pressed}, box(theme.custom ? theme.background : theme.track, theme.accent));
-        states.addState(new int[]{android.R.attr.state_focused}, box(theme.panel, theme.accent));
+        StateListDrawable states = flatIcon();
         states.addState(new int[]{android.R.attr.state_selected}, box(theme.panel, theme.accent));
         states.addState(new int[0], box(theme.panel, theme.border));
         return states;

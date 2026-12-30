@@ -2,68 +2,71 @@
 package one.gendash;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.ColorFilter;
 import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.PixelFormat;
 import android.graphics.RectF;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.text.SpannableString;
 import android.text.Spanned;
-import android.text.style.ForegroundColorSpan;
 import android.text.style.RelativeSizeSpan;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.Switch;
 import android.widget.TextView;
 
 /** Native category icons and rows. The Activity owns navigation and preference changes. */
 final class SettingsTiles {
-    enum Icon { TUNE, GARAGE, RPM, LOGS, SIGNAL, GENERAL, COLOR, PAGES, GAUGES, CLOCK, MODES, CANVAS, WHEEL, GRAPH }
+    /** Each has a drawn symbol, used when the build has no factory art. */
+    enum Icon {
+        TUNE("hom_theme_layout_66"), GARAGE("hom_userprofile_66"), RPM("hom_indi_mode_66"),
+        LOGS("hom_calendar_66x66"), SIGNAL("hom_ve_diag_66"), GENERAL("hom_set_general_66");
+        private final String art;
+        Icon(String art) { this.art = art; }
+    }
     private final LinearLayout body;
     private final DashStyle style;
-    private final boolean compact, detail;
+    private final boolean compact;
     private final int columns;
     private LinearLayout row;
     private int slot;
 
-    SettingsTiles(LinearLayout body, DashStyle style, boolean detail) {
+    SettingsTiles(LinearLayout body, DashStyle style) {
         this.body = body;
         this.style = style;
-        this.detail = detail;
         int width = body.getResources().getConfiguration().screenWidthDp;
         compact = width < 820;
-        columns = width < 540 ? 1 : detail || width < 1040 ? 2 : 3;
+        columns = width < 540 ? 1 : width < 1040 ? 2 : 3;
     }
 
     void add(Icon icon, String title, String hint, Runnable action) {
         if (slot == 0) {
             row = style.row();
-            style.below(body, row, body.getChildCount() == 0 ? 0 : compact ? 6 : 10, -2);
+            style.below(body, row, body.getChildCount() == 0 ? 0 : 6, -2);
         }
-        LinearLayout card = detail ? style.row() : style.column();
-        card.setBackground(detail ? style.flatRow() : style.flatIcon());
+        LinearLayout card = style.column();
+        card.setBackground(style.flatIcon());
         card.setFocusable(true);
         card.setOnClickListener(v -> action.run());
         card.setContentDescription(title + ". " + hint);
         card.setGravity(Gravity.CENTER);
-        int x = style.dp(compact ? 11 : 16), y = style.dp(compact ? 6 : 10);
-        card.setPadding(x, y, x, y);
-        card.setMinimumHeight(style.dp(detail ? (compact ? 59 : 74) : (compact ? 100 : 230)));
-        int size = style.dp(compact ? 32 : detail ? 34 : 64);
-        card.addView(new Symbol(card.getContext(), icon, style.theme.text, style.theme.accent), new LinearLayout.LayoutParams(size, size));
-        if (detail) {
-            LinearLayout words = style.column();
-            words.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
-            TextView name = style.label(title, compact ? 18 : 20, style.theme.text);
-            style.below(words, name, 0, -2);
-            style.below(words, style.label(hint, compact ? 13 : 15, style.theme.dim), compact ? 2 : 4, -2);
-            style.share(card, words, 1, compact ? 12 : 18, -2);
-        } else {
-            TextView name = style.label(title, compact ? 17 : 23, style.theme.text);
-            name.setGravity(Gravity.CENTER);
-            name.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            style.below(card, name, compact ? 6 : 14, -2);
-        }
-        style.share(row, card, 1, slot == 0 ? 0 : compact ? 7 : detail ? 24 : 10, -1);
+        int pad = style.dp(6);
+        card.setPadding(pad, pad, pad, pad);
+        card.setMinimumHeight(style.dp(compact ? 100 : 165));
+        int size = style.dp(compact ? 40 : 66);
+        Drawable art = style.factoryArt(icon.art);
+        View picture = art == null ? new Symbol(card.getContext(), icon, style.theme.text, style.theme.accent) : new View(card.getContext());
+        if (art != null) picture.setBackground(art);
+        card.addView(picture, new LinearLayout.LayoutParams(size, size));
+        TextView name = style.label(title, compact ? 18 : 26, style.theme.text);
+        name.setGravity(Gravity.CENTER);
+        name.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        style.below(card, name, compact ? 6 : 12, -2);
+        style.share(row, card, 1, slot == 0 ? 0 : 7, -1);
         slot = (slot + 1) % columns;
     }
 
@@ -74,36 +77,85 @@ final class SettingsTiles {
         Switch control = new Switch(body.getContext());
         DashboardPalette p = style.theme;
         SpannableString label = new SpannableString(title + "\n" + hint);
-        label.setSpan(new ForegroundColorSpan(p.dim), title.length() + 1, label.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        label.setSpan(new RelativeSizeSpan(.80f), title.length() + 1, label.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        label.setSpan(new RelativeSizeSpan(20 / 26f), title.length() + 1, label.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
         control.setText(label);
-        control.setTextSize(20);
+        control.setTextSize(26);
         control.setTypeface(DashStyle.LABEL);
-        control.setTextColor(p.text);
+        control.setTextColor(p.dim);
         control.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         control.setBackground(style.flatRow());
-        control.setPadding(style.dp(16), style.dp(9), style.dp(16), style.dp(9));
-        control.setMinHeight(style.dp(70));
+        control.setPadding(style.dp(24), style.dp(6), style.dp(16), style.dp(6));
+        control.setMinHeight(style.dp(76));
         control.setSwitchPadding(style.dp(16));
-        control.setSwitchMinWidth(style.dp(58));
         control.setTextOn("");
         control.setTextOff("");
-        GradientDrawable rail = new GradientDrawable();
-        rail.setSize(style.dp(58), style.dp(28));
-        rail.setCornerRadius(style.dp(14));
-        rail.setColor(on ? p.accent : p.track);
-        rail.setStroke(style.dp(1), on ? p.accent : p.dim);
-        control.setTrackDrawable(rail);
-        GradientDrawable knob = new GradientDrawable();
-        knob.setShape(GradientDrawable.OVAL);
-        knob.setSize(style.dp(28), style.dp(28));
-        knob.setColor(DashboardPalette.preferredText(on ? p.accent : p.track));
-        knob.setStroke(style.dp(2), on ? p.accent : p.dim);
-        control.setThumbDrawable(knob);
+        // A factory check box instead of a sliding switch: the box is the track, and the thumb is invisible.
+        int size = style.dp(40);
+        control.setSwitchMinWidth(size);
+        control.setTrackDrawable(new Mark(size, p, on, false));
+        GradientDrawable thumb = new GradientDrawable();
+        thumb.setSize(size / 2, size);
+        control.setThumbDrawable(thumb);
         control.setChecked(on);
         control.setContentDescription(title + (on ? ": On" : ": Off"));
         control.setOnCheckedChangeListener((v, enabled) -> change.set(enabled));
         return control;
+    }
+
+    /** One of a set of choices: a round mark, and a chevron when it opens a page. */
+    static Button choice(DashStyle style, String title, String value, boolean on, boolean opens, Runnable action) {
+        Button row = style.listRow(title, value, opens, v -> action.run());
+        row.setCompoundDrawablePadding(style.dp(14));
+        row.setCompoundDrawablesWithIntrinsicBounds(radio(style, on), null, row.getCompoundDrawables()[2], null);
+        row.setContentDescription(title + (on ? ", selected" : ", not selected"));
+        return row;
+    }
+
+    static Drawable radio(DashStyle style, boolean on) { return new Mark(style.dp(40), style.theme, on, true); }
+
+    /** The factory check box and radio button, on a 40 unit grid. */
+    private static final class Mark extends Drawable {
+        private final int size;
+        private final DashboardPalette colors;
+        private final boolean on, round;
+        private final Paint ink = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path tick = new Path();
+
+        Mark(int size, DashboardPalette colors, boolean on, boolean round) {
+            this.size = size;
+            this.colors = colors;
+            this.on = on;
+            this.round = round;
+            tick.moveTo(12, 18);
+            tick.lineTo(18, 26);
+            tick.lineTo(31, 7);
+            tick.lineTo(18.5f, 19.5f);
+            tick.close();
+        }
+
+        @Override public void draw(Canvas canvas) {
+            canvas.save();
+            canvas.translate(getBounds().left, getBounds().exactCenterY() - size / 2f);
+            canvas.scale(size / 40f, size / 40f);
+            ink.setStyle(Paint.Style.STROKE);
+            ink.setStrokeWidth(1.4f);
+            ink.setColor(colors.dim);
+            if (round) canvas.drawCircle(20, 20, 11, ink);
+            else canvas.drawRoundRect(new RectF(9, 9, 31, 31), 3, 3, ink);
+            if (on) {
+                ink.setStyle(Paint.Style.FILL);
+                ink.setColor(colors.accent);
+                if (round) canvas.drawCircle(20, 20, 6, ink);
+                else canvas.drawPath(tick, ink);
+            }
+            canvas.restore();
+        }
+
+        @Override public int getIntrinsicWidth() { return size; }
+        @Override public int getIntrinsicHeight() { return size; }
+        @Override public void setAlpha(int alpha) { }
+        @Override public void setColorFilter(ColorFilter filter) { }
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
     /** One consistent, scalable line weight without an icon font or framework vector support. */
@@ -142,7 +194,7 @@ final class SettingsTiles {
                 case GARAGE:
                     line(c,2,8,12,2); line(c,12,2,22,8); line(c,3,8,3,21); line(c,21,8,21,21);
                     rect(c,6,10,18,21); ink.setColor(detail); line(c,6,14,18,14); line(c,6,17,18,17); break;
-                case RPM: case GAUGES:
+                case RPM:
                     box.set(2,4,22,24); c.drawArc(box,155,230,false,ink);
                     ink.setColor(detail); line(c,12,14,18,8); c.drawCircle(12,14,1.5f,ink); ink.setColor(main); line(c,8,20,16,20); break;
                 case LOGS:
@@ -153,20 +205,6 @@ final class SettingsTiles {
                 case GENERAL:
                     c.drawCircle(12,12,7,ink); ink.setColor(detail); c.drawCircle(12,12,2.5f,ink); ink.setColor(main);
                     for(int i=0;i<8;i++){ line(c,12,2,12,5);c.rotate(45,12,12); } break;
-                case COLOR:
-                    c.drawCircle(9,9,6,ink);c.drawCircle(15,9,6,ink);ink.setColor(detail);c.drawCircle(12,15,6,ink);break;
-                case PAGES:
-                    rect(c,3,3,17,17);line(c,7,21,21,21);line(c,21,21,21,7);ink.setColor(detail);line(c,6,8,14,8);line(c,6,12,11,12);break;
-                case CLOCK:
-                    c.drawCircle(12,12,9.5f,ink);ink.setColor(detail);line(c,12,6,12,12);line(c,12,12,17,15);break;
-                case MODES:
-                    for(int i=0;i<2;i++){if(i==1)ink.setColor(detail);int x=5+8*i;line(c,x,5,x+6,12);line(c,x+6,12,x,19);}break;
-                case CANVAS:
-                    rect(c,3,3,10,10);rect(c,14,3,21,10);rect(c,3,14,10,21);ink.setColor(detail);rect(c,14,14,21,21);break;
-                case WHEEL:
-                    c.drawCircle(12,12,9.5f,ink);ink.setColor(detail);c.drawCircle(12,12,2.5f,ink);ink.setColor(main);line(c,3,10,10,11);line(c,14,11,21,10);line(c,12,15,12,21);break;
-                case GRAPH:
-                    line(c,3,3,3,21);line(c,3,21,22,21);ink.setColor(detail);line(c,6,15,11,9);line(c,11,9,15,12);line(c,15,12,21,5);break;
             }
             c.restore();
         }

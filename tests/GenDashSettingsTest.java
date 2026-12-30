@@ -1,7 +1,5 @@
 package one.gendash;
 
-import one.gendash.DashboardTheme.RpmStripe;
-import one.gendash.DashboardTheme.SlateDial;
 import one.gendash.PerformanceTelemetry.Metric;
 import one.gendash.PerformanceTelemetry.Unit;
 
@@ -21,122 +19,44 @@ final class GenDashSettingsTest {
         require(DashboardUnits.options(Metric.BATTERY_CHARGE).length == 2, "Charge supports percent or fraction");
         require(DashboardUnits.options(Metric.GEAR_SELECTOR).length == 1, "Gear position is categorical");
         themeChoices();
-        inspiredPalette();
-        genesisContrast();
-        inspiredContrast();
-        slatePalette();
-        slateDialScale();
-        stripeProgress();
-        stripeColors();
-        require(DashboardTheme.ARCTIC.text != DashboardTheme.CARBON.text
-                && DashboardTheme.ORIGINAL.segmented != DashboardTheme.CARBON.segmented,
-                "Themes should change contrast and tachometer style");
+        darkContrast();
+        gaugeScale();
         System.out.println("GenDash unit settings and theme checks passed.");
     }
 
     private static void themeChoices() {
-        String[] ids = {"GENESIS", "CARBON", "ORIGINAL", "ARCTIC", "PURE", "ICE", "N_MODE_INSPIRED", "N_SLATE"};
-        String[] titles = {"Genesis", "N Carbon", "N Original", "Arctic White", "Pure Black", "N Black Ice", "N Circuit", "N Inspired"};
-        DashboardTheme[] choices = DashboardTheme.values();
-        require(choices.length == ids.length, "Genesis joins the seven NDash themes, not replaces one");
-        for (int i = 0; i < ids.length; i++) {
-            require(choices[i].name().equals(ids[i]) && choices[i].title.equals(titles[i]),
-                    "Keep the expected picker order and label for " + ids[i]);
-            require(DashboardTheme.restore(ids[i]) == choices[i], "Restore saved theme " + ids[i]);
+        require(DashboardTheme.values().length == 1 && DashboardTheme.DARK.title.equals("Dark"), "Dark is the only theme");
+        for (String id : new String[]{null, "", "invalid", "DARK", "GENESIS", "CARBON"})
+            require(DashboardTheme.restore(id) == DashboardTheme.DARK, "any saved theme opens as Dark: " + id);
+        for (String old : new String[]{"GENESIS", "CARBON", "ORIGINAL", "ARCTIC", "PURE", "ICE", "N_MODE_INSPIRED", "N_SLATE"}) {
+            require("DARK".equals(DashboardTheme.current(old)), "rename the retired theme " + old);
+            require("v1:DARK:-:00FFAA:-".equals(DashboardTheme.current("v1:" + old + ":-:00FFAA:-")), "keep the colors of a look based on " + old);
         }
-        require(DashboardTheme.restore(null) == DashboardTheme.GENESIS
-                && DashboardTheme.restore("") == DashboardTheme.GENESIS
-                && DashboardTheme.restore("invalid") == DashboardTheme.GENESIS, "Genesis is the default theme");
+        for (String other : new String[]{"", "DARK", "BAD_THEME", "PURE_", "v2:PURE:-:-:-", "My PURE setup"})
+            require(other.equals(DashboardTheme.current(other)), "leave everything else alone: " + other);
+        require(DashboardTheme.current(null) == null, "nothing saved stays nothing");
     }
 
-    private static void genesisContrast() {
-        DashboardTheme theme = DashboardTheme.GENESIS;
-        for (int surface : new int[]{theme.background, theme.panel, DashboardTheme.GENESIS_PANEL_TOP}) {
-            for (int ink : new int[]{theme.text, theme.dim, theme.accent, DashboardTheme.GENESIS_NEEDLE}) {
-                double a = luminance(ink), b = luminance(surface);
-                require((Math.max(a, b) + .05) / (Math.min(a, b) + .05) >= 4.5, "Genesis text stays readable while driving");
-            }
+    private static void darkContrast() {
+        DashboardTheme theme = DashboardTheme.DARK;
+        // The lightest point of a button face over the brightest spot of the factory background is about #3b3b3b.
+        for (int surface : new int[]{theme.background, theme.panel, 0xff3b3b3b}) {
+            for (int ink : new int[]{theme.text, theme.dim}) requireContrast(ink, surface, 4.5);
         }
-        require(DashboardTheme.GENESIS_RED != DashboardTheme.GENESIS_NEEDLE && DriveModeLink.Mode.NORMAL.theme(null) == theme,
-                "the redline must not blend into the needle, and Normal mode keeps the factory look");
+        for (int surface : new int[]{theme.background, theme.panel}) {
+            requireContrast(DashboardTheme.NEEDLE, surface, 4.5);
+            // The factory's own highlight, used on large text and marks.
+            requireContrast(theme.accent, surface, 3);
+        }
+        require(DashboardTheme.RED != DashboardTheme.NEEDLE, "the redline must not blend into the needle");
     }
 
-    private static void inspiredPalette() {
-        DashboardTheme theme = DashboardTheme.N_MODE_INSPIRED;
-        require(luminance(theme.background) <= .01 && luminance(theme.panel) <= .025,
-                "N Mode Inspired uses a near-black field and dark panels");
-        require((theme.accent >> 16 & 0xff) < 90 && (theme.accent >> 8 & 0xff) >= 180
-                && (theme.accent & 0xff) >= 240, "N Mode Inspired uses saturated cyan, not pastel blue");
-    }
-
-    private static void inspiredContrast() {
-        DashboardTheme theme = DashboardTheme.N_MODE_INSPIRED;
-        int[] surfaces = {theme.background, theme.panel, theme.track, DashboardTheme.N_MODE_PANEL_EDGE,
-                DashboardTheme.N_MODE_FIELD_BAND, DashboardTheme.N_MODE_FIELD_RAIL};
-        int[] labels = {theme.text, theme.dim, theme.accent, theme.recording()};
-        for (int surface : surfaces) {
-            for (int label : labels) requireContrast(label, surface, 4.5);
-            // Pressed controls use the bright accent outline rather than the normal border.
-            requireContrast(surface == theme.track ? theme.accent : theme.border, surface, 3);
-        }
-    }
-
-    private static void slatePalette() {
-        DashboardTheme theme = DashboardTheme.restore("N_SLATE");
-        require(!theme.carbon && !theme.segmented && luminance(theme.panel) > luminance(theme.background),
-                "N Inspired has a darker surround and smooth, lighter panels");
-        require(luminance(theme.background) <= .007 && luminance(theme.panel) <= .018
-                        && luminance(DashboardTheme.SLATE_PANEL_TOP) <= .024,
-                "N Inspired needs the darker photo-style surround and panels");
-        require((theme.accent & 0xff) > (theme.accent >> 8 & 0xff) && (theme.accent >> 16 & 0xff) >= 140,
-                "Use a light, desaturated blue, not the N Mode cyan");
-        for (int surface : new int[]{theme.background, theme.panel, DashboardTheme.SLATE_PANEL_TOP, theme.track}) {
-            for (int label : new int[]{theme.text, theme.dim, theme.accent, theme.recording()}) {
-                requireContrast(label, surface, 4.5);
-            }
-            // The fitted selector is a large instrument value even at the compact width.
-            requireContrast(theme.selectorInk(true), surface, 3);
-            requireContrast(surface == theme.track ? theme.accent : theme.border, surface, 3);
-        }
-        require(theme.selectorInk(false) == theme.dim, "Unavailable Slate gear data is neutral");
-        for (DashboardTheme choice : DashboardTheme.values()) {
-            if (choice != theme) require(choice.selectorInk(true) == choice.accent && choice.selectorInk(false) == choice.accent,
-                    "Do not recolor another theme's gear selector");
-        }
-    }
-
-    private static void slateDialScale() {
-        for (float invalid : new float[]{Float.NaN, Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY, -1}) {
-            require(SlateDial.progress(invalid) < 0, "Invalid RPM has no pointer");
-        }
-        require(SlateDial.progress(0) == 0 && SlateDial.progress(4000) == .5f
-                        && SlateDial.progress(8000) == 1 && SlateDial.progress(8500) == 1,
+    private static void gaugeScale() {
+        for (float invalid : new float[]{Float.NaN, Float.NEGATIVE_INFINITY, Float.POSITIVE_INFINITY, -1})
+            require(RpmRedline.progress(invalid) < 0, "Invalid RPM has no pointer");
+        require(RpmRedline.progress(0) == 0 && RpmRedline.progress(4000) == .5f
+                        && RpmRedline.progress(8000) == 1 && RpmRedline.progress(8500) == 1,
                 "Preserve the existing RPM scale and saturate only the drawing");
-
-    }
-
-    private static void stripeProgress() {
-        require(RpmStripe.fill(Float.NaN, 0) == 0 && RpmStripe.fill(Float.POSITIVE_INFINITY, 0) == 0,
-                "Unavailable RPM leaves the stripe unlit");
-        require(RpmStripe.fill(-500, 0) == 0 && RpmStripe.fill(0, 0) == 0, "Stripe starts empty at zero RPM");
-        require(RpmStripe.fill(4000, 11) == 1 && RpmStripe.fill(4000, 12) == 0,
-                "4,000 RPM fills exactly half of the 8,000 RPM stripe");
-        require(Math.abs(RpmStripe.fill(4150, 12) - .45f) < .001f, "The leading stripe cell fills proportionally");
-        require(RpmStripe.fill(8000, 23) == 1 && RpmStripe.fill(10000, 23) == 1,
-                "The last stripe cell saturates at the existing scale maximum");
-    }
-
-    private static void stripeColors() {
-        DashboardTheme theme = DashboardTheme.N_MODE_INSPIRED;
-        int blue = RpmStripe.color(0);
-        require((blue & 0xff) >= 240 && (blue >> 8 & 0xff) < 160 && RpmStripe.color(19) == theme.accent,
-                "The normal RPM sweep runs from electric blue to cyan");
-        for (int cell = 0; cell < 24; cell++) {
-            int ink = RpmStripe.color(cell);
-            boolean red = (ink >> 16 & 0xff) > (ink >> 8 & 0xff) && (ink >> 16 & 0xff) > (ink & 0xff);
-            require(!red, "The low sweep must not set the independent redline position: " + cell);
-            requireContrast(ink, theme.track, 3);
-        }
     }
 
     private static void requireContrast(int foreground, int background, double minimum) {

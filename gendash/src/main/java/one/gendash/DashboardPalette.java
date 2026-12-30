@@ -16,18 +16,17 @@ final class DashboardPalette {
     }
 
     final DashboardTheme preset;
-    final boolean custom, segmented;
+    final boolean custom;
     final int background, panel, border, text, dim, accent, track;
-    private final int recordingInk, selectorInk;
+    private final int recordingInk;
 
     private DashboardPalette(DashboardTheme base, CustomLook draft) {
         preset = base;
-        segmented = base.segmented;
         custom = draft != null && draft.hasOverrides();
         if (!custom) {
             background = base.background; panel = base.panel; accent = base.accent; track = base.track;
             text = base.text; dim = base.dim; border = base.border;
-            recordingInk = base.recording(); selectorInk = base.selectorInk(true);
+            recordingInk = DashboardTheme.RED_FILL;
             return;
         }
         background = draft.requested(Channel.BACKGROUND);
@@ -40,18 +39,12 @@ final class DashboardPalette {
         dim = readable(mix(panel, text, 172), text, background, panel);
         border = mix(panel, text, 100);
         track = mix(panel, text, 65);
-        recordingInk = readable(base.recording(), text, background, panel);
-        selectorInk = base == DashboardTheme.N_SLATE ? readable(base.selectorInk(true), text, background, panel) : accent;
+        recordingInk = readable(DashboardTheme.RED_FILL, text, background, panel);
     }
 
     static DashboardPalette preset(DashboardTheme theme) { return new DashboardPalette(theme, null); }
     static DashboardPalette forLook(CustomLook look) { return new DashboardPalette(look.preset, look); }
-    DashboardPalette headerPalette() { return custom || preset.headerPalette() == preset ? this : preset(preset.headerPalette()); }
     int recording() { return recordingInk; }
-    int selectorInk(boolean available) { return custom ? (available ? selectorInk : dim) : preset.selectorInk(available); }
-    int stripeInk(int cell) {
-        return custom ? accent : DashboardTheme.RpmStripe.color(cell);
-    }
 
     // Unlike shared theme ink, a My Dash tile's text only sits on the solid custom panel.
     int tileText(int requested) { return readable(requested, text, panel, panel); }
