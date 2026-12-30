@@ -8,7 +8,7 @@ header = app.split('private LinearLayout dashboardHeader(', 1)[1].split('return 
 assert 'engine.followDriveMode(true)' in app, 'mode tracking not permanent'
 assert 'DriveModeLink.BADGE' not in app and 'modeBadgeEnabled' not in app, 'stale saved switch can hide mode'
 assert 'modeBrand = brand;' in header and 'updateModeBadge();' in header
-assert 'getBoolean(DASHBOARD_BUTTONS_HIDDEN, true)' in app
+assert 'getBoolean(DASHBOARD_BUTTONS_HIDDEN, false)' in app, 'page buttons show by default'
 assert 'getBoolean(MODE_CLOCK, true)' in app, 'paired clock must be the default'
 assert 'putBoolean(MODE_CLOCK, clockBesideMode)' in app, 'respect an explicit placement choice'
 assert 'Theme by drive mode' not in app and 'Drive Mode Themes' not in app, 'one theme leaves nothing to switch by mode'

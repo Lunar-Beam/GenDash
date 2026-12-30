@@ -308,7 +308,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         tributeTime = RpmTribute.Duration.restore(preferences.getString(RpmTribute.TIME_KEY, null));
         tributePulse = preferences.getBoolean(RpmTribute.PULSE_KEY, false);
         garage = GarageProfiles.restore(preferences.getString(GarageProfiles.PREF, null));
-        dashboardButtonsHidden = preferences.getBoolean(DASHBOARD_BUTTONS_HIDDEN, true);
+        dashboardButtonsHidden = preferences.getBoolean(DASHBOARD_BUTTONS_HIDDEN, false);
         pages = DashboardPages.restore(preferences.getString(DashboardPages.KEY, null), preferences.getBoolean(MY_DASH_ENABLED, false));
         dashboard = pages.start;
         int savedDirection = preferences.getInt(STEERING_DIRECTION, 0);
@@ -918,10 +918,10 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         LinearLayout tabs = showTabs ? dashboardTabs(bar, inlineTabs) : null;
         View before = new View(this);
         View after = new View(this);
-        boolean centered = clockCentered && !narrow && !inlineTabs;
-        LinearLayout clock = centered ? statusClock(bar) : null;
-        LinearLayout header = centered ? centeredRow(clock, before, after)
-                : paired && inlineTabs ? centeredRow(tabs, before, after) : bar.row();
+        boolean centered = clockCentered && !narrow;
+        LinearLayout clock = centered ? statusClock(bar, inlineTabs ? tabs : null) : null;
+        LinearLayout header = centered ? centeredRow(clock, clock.getChildAt(1), before, after)
+                : paired && inlineTabs ? centeredRow(tabs, null, before, after) : bar.row();
         LinearLayout brand = bar.row();
         brand.setMinimumHeight(bar.dp(48));
         brand.setFocusable(true);
@@ -973,7 +973,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
                 bar.share(header, after, 1, 0, 1);
             }
         }
-        if (inlineTabs) {
+        if (inlineTabs && !centered) {
             bar.beside(header, tabs, 6);
             bar.share(header, after, 1, 0, 1);
         }
@@ -1018,12 +1018,14 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     }
 
     // Use only free space on either side: long modes, connection status or recording win.
-    private LinearLayout centeredRow(final View tabs, final View before, final View after) {
+    // The middle of the group lines up with the screen, or the middle of one child when given.
+    private LinearLayout centeredRow(final View group, final View child, final View before, final View after) {
         LinearLayout row = new LinearLayout(this) {
             @Override protected void onLayout(boolean changed, int l, int t, int r, int b) {
                 super.onLayout(changed, l, t, r, b);
-                int delta = (r - l - tabs.getWidth()) / 2 - tabs.getLeft();
-                tabs.offsetLeftAndRight(Math.max(-before.getWidth(), Math.min(after.getWidth(), delta)));
+                int middle = child == null ? group.getWidth() / 2 : child.getLeft() + child.getWidth() / 2;
+                int delta = (r - l) / 2 - middle - group.getLeft();
+                group.offsetLeftAndRight(Math.max(-before.getWidth(), Math.min(after.getWidth(), delta)));
             }
         };
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -1039,12 +1041,12 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     private static final int BAR_HEIGHT = 60;
 
     /** The time in the middle of the bar with the date after it, as on the factory screen. */
-    private LinearLayout statusClock(DashStyle bar) {
+    private LinearLayout statusClock(DashStyle bar, View tabs) {
         LinearLayout group = bar.row();
-        // The same date, unseen, keeps the time itself in the middle.
-        View balance = statusDate(bar);
-        balance.setVisibility(View.INVISIBLE);
-        bar.beside(group, balance, 0);
+        // Page buttons go left of the time. Without them, the same date, unseen, balances the row.
+        View left = tabs == null ? statusDate(bar) : tabs;
+        if (tabs == null) left.setVisibility(View.INVISIBLE);
+        bar.beside(group, left, 0);
         TextClock time = dashboardClock(bar, false, true);
         time.setTextSize(page == Page.DASH ? 32 : 40);
         bar.beside(group, time, 16);
@@ -1082,8 +1084,8 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     /** The factory status bar and title bar, on every page except the dashboards. */
     private LinearLayout factoryHeader(LinearLayout actions) {
         View before = new View(this), after = new View(this);
-        LinearLayout clock = statusClock(style);
-        LinearLayout bar = centeredRow(clock, before, after);
+        LinearLayout clock = statusClock(style, null);
+        LinearLayout bar = centeredRow(clock, clock.getChildAt(1), before, after);
         bar.setPadding(style.dp(8), 0, 0, 0);
         bar.setBackgroundColor(palette.background);
         addBarIcon(bar, HeaderArtwork.BarIcon.Kind.BACK, this::onBackPressed);
