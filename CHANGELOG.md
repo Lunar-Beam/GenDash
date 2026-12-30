@@ -3,6 +3,7 @@
 ## GenDash 0.5.1 · Android build 51
 
 - RPM now works from the G70's own engine reading when the car sends no N Mode data. This also covers the shift light, peaks, graphs and logs. It was found in the G70's software and still needs a check in the car.
+- **Signal recorder** under **Settings → Diagnostics** saves raw factory readings to a CSV file, with buttons to mark what you were doing. It only calls readings that were traced in the G70's software and send nothing to the car.
 - `python scripts/run-pc.py g70` simulates only the signals a real G70 has sent so far.
 
 ## GenDash 0.5.0 · Android build 50

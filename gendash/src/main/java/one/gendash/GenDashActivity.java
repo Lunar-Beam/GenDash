@@ -58,7 +58,7 @@ import one.gendash.PerformanceTelemetry.Unit;
 public final class GenDashActivity extends Activity implements LiveDashboard.Actions {
     private static final String NDASH_AUTHOR = "MDVibeCode7", GENDASH_AUTHOR = "christian45410";
     private enum Page { DASH, SETTINGS, CUSTOM_LOOK, RPM_REDLINE, LAYOUT, SHIFT_LIGHT, GARAGE, MY_DASH_EDIT, LOOK_SHARE, LOGS, LIVE_PEAKS, LOG_PEAKS, GRAPH, RUNS, RUN_REVIEW,
-        BOOST_CHECK, WARMUP, SIGNALS, GEAR_REVIEW, OCTANE, ADVANCED, PASSENGER, PASSENGER_PREFS, PAGES, ENGINE_CHECK }
+        BOOST_CHECK, WARMUP, SIGNALS, GEAR_REVIEW, OCTANE, ADVANCED, PASSENGER, PASSENGER_PREFS, PAGES, ENGINE_CHECK, SIGNAL_RECORDER }
     private static final String PAGES_TITLE = "Dashboard Pages";
     private static final String LAYOUT_TITLE = "Gauges & Layout";
 
@@ -457,7 +457,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         if (garagePanel != null) garagePanel.dismiss();
         if (advancedReview()) move(Page.ADVANCED);
         if (page == Page.MY_DASH_EDIT) move(Page.DASH);
-        if (page == Page.ENGINE_CHECK) move(Page.SETTINGS);
+        if (page == Page.ENGINE_CHECK || page == Page.SIGNAL_RECORDER) move(Page.SETTINGS);
         if (page == Page.PASSENGER || page == Page.PASSENGER_PREFS) move(Page.DASH);
         super.onPause();
     }
@@ -871,6 +871,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
                 break;
             case PAGES: showPages(body); break;
             case ENGINE_CHECK: showEngineCheck(body); break;
+            case SIGNAL_RECORDER: showSignalRecorder(body); break;
             case PASSENGER: showPassenger(body); break;
             case PASSENGER_PREFS: showPassengerSettings(body); break;
             case CUSTOM_LOOK: showCustomLook(body, narrow, pendingLook); break;
@@ -1401,6 +1402,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
             case SETTINGS: return settingsGroup.title;
             case PAGES: return PAGES_TITLE;
             case ENGINE_CHECK: return "Engine signal check";
+            case SIGNAL_RECORDER: return "Signal recorder";
             case PASSENGER: return "Passenger view";
             case PASSENGER_PREFS: return "Passenger settings";
             case CUSTOM_LOOK: return "Custom Look";
@@ -2070,11 +2072,95 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         } catch (RejectedExecutionException busy) { toast("The factory name check is busy. Try again later."); }
     }
 
+    private SignalRecorder signalRecorder;
+    private TextView signalRecorderStatus;
+    private final Runnable signalRecorderTick = this::updateSignalRecorder;
+
+    private File signalRecording() { return new File(getFilesDir(), "signals.csv"); }
+
+    private void showSignalRecorder(LinearLayout body) {
+        boolean recording = signalRecorder != null;
+        LinearLayout actions = style.row();
+        style.share(actions, style.button(recording ? "Stop recording" : "Start recording", v -> toggleSignalRecorder()), 1, 0, -2);
+        Button save = style.button("Save to USB", v -> saveSignalRecording());
+        save.setEnabled(!recording && signalRecording().exists());
+        if (!save.isEnabled()) save.setTextColor(palette.dim);
+        style.share(actions, save, 1, 8, -2);
+        style.below(body, actions, 8, -2);
+        signalRecorderStatus = style.title("", 20);
+        style.below(body, signalRecorderStatus, 12, -2);
+        LinearLayout row = null;
+        for (int i = 0; i < SignalRecorder.MARKS.length; i++) {
+            String mark = SignalRecorder.MARKS[i];
+            if (i % 4 == 0) {
+                row = style.row();
+                style.below(body, row, 8, -2);
+            }
+            Button choice = style.button(mark, v -> {
+                if (signalRecorder == null) return;
+                // A second tap clears it.
+                signalRecorder.mark = mark.equals(signalRecorder.mark) ? "" : mark;
+                render();
+            });
+            choice.setEnabled(recording);
+            if (!recording) choice.setTextColor(palette.dim);
+            choice.setMinimumHeight(style.dp(76));
+            choice.setSelected(recording && mark.equals(signalRecorder.mark));
+            if (choice.isSelected()) choice.setTextColor(palette.accent);
+            style.share(row, choice, 1, i % 4 == 0 ? 0 : 8, -2);
+        }
+        updateSignalRecorder();
+    }
+
+    private void updateSignalRecorder() {
+        ui.removeCallbacks(signalRecorderTick);
+        if (page != Page.SIGNAL_RECORDER || signalRecorderStatus == null) return;
+        if (signalRecorder == null) {
+            signalRecorderStatus.setText(signalRecording().exists() ? "Recording saved · " + date(signalRecording().lastModified())
+                    : "No recording");
+            return;
+        }
+        long seconds = signalRecorder.elapsedMs() / 1000;
+        signalRecorderStatus.setText(String.format(Locale.US, "Recording · %d:%02d", seconds / 60, seconds % 60));
+        ui.postDelayed(signalRecorderTick, 500);
+    }
+
+    private void toggleSignalRecorder() {
+        if (signalRecorder != null) { signalRecorder.stop(); return; }
+        if (!foreground || page != Page.SIGNAL_RECORDER || documentBusy) return;
+        if (!freshAdvancedPark(SystemClock.elapsedRealtime())) { toast("Park before recording signals."); return; }
+        android.content.Context app = getApplicationContext();
+        SignalRecorder[] own = new SignalRecorder[1];
+        own[0] = signalRecorder = new SignalRecorder(() -> FactoryTelemetryFeed.recorderSource(app), signalRecording(),
+                "app=" + GearFeedback.APP_VERSION + " firmware=" + Build.VERSION.INCREMENTAL, saved -> ui.post(() -> {
+                    if (signalRecorder == own[0]) signalRecorder = null;
+                    if (!saved && foreground) toast("No factory readings to record.");
+                    if (foreground && page == Page.SIGNAL_RECORDER) render();
+                }));
+        new Thread(signalRecorder, "GenDash signals").start();
+        render();
+    }
+
+    private void saveSignalRecording() {
+        if (signalRecorder != null || !canUseSavedFiles("saving to USB", true)) return;
+        documentBusy = true;
+        displayDocumentNotice("Saving to USB… Leave the drive inserted.");
+        files.execute(() -> {
+            String notice;
+            try { notice = usbSavedNotice(gearUsb.saveSignals(signalRecording(), () -> getExternalFilesDirs(null))); }
+            catch (GearUsbExport.Unavailable | GearUsbExport.Failure failure) { notice = failure.getMessage() + " The recording is still in GenDash."; }
+            catch (IOException | RuntimeException failure) { notice = "Could not save to USB. The recording is still in GenDash."; }
+            final String result = notice;
+            ui.post(() -> documentNotice(result));
+        });
+    }
+
     private void showDiagnosticsSettings(LinearLayout body) {
         style.below(body, passengerEntry(), 7, -2);
         style.below(body, settingsButton("Advanced Logs  ›", v -> openAdvanced(Page.SETTINGS)), 7, -2);
         style.below(body, settingsButton("Signal check  ›", v -> openSignals(Page.SETTINGS)), 7, -2);
         style.below(body, settingsButton("Engine signal check  ›", v -> move(Page.ENGINE_CHECK)), 6, -2);
+        style.below(body, settingsButton("Signal recorder  ›", v -> move(Page.SIGNAL_RECORDER)), 6, -2);
         style.below(body, settingsButton("Reconnect factory feeds", v -> {
             reconnect();
             toast("Checking factory feeds");
@@ -3666,6 +3752,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
             checkingNames = false;
             engineNames = null;
         }
+        if (page == Page.SIGNAL_RECORDER && next != page && signalRecorder != null) signalRecorder.stop();
         if (page == Page.GEAR_REVIEW && next != Page.GEAR_REVIEW) {
             revokeAdvancedSafety();
             if (dialog != null) dialog.dismiss();
@@ -3724,7 +3811,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
             case GEAR_REVIEW: move(gearReviewBack); break;
             case ADVANCED: move(advancedBack); break;
             case OCTANE: move(octaneBack); break;
-            case PAGES: case ENGINE_CHECK:
+            case PAGES: case ENGINE_CHECK: case SIGNAL_RECORDER:
             case CUSTOM_LOOK: case RPM_REDLINE: case LAYOUT: move(Page.SETTINGS); break;
             case SHIFT_LIGHT: case GARAGE: case LOOK_SHARE: move(Page.SETTINGS); break;
             case MY_DASH_EDIT: move(Page.DASH); break;

@@ -120,6 +120,15 @@ final class GearUsbExport {
         return export(prefix, ".csv", out -> SessionLog.exportCsv(trace, out), appDirectories);
     }
 
+    String saveSignals(File recording, AppDirectories appDirectories) throws IOException {
+        return export("GenDash-signals-", ".csv", out -> {
+            try (java.io.FileInputStream in = new java.io.FileInputStream(recording)) {
+                byte[] part = new byte[8192];
+                for (int n; (n = in.read(part)) > 0;) out.write(part, 0, n);
+            }
+        }, appDirectories);
+    }
+
     String savePreset(DashPreset preset, AppDirectories appDirectories, SaveGuard parked) throws IOException {
         if (preset == null || parked == null) throw new IOException("No authorized GenDash preset to save.");
         byte[] data = preset.bytes();

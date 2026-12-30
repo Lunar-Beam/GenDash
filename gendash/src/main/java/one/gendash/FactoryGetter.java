@@ -7,7 +7,7 @@ import java.math.BigInteger;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 
-/** A single allowlisted factory getter and its per-connection retry state. Only RPM takes arguments. */
+/** A single allowlisted factory getter and its per-connection retry state. Only RPM and speed take arguments. */
 final class FactoryGetter {
     private static final long RETRY_MS = 1000;
     private static final String CHARGE_GETTER = "getBatSoc";
@@ -72,6 +72,18 @@ final class FactoryGetter {
             return unavailable(Status.NOT_EXPOSED);
         } catch (SecurityException denied) {
             return unavailable(Status.DENIED);
+        }
+    }
+
+    static FactoryGetter bindSpeed(Class<?> api) {
+        try {
+            Method method = api.getMethod("getCarSpeed", byte.class);
+            if (method.getReturnType() != float.class) return unavailable(Status.UNSUPPORTED_TYPE);
+            FactoryGetter result = new FactoryGetter(method, false, Status.NOT_SEEN);
+            result.arguments = new Object[]{(byte) 0}; // km/h
+            return result;
+        } catch (NoSuchMethodException | LinkageError absent) {
+            return unavailable(Status.NOT_EXPOSED);
         }
     }
 
