@@ -158,7 +158,6 @@ final class CustomLookEditor extends LinearLayout {
         GaugeViews.Arc gauge = new GaugeViews.Arc(getContext(), sample, Unit.RPM, true);
         gauge.update(3400);
         sample.below(card, gauge, 3, 112);
-        sample.below(preview, sample.label("Sample only · Back cancels unsaved edits", 14, p.dim), 6, -2);
     }
 
     @Override protected void onDetachedFromWindow() {

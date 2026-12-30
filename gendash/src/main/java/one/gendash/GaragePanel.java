@@ -43,15 +43,11 @@ final class GaragePanel extends LinearLayout {
         this.actions = actions;
         setOrientation(VERTICAL);
 
-        style.below(this, caption("Profiles save the theme and colors, dashboard gauges, redline and Shift Lab. "
-                + "Drive logs, run history and units do not change."), 0, -2);
-        style.below(this, caption("My Dash uses one shared canvas. Park to create or manage profiles."), 4, -2);
         save = style.button("Save current setup", view -> editName(null));
-        style.below(this, save, 8, -2);
+        style.below(this, save, 0, -2);
 
         LinearLayout bindings = style.panel(9);
         style.below(bindings, style.title("Load on tab entry", 17), 0, -2);
-        style.below(bindings, caption("Choose an optional profile for Street or Track. These are GenDash tabs, not car modes."), 3, -2);
         street = style.button("", view -> chooseBinding(false));
         track = style.button("", view -> chooseBinding(true));
         if (getResources().getConfiguration().screenWidthDp < 600) {
@@ -89,7 +85,7 @@ final class GaragePanel extends LinearLayout {
         updateTabButton(street, false, !entries.isEmpty());
         updateTabButton(track, true, !entries.isEmpty());
         list.removeAllViews();
-        if (entries.isEmpty()) style.below(list, caption("No saved profiles yet."), 2, -2);
+        if (entries.isEmpty()) style.below(list, caption("No saved profiles"), 2, -2);
         for (Profile profile : entries) style.below(list, profileCard(profile), 5, -2);
     }
 

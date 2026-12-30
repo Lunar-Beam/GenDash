@@ -39,18 +39,15 @@ final class ShiftLabEditor extends LinearLayout {
         super(context);
         draft = initial;
         setOrientation(VERTICAL);
-        style.below(this, style.label("Display only. The cue does not change the redline or transmission. Park to play the preview.",
-                15, style.theme.dim), 0, -2);
 
         LinearLayout meter = style.panel(10);
         style.below(meter, style.title("Parked preview", 17), 0, -2);
         preview = new ShiftPreview(context, style, draft, park);
         style.below(meter, preview, 0, -2);
-        style.below(this, meter, 8, -2);
+        style.below(this, meter, 0, -2);
 
         LinearLayout rpmPanel = style.panel(10);
         style.below(rpmPanel, style.title("RPM points", 17), 0, -2);
-        style.below(rpmPanel, style.label("50 RPM steps · Set each point separately", 14, style.theme.dim), 2, -2);
         ready = new RpmControls(context, style, true);
         shift = new RpmControls(context, style, false);
         style.below(rpmPanel, ready.container, 7, -2);
@@ -75,8 +72,6 @@ final class ShiftLabEditor extends LinearLayout {
         style.below(lookPanel, brightness, 4, -2);
         style.below(lookPanel, readyColor, 4, -2);
         style.below(lookPanel, shiftColor, 4, -2);
-        style.below(lookPanel, style.label("Street and Track use your placement. Drag uses a badge beside RPM.",
-                14, style.theme.dim), 5, -2);
         if (narrow) {
             style.below(this, rpmPanel, 8, -2);
             style.below(this, lookPanel, 8, -2);

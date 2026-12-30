@@ -33,8 +33,6 @@ final class OctanePreview {
         style.below(status, style.rule(style.theme.accent), 0, 2);
         style.below(status, style.label("ECU learning status", 15, style.theme.dim), 6, -2);
         style.below(status, style.title("Unavailable", 28), 2, -2);
-        style.below(status, style.label("No verified Gen5W learning signal. Estimated boost is not learning progress.",
-                15, style.theme.dim), 3, -2);
         style.below(body, status, 0, -2);
     }
 
@@ -44,7 +42,6 @@ final class OctanePreview {
         LivePanel(LinearLayout body, DashStyle style, DashboardUnits units) {
             LinearLayout panel = style.panel(12);
             style.below(panel, style.title("Live context", 16), 0, -2);
-            style.below(panel, style.label("Read-only samples from the existing head-unit feed.", 14, style.theme.dim), 3, -2);
             LinearLayout row = style.row();
             readings = new Reading[]{
                     new Reading(row, style, units, Metric.SPEED, "Speed", "HSCAN", 0),
@@ -92,28 +89,4 @@ final class OctanePreview {
         }
     }
 
-    static void showStockReference(LinearLayout body, DashStyle style) {
-        LinearLayout reference = style.panel(12);
-        style.below(reference, style.title("Stock ECU reference", 16), 0, -2);
-        style.below(reference, style.label("Hyundai documents a boost limit after refueling until the stock ECU identifies premium. "
-                + "The tuner reference describes knock adaptation, requested boost and timing correction. GenDash cannot verify these live.",
-                15, style.theme.text), 5, -2);
-        style.below(reference, style.label("Learned knock factor (FAC_AD_KNK) · Unavailable", 15, style.theme.dim), 5, -2);
-        style.below(reference, style.label("Requested boost · Unavailable", 15, style.theme.dim), 3, -2);
-        style.below(reference, style.label("Ignition / knock correction · Unavailable", 15, style.theme.dim), 3, -2);
-        style.below(reference, style.label("Refuel · Tester note only; not detected by GenDash", 15, style.theme.dim), 3, -2);
-        style.below(body, reference, 8, -2);
-    }
-
-    static void showGuide(LinearLayout body, DashStyle style) {
-        LinearLayout guide = style.panel(12);
-        style.below(guide, style.title("How to collect", 16), 0, -2);
-        style.below(guide, style.label("1. Start while safely parked. Note the fuel’s AKI and amount, whether the car is factory or tuned, and the drive mode.",
-                15, style.theme.text), 5, -2);
-        style.below(guide, style.label("2. Use Normal mode and ordinary, legal driving for a repeatable baseline. Leave GenDash visible. "
-                + "Do not do pulls or aim for a set RPM, gear or speed. Do not use the screen while moving.", 15, style.theme.text), 5, -2);
-        style.below(guide, style.label("3. Once parked, note any RPM or gear you happened to observe. Keep fuel and RPM/gear notes separately. "
-                + "Stop, review and save to USB while parked. Nothing is uploaded.", 15, style.theme.text), 5, -2);
-        style.below(body, guide, 8, -2);
-    }
 }

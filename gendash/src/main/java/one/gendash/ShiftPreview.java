@@ -13,7 +13,7 @@ import one.gendash.ShiftPattern.Cue;
 final class ShiftPreview extends LinearLayout {
     interface ParkGate { boolean allowed(); }
     private static final String START = "Play parked preview";
-    private static final String IDLE = "Simulation only · No vehicle RPM";
+    private static final String IDLE = "Simulation";
     private static final String NEED_PARK = "The preview needs zero speed and factory Park.";
     private final ParkGate park;
     private final ShiftLamp lamp;

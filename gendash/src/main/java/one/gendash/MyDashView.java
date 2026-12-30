@@ -29,7 +29,7 @@ import one.gendash.PerformanceTelemetry.Metric;
 /** Native, read-only dashboard; the owning page supplies its already-cached telemetry snapshot. */
 final class MyDashView extends ViewGroup {
     private static final String ROAD_NOTE = "Illustration only";
-    private static final String ROAD_SETUP = "Set steering direction in Settings";
+    private static final String ROAD_SETUP = "Direction not set";
     private static final String ROAD_UNSET = ROAD_NOTE + "  ·  " + ROAD_SETUP;
     private static final String ROAD_MISSING = ROAD_NOTE + "  ·  Angle unavailable";
 
@@ -64,7 +64,7 @@ final class MyDashView extends ViewGroup {
                 ? style.theme.accent : style.theme.text;
         art = new GaugeArt(style, signalInk);
         setWillNotDraw(false);
-        empty = style.label("No gauges yet. Add gauges in My Dash while parked.", 16, style.theme.dim);
+        empty = style.label("No gauges", 16, style.theme.dim);
         empty.setGravity(Gravity.CENTER);
         empty.setBackground(style.box(style.theme.panel, style.theme.border));
         addView(empty, new LayoutParams(-1, -1));
@@ -120,16 +120,11 @@ final class MyDashView extends ViewGroup {
         };
     }
 
-    void showHoldHint() {
-        empty.setText("No gauges yet. While parked, hold here for 3 seconds to edit.");
-    }
-
     void enableEditor(EditTouch edit) {
         this.edit = edit;
         // Keep real scroll targets at both sides even when a tile occupies every column.
         setPadding(style.dp(24), 0, style.dp(24), 0);
         empty.setBackground(null);
-        empty.setText("Tap + Add Gauge to place your first gauge.");
         setDraft(layout, selected);
     }
 

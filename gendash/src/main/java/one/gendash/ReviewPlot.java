@@ -16,7 +16,7 @@ final class ReviewPlot extends LinearLayout {
         setPadding(0, style.dp(8), 0, 0);
         LinearLayout plot = style.column();
         LinearLayout header = style.row();
-        TextView cursor = style.label("Drag to inspect", 18, style.theme.dim);
+        TextView cursor = style.label("", 18, style.theme.dim);
         style.share(header, style.title(metric.label + " · " + unit.label, 20), 1, 0, -2);
         style.beside(header, cursor, 6);
         style.below(plot, header, 0, -2);
@@ -28,7 +28,7 @@ final class ReviewPlot extends LinearLayout {
             aValue.setText(unit.displayWithUnit(left));
             bValue.setText(unit.displayWithUnit(right));
             if (difference) delta.setText(unit.displayWithUnit(left - right));
-            cursor.setText(time < 0 ? "Drag to inspect" : "At " + DashTime.precise(time));
+            cursor.setText(time < 0 ? "" : "At " + DashTime.precise(time));
         };
         SessionGraph graph = b != null
                 ? new SessionGraph(context, style, a, TraceAlignment.shifted(b, offset), metric, unit, 0, end, update)
@@ -38,8 +38,7 @@ final class ReviewPlot extends LinearLayout {
         graph.setMinimumHeight(style.dp(120));
         style.fill(plot, graph);
         ((LayoutParams) graph.getLayoutParams()).topMargin = style.dp(6);
-        if (b != null) style.below(plot, style.label((difference ? "Solid: GenDash · Dashed: reference" : "Solid: run A · Dashed: run B")
-                + " · Peaks show until you drag. Gaps are missing readings.", 15, style.theme.dim), 5, -2);
+        if (b != null) style.below(plot, style.label(difference ? "Solid: GenDash · Dashed: reference" : "Solid: run A · Dashed: run B", 15, style.theme.dim), 5, -2);
         if (b == null) style.graphPage(this, plot, tile(style, first, aValue));
         else if (difference) style.graphPage(this, plot, tile(style, first, aValue), tile(style, second, bValue), tile(style, "Difference at cursor", delta));
         else style.graphPage(this, plot, tile(style, first, aValue), tile(style, second, bValue));

@@ -6,7 +6,7 @@ NDash is a read-only dashboard for Standard Gen5W. Use these packages only on a 
 
 **12V charge (build 48):** The primary reading is HSCAN `getBatSoc`. When it is absent, zero or −1, NDash can try the body control module’s `getBatSoc_M()` and then `getSocStatus()` as the installed app. These must return whole percentages from 1 to 100. The extra checks run on a separate worker at most once per second. A read taking 500 ms or more is discarded, including time waiting for the screen to receive it. A reading expires after 1.5 seconds, measured from the start of the request. This bounds the age of the local observation, not the age of the factory sensor update. A dash means there is no usable reading. This is not measured voltage, battery health or a load test. Another monitor showing a value does not establish app access on a particular radio.
 
-NDash 0.4.9 adds a Drive paddle target to the automatic DCT display. It uses the existing factory feed and keeps the raw diagnostic limits of **Settings → Logs → Advanced Logs V9** from 0.4.8. Discovery uses the same checks on Hyundai, Kia and Genesis radios with compatible factory interfaces. This is not a vehicle compatibility list. The separate Octane monitor is still read-only; ECU learning state remains **Unavailable** on Gen5W.
+NDash 0.4.9 adds a Drive paddle target to the automatic DCT display. It uses the existing factory feed and keeps the raw diagnostic limits of **Settings → Logs → Advanced Logs** from 0.4.8. Discovery uses the same checks on Hyundai, Kia and Genesis radios with compatible factory interfaces. This is not a vehicle compatibility list. The separate Octane monitor is still read-only; ECU learning state remains **Unavailable** on Gen5W.
 
 ## Installer filters and reported vehicles
 
@@ -31,9 +31,9 @@ One owner-reported **CN7PE 1.6L IVT** on 0.4.0 showed changing speed, independen
 ## What is enabled
 
 - Ordinary gauges use the factory readings available to the app. Unavailable or unverified readings show `—`.
-- The reference Canadian car provided the original DCT evidence. In **0.4.11**, check **Settings → Diagnostics → Signal check** for feed health. If needed, use **Settings → Logs → Advanced Logs V9** to review callback counts. Display rules and raw data collection are separate.
+- The reference Canadian car provided the original DCT evidence. In **0.4.11**, check **Settings → Diagnostics → Signal check** for feed health. If needed, use **Settings → Logs → Advanced Logs** to review callback counts. Display rules and raw data collection are separate.
 - The reference owner compared the M1–M8 **DCT target** with the cluster in 0.3.5. This does not establish engagement. The separate [6MT display experiment](#clutch-pedal-six-speed-6mt) requires explicit opt-in.
-- The **Advanced Logs V9 report** uses the readings available to the app. Outside the firmware allowlist for raw DCT diagnostics, it can still record packet lengths, which byte positions varied, ordinary factory samples and the visible dashboard label. The opt-in 6MT option in the same recorder is narrower and does not affect dashboard gear displays.
+- The **Advanced Logs report** uses the readings available to the app. Outside the firmware allowlist for raw DCT diagnostics, it can still record packet lengths, which byte positions varied, ordinary factory samples and the visible dashboard label. The opt-in 6MT option in the same recorder is narrower and does not affect dashboard gear displays.
 
 ### Automatic DCT detection
 
@@ -44,7 +44,7 @@ Street, Track and the My Dash **DCT selector / target** tile use the same automa
 - To show a number, both target fields in that packet must agree on a value from 1–8. An invalid pair shows `—` but preserves Drive context while compatible packets keep arriving on the same listener. The target expires at 500 ms. An invalid pair cannot start or extend a `TEMP_GAP` handoff: the replacement listener needs a new, agreeing target before the original 500 ms deadline.
 - Opening mid-override cannot produce a numbered Drive target. Wait for a new **D** and a subsequent qualifying override. See [feed recovery](FEED-RECOVERY.md) for reconnects.
 
-Automatic display does not start recording or add readings to graphs or ordinary drive logs. Only with your explicit consent, **Advanced Logs V9** samples the selector or target when the full value is visible on Street or Track, or at least one whole DCT tile is visible on live My Dash. The `display_*` fields stay blank in the parked editor or when evidence expires; if the dashboard loses window focus, a dialog opens (even beside the value) or the reading is hidden or clipped, they stay blank until the focused dashboard shows a fresh reading in full with no dialog open.
+Automatic display does not start recording or add readings to graphs or ordinary drive logs. Only with your explicit consent, **Advanced Logs** samples the selector or target when the full value is visible on Street or Track, or at least one whole DCT tile is visible on live My Dash. The `display_*` fields stay blank in the parked editor or when evidence expires; if the dashboard loses window focus, a dialog opens (even beside the value) or the reading is hidden or clipped, they stay blank until the focused dashboard shows a fresh reading in full with no dialog open.
 
 The live selector works the same with recording off. A raw paddle candidate in V9 requires its own qualifying **D** received after consent on matching firmware. An earlier conflict can rule out a candidate without adding any earlier reading to the report. A visible label and a raw candidate are separate evidence.
 
@@ -52,7 +52,7 @@ A zero alone is not Park: independent fresh Park and stopped evidence must alrea
 
 ## Send a useful compatibility report
 
-Only share a private report when troubleshooting an issue. If needed, first check **Settings → Diagnostics → Signal check**, then [record Advanced Logs V9](FIELD-LOG-GUIDE.md). Give the vehicle year/market, exact **Setup → General → SW Info/Update** version and what the cluster and NDash showed. A callback, public method name or blank gauge is not proof of what the vehicle did. Don't post reports or identifying screenshots publicly.
+Only share a private report when troubleshooting an issue. If needed, first check **Settings → Diagnostics → Signal check**, then [record Advanced Logs](FIELD-LOG-GUIDE.md). Give the vehicle year/market, exact **Setup → General → SW Info/Update** version and what the cluster and NDash showed. A callback, public method name or blank gauge is not proof of what the vehicle did. Don't post reports or identifying screenshots publicly.
 
 The same recorder handles gear, paddle, temperature, boost and feed-recovery evidence. Start and confirm with fresh stopped speed and independent factory Park unless the vehicle is explicitly a clutch-pedal 6MT. Start, stop and review only while safely parked. A normal drive is enough; never force a shift or touch the screen while driving. A report survives ordinary restarts once privately saved. Export anything important before discarding a report or updating with an installer that removes app data.
 
@@ -79,7 +79,7 @@ On exact U.S. product `wp_daudioplus_cn7npe_us` with incremental `eng.vmadmin.20
 
 ## Collect an Octane baseline
 
-Optional **Refuel context**, **Drive mode note**, and **Factory/tuned note** go into the same Advanced Logs V9 report. For a repeatable comparison, use Normal mode and ordinary, legal driving. Note the fuel AKI and amount separately if relevant; there is no target RPM, gear or speed. The report uses available speed, RPM, raw pedal and estimated boost as comparison inputs. No pull is needed.
+Optional **Refuel context**, **Drive mode note**, and **Factory/tuned note** go into the same Advanced Logs report. For a repeatable comparison, use Normal mode and ordinary, legal driving. Note the fuel AKI and amount separately if relevant; there is no target RPM, gear or speed. The report uses available speed, RPM, raw pedal and estimated boost as comparison inputs. No pull is needed.
 
 A declared fuel, timing, knock or learning getter is not a value. NDash does not invoke those discovered candidates, estimate ECU learning state, diagnose octane from boost, or alter the ECU/TCU. The live **Octane Learning monitor** still has the same source limits. See the [report interpretation](FIELD-LOG-GUIDE.md#read-the-file).
 

@@ -29,7 +29,7 @@ final class MyDashEditor extends LinearLayout {
     interface Save { void accept(MyDashLayout layout); }
     private interface Choice { void pick(int index); }
 
-    private static final String DRAFT = "Draft only. Save My Dash to keep your changes.";
+    private static final String DRAFT = "Not saved";
     private static final String BLOCKED = "Park to edit My Dash. Draft not saved.";
     private static final String NO_MOVE = "No room there. Try a different spot or swap gauges.";
     private static final Gauge[] GAUGES = Gauge.values();
@@ -86,7 +86,7 @@ final class MyDashEditor extends LinearLayout {
             cancel.run();
         });
         undo = action("Undo", this::undo);
-        reset = action("Reset", () -> change(MyDashLayout.EMPTY, -1, "Draft cleared. Undo restores the gauges.", null));
+        reset = action("Reset", () -> change(MyDashLayout.EMPTY, -1, "Draft cleared", null));
         reset.setContentDescription("Reset draft layout · Remove all gauges");
         presets = action("Presets", this::choosePreset);
         add = action("+ Add Gauge", this::chooseGauge);
@@ -97,7 +97,7 @@ final class MyDashEditor extends LinearLayout {
             if (park.allowed()) save.accept(draft);
         });
 
-        status = style.label("Tap a gauge to edit. Drag to move or drag its marked corner to resize. Swipe beside the grid to scroll.",
+        status = style.label("",
                 15, style.theme.dim);
         status.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
         style.below(this, status, 0, -2);
@@ -132,8 +132,6 @@ final class MyDashEditor extends LinearLayout {
         style.share(arrange, split, 1, 5, -2);
         style.share(arrange, splitPeak, 1, 5, -2);
         style.below(controls, arrange, 5, -2);
-        style.below(controls, style.label("Split needs room for two gauges. Move and resize can adjust nearby gauges.",
-                14, style.theme.dim), 6, -2);
         LinearLayout move = style.row(), size = style.row();
         for (Adjust step : STEPS) {
             Button button = action(step.label, () -> change(adjusted(step), selected, DRAFT,
@@ -146,10 +144,7 @@ final class MyDashEditor extends LinearLayout {
         style.below(controls, size, 5, -2);
         style.below(this, controls, 8, -2);
         if (resetPeaks != null) {
-            LinearLayout peaks = style.row();
-            style.share(peaks, style.label("Session highs and lows are separate from your layout.", 15, style.theme.dim), 1, 0, -2);
-            style.beside(peaks, action("Reset peaks", this::confirmResetPeaks), 6);
-            style.below(this, peaks, 8, -2);
+            style.below(this, action("Reset peaks", this::confirmResetPeaks), 8, -2);
         }
         canvas.setSelection(selected);
         refreshControls();
@@ -235,7 +230,7 @@ final class MyDashEditor extends LinearLayout {
     private void undo() {
         if (history.isEmpty()) return;
         MyDashDraft.Past prior = history.removeFirst();
-        display(prior.layout, prior.selected, "Undid the last change. Save My Dash to keep this draft.");
+        display(prior.layout, prior.selected, "Undone");
     }
 
     private void display(MyDashLayout next, int nextSelected, String message) {
@@ -307,7 +302,7 @@ final class MyDashEditor extends LinearLayout {
     }
 
     private void split(boolean peak) {
-        change(draft.split(selected, peak), draft.size(), "Split into two gauges. Tap the new gauge to edit it.",
+        change(draft.split(selected, peak), draft.size(), "Split into two gauges",
                 "Not enough space to split this gauge.");
     }
 
@@ -322,8 +317,6 @@ final class MyDashEditor extends LinearLayout {
             LinearLayout panel = panel(picker, presets[i].label + " · Preview", "Use preset", () -> {
                 if (finish(picker, before)) change(next, 0, DRAFT, null);
             });
-            style.below(panel, style.label("Replaces this draft only. Undo restores it. Save My Dash to keep the preset.",
-                    15, style.theme.dim), 6, -2);
             MyDashView sample = new MyDashView(getContext(), style, units, next);
             ScrollView scroll = new ScrollView(getContext());
             scroll.setFillViewport(true);
@@ -353,7 +346,7 @@ final class MyDashEditor extends LinearLayout {
         scroll.setScrollBarStyle(SCROLLBARS_OUTSIDE_INSET);
         scroll.addView(MyDashEditPanel.faces(style, canvas, before, -1, gauge, getWidth(), face -> {
             if (!finish(picker, before)) return;
-            change(before.add(gauge, face), before.size(), "Gauge added. Tap it to customize or drag to move it.",
+            change(before.add(gauge, face), before.size(), "Gauge added",
                     "This style needs " + MyDashEditPanel.minimumSize(face) + ".");
         }));
         style.fill(panel, scroll);
@@ -394,7 +387,7 @@ final class MyDashEditor extends LinearLayout {
                 .setPositiveButton("Reset peaks", (dialog, which) -> {
                     if (!finish(dialog, before)) return;
                     resetPeaks.run();
-                    status.setText("My Dash peaks reset. Your draft has not changed.");
+                    status.setText("Peaks reset");
                 }).create();
         open(confirm, null);
     }

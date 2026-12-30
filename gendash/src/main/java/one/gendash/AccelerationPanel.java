@@ -109,13 +109,8 @@ final class AccelerationPanel extends LinearLayout {
         arm.setEnabled(false);
         style.share(row, controls, 2, 9, -1);
         style.below(this, row, 4, -2);
-        TextView safety = style.title("Closed course only · Read-only timer", 16);
-        TextView source = style.label("Factory-speed estimates · No GPS or track timing · No rollout", 14, dim);
         LinearLayout footer = style.row();
-        LinearLayout detail = style.column();
-        detail.addView(safety);
-        style.below(detail, source, 3, -2);
-        style.share(footer, detail, 1, 0, -2);
+        style.share(footer, style.title("Closed course only", 16), 1, 0, -2);
         history = style.button("Run history", v -> browseRuns.run());
         style.beside(footer, history, 8);
         style.below(this, footer, 7, -2);
@@ -136,7 +131,7 @@ final class AccelerationPanel extends LinearLayout {
         if (arm != null && shownAttempt == attempt) return;
         if (arm != null) controls.removeView(arm);
         shownAttempt = attempt;
-        arm = style.button(attempt == null ? "Arm run" : "Cancel run", v -> {
+        arm = style.button(attempt == null ? "Start Run" : "Cancel run", v -> {
             if (v == arm && v.isEnabled()) action.click(this, attempt);
         });
         style.below(controls, arm, 8, -2);

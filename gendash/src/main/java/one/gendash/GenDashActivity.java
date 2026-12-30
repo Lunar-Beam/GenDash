@@ -56,8 +56,7 @@ import one.gendash.PerformanceTelemetry.Metric;
 import one.gendash.PerformanceTelemetry.Unit;
 
 public final class GenDashActivity extends Activity implements LiveDashboard.Actions {
-    private static final String AUTHOR_HANDLE = "MDVibeCode7";
-    private static final String AUTHOR_PROFILE = "https://github.com/" + AUTHOR_HANDLE;
+    private static final String NDASH_AUTHOR = "MDVibeCode7", GENDASH_AUTHOR = "christian45410";
     private enum Page { DASH, SETTINGS, CUSTOM_LOOK, RPM_REDLINE, LAYOUT, SHIFT_LIGHT, GARAGE, MY_DASH_EDIT, LOOK_SHARE, LOGS, LIVE_PEAKS, LOG_PEAKS, GRAPH, RUNS, RUN_REVIEW,
         BOOST_CHECK, WARMUP, SIGNALS, GEAR_REVIEW, OCTANE, ADVANCED, PASSENGER, PASSENGER_PREFS, PAGES, ENGINE_CHECK }
     private static final String PAGES_TITLE = "Dashboard Pages";
@@ -70,7 +69,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         SHIFT("RPM & Shift", INDEX, "Set the redline, shift cues and monitors.", "set_etc_drivemode_comfort"),
         LOGS("Logs", INDEX, "Record drives and review saved runs.", "set_bg_adv_custombtn_img_calendar"),
         DIAGNOSTICS("Diagnostics", INDEX, "Check the signals GenDash gets from the car.", "set_bg_systeminfo_img"),
-        GENERAL("General", INDEX, "Radio backup and app information.", "set_bg_general_img"),
+        GENERAL("General", INDEX, "App version and credits.", "set_bg_general_img"),
         THEMES("Themes & Colors", CUSTOM, "Choose the theme or your own colors.", "set_bg_theme_black"),
         HEADER("Clock & Top Bar", CUSTOM, "Choose what the top bar shows.", "set_bg_time_format_img_01"),
         MY_DASH("My Dash", CUSTOM, "Arrange a gauge page of your own.", "pro_bg_split_screen"),
@@ -302,7 +301,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     };
 
     private RadioBackup radioBackup;
-    private TextView radioStatus;
+    private boolean radioConflictShown;
     private boolean interacted;
 
     private void readDisplaySettings() {
@@ -365,10 +364,8 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
                 toast("Dashboard settings restored from this radio");
             }
             @Override public void statusChanged(String status) {
-                if (radioStatus != null) {
-                    if (radioBackup.conflict() != RadioBackup.CONFLICT.contentEquals(radioStatus.getText())) render();
-                    else radioStatus.setText(status);
-                }
+                if (page == Page.SETTINGS && settingsGroup == SettingsGroup.GENERAL
+                        && radioBackup.conflict() != radioConflictShown) render();
             }
         });
         render();
@@ -739,7 +736,6 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         closeSteeringDirection();
         int settingsY = (page == Page.SETTINGS || page == Page.PASSENGER_PREFS) && settingsScroll != null && renderedSettingsGroup == settingsGroup
                 ? settingsScroll.getScrollY() : 0;
-        radioStatus = null;
         settingsScroll = null;
         CustomLook pendingLook = page == Page.CUSTOM_LOOK && lookEditor != null ? lookEditor.look() : null;
         lookEditor = null;
@@ -1283,7 +1279,6 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     }
 
     private void showTributeSettings(LinearLayout body) {
-        section(body, "One-time surprise", "Fills the screen once. Press Back to dismiss it. While driving, it lasts up to 1.5 seconds and does not pulse.");
         LinearLayout switches = style.row();
         style.below(body, switches, 8, -2);
         Button arm = settingsButton("Easter egg: " + (tribute.armed() ? "On" : "Off"), v -> {
@@ -1309,7 +1304,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         pulse.setSelected(tributePulse);
         if (tributePulse) pulse.setTextColor(palette.accent);
         style.share(switches, pulse, 1, 8, -2);
-        style.below(body, style.title("Duration in Park", 17), 13, -2);
+        style.below(body, style.title("Duration", 20), 13, -2);
         LinearLayout choices = style.row();
         style.below(body, choices, 6, -2);
         for (RpmTribute.Duration duration : RpmTribute.Duration.values()) {
@@ -1356,8 +1351,6 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         style.share(actions, style.button("View logs", v -> openLogs()), 1, 6, -2);
         style.share(actions, style.button("Quick settings", v -> move(Page.PASSENGER_PREFS)), 1, 6, -2);
         style.below(body, actions, 0, -2);
-        style.below(body, style.label("Drive log only  ·  Passengers may use these controls. Drivers should park first.",
-                15, palette.dim), 5, -2);
 
         LinearLayout panel = style.panel(12);
         passengerMode = style.title("", 19);
@@ -1367,11 +1360,10 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         style.below(body, panel, 8, -2);
         updatePassenger(SystemClock.elapsedRealtime());
         octaneMonitor = new OctanePreview.LivePanel(body, style, units);
-        section(body, "Gear feed", "Detected automatically. DCT targets do not confirm which gear is engaged.");
+        section(body, "Gear feed", null);
         dctStatus = style.label(engine.selectorStatus(SystemClock.elapsedRealtime()), 16, palette.text);
         style.below(body, dctStatus, 4, -2);
         OctanePreview.showStatus(body, style);
-        section(body, "Private captures", "Start and finish in Park. While an advanced log is recording, the latest four mode events appear here, newest first. Unknown codes do not change the last mode. Review reports and export them to USB while parked.");
     }
 
     private void updatePassenger(long now) {
@@ -1396,17 +1388,14 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     }
 
     private void showLogSettings(LinearLayout body) {
-        section(body, "Support report", "One private file with gear, engine, temperature, signal coverage and radio compatibility data.");
-        style.below(body, settingsButton("Advanced Logs V9  ›", v -> openAdvanced(Page.SETTINGS)), 8, -2);
-        section(body, "Personal recordings", "Optional drive recordings and completed timing runs. Review them only when safely parked.");
+        style.below(body, settingsButton("Advanced Logs  ›", v -> openAdvanced(Page.SETTINGS)), 0, -2);
         LinearLayout actions = style.row();
         recordButton = settingsButton("Start log", v -> toggleLog());
         style.share(actions, recordButton, 1, 0, -2);
-        style.share(actions, passengerEntry(), 1, 7, -2);
-        style.below(body, actions, 8, -2);
+        style.share(actions, passengerEntry(), 1, 0, -2);
+        style.below(body, actions, 0, -2);
         style.below(body, settingsButton("Saved drives  ›", v -> openLogs()), 8, -2);
         style.below(body, settingsButton("Run history  ›", v -> browseTimedRuns()), 7, -2);
-        style.below(body, style.label("Saved on this radio  ·  Up to 2 hours per drive  ·  40 sessions", 16, palette.dim), 12, -2);
     }
 
     private String pageTitle() {
@@ -1432,8 +1421,8 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
             case BOOST_CHECK: return "Boost reference check";
             case WARMUP: return "Warm-up";
             case SIGNALS: return "Signal check";
-            case ADVANCED: return "Advanced Logs V9";
-            case GEAR_REVIEW: return AdvancedLog.isV9(gearFeedback.text()) ? "Review Advanced Logs V9"
+            case ADVANCED: return "Advanced Logs";
+            case GEAR_REVIEW: return AdvancedLog.isV9(gearFeedback.text()) ? "Review Advanced Logs"
                         : AdvancedLog.isV8(gearFeedback.text()) ? "Review Advanced Logs V8"
                         : AdvancedLog.isV7(gearFeedback.text()) ? "Review Advanced Logs V7"
                     : AdvancedLog.isUnified(gearFeedback.text()) ? "Review Advanced Logs V6" : "Review saved report";
@@ -1525,7 +1514,6 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     }
 
     private void showRuns(LinearLayout body) {
-        section(body, "Completed acceleration runs", "Select two runs to compare from the start of each timer. Times are estimates. Review them while parked.");
         LinearLayout toolbar = style.row();
         style.share(toolbar, style.label(loading ? "Loading runs…" : runs.size() + " / " + RunHistory.LIMIT + " saved  ·  "
                 + selectedRuns.size() + " selected", 16, palette.dim), 1, 0, -2);
@@ -1619,11 +1607,11 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
 
     private void showRunReview(LinearLayout body) {
         String when = date(runA.startedAt) + (runB == null ? "" : "   /   " + date(runB.startedAt));
-        String origin = runA.target.rolling() ? "60 mph" : "first movement";
+        // Traces that start at different points need saying so. Otherwise the target already tells you.
         if (runB != null && runA.target.rolling() != runB.target.rolling()) {
-            origin = "A: " + origin + "  /  B: " + (runB.target.rolling() ? "60 mph" : "first movement");
+            when += "  ·  Timer start: " + (runA.target.rolling() ? "A 60 mph, B first movement" : "A first movement, B 60 mph");
         }
-        style.below(body, style.label(when + "  ·  Timer start: " + origin, 15, palette.dim), 0, -2);
+        style.below(body, style.label(when, 15, palette.dim), 0, -2);
         LinearLayout tabs = style.row();
         for (int i = 0; i < RUN_CHANNELS.length; i++) {
             Metric metric = RUN_CHANNELS[i];
@@ -1761,13 +1749,13 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     }
 
     private void showBoostCheck(LinearLayout body) {
-        style.below(body, style.label(date(boostSession) + "  ·  Use traces from the same drive. This does not change boost scaling.", 15, palette.dim), 0, -2);
+        style.below(body, style.label(date(boostSession), 15, palette.dim), 0, -2);
         LinearLayout alignment = style.row(), about = style.column();
         String offset = String.format(java.util.Locale.CANADA, "%+.1f s", referenceShift / 1000.0);
         style.below(about, style.title("Reference offset · " + offset, 18), 0, -2);
-        String message = referenceShift + referenceTrace.timeAt(0) > boostTrace.duration() || referenceShift + referenceTrace.duration() < 0
-                ? "No time overlap. Adjust the reference offset." : "A positive offset moves the reference later. Align a distinct rise or drop first.";
-        style.below(about, style.label(message, 14, palette.dim), 2, -2);
+        if (referenceShift + referenceTrace.timeAt(0) > boostTrace.duration() || referenceShift + referenceTrace.duration() < 0) {
+            style.below(about, style.label("No time overlap", 14, palette.accent), 2, -2);
+        }
         style.share(alignment, about, 1, 0, -2);
         style.beside(alignment, style.button("−1 s", v -> shiftReference(-1000)), 5);
         style.beside(alignment, style.button("−0.1 s", v -> shiftReference(-100)), 5);
@@ -1878,13 +1866,13 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     }
 
     private void showCustomization(LinearLayout body) {
-        groupRow(body, SettingsGroup.THEMES, customLookActive ? "Your own colors" : theme.title);
-        style.below(body, layoutChoice(PAGES_TITLE, "Order, visibility and start page", () -> move(Page.PAGES)), 0, -2);
-        style.below(body, layoutChoice(LAYOUT_TITLE, "Arrange the Street gauges", () -> move(Page.LAYOUT)), 0, -2);
-        groupRow(body, SettingsGroup.HEADER, "Clock style and page buttons");
-        groupRow(body, SettingsGroup.MY_DASH, myDashEnabled() ? "Open your own layout" : "Show your own layout");
-        groupRow(body, SettingsGroup.STEERING, "Steering direction");
-        groupRow(body, SettingsGroup.UNITS, "Reading units and graph time");
+        groupRow(body, SettingsGroup.THEMES, customLookActive ? "Custom Look" : theme.title);
+        style.below(body, layoutChoice(PAGES_TITLE, null, () -> move(Page.PAGES)), 0, -2);
+        style.below(body, layoutChoice(LAYOUT_TITLE, null, () -> move(Page.LAYOUT)), 0, -2);
+        groupRow(body, SettingsGroup.HEADER, null);
+        groupRow(body, SettingsGroup.MY_DASH, null);
+        groupRow(body, SettingsGroup.STEERING, null);
+        groupRow(body, SettingsGroup.UNITS, null);
         showAssignedSettingsNote(body);
     }
 
@@ -1892,8 +1880,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         if (!usingAssignedSetup) return;
         LinearLayout note = style.panel(9);
         style.below(note, style.title("Assigned Garage profile", 16), 0, -2);
-        style.below(note, style.label("Theme, layout, redline and Shift Lab edits on this tab are temporary. "
-                + "Keep them in Garage profiles before switching tabs.", 14, palette.dim), 3, -2);
+        style.below(note, style.label("Changes on this tab are temporary.", 14, palette.dim), 3, -2);
         style.below(body, note, body.getChildCount() == 0 ? 0 : 10, -2);
     }
 
@@ -1918,28 +1905,27 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
                 render();
             }), 0, -2);
         }
-        style.below(body, SettingsTiles.choice(style, "Custom Look", "Your own colors", customLookActive, true,
+        style.below(body, SettingsTiles.choice(style, "Custom Look", null, customLookActive, true,
                 () -> move(Page.CUSTOM_LOOK)), 0, -2);
     }
 
     private void showTopBar(LinearLayout body) {
-        section(body, "Top bar", "The drive mode stays visible. The clock follows the radio’s 12- or 24-hour format.");
         style.below(body, SettingsTiles.toggle(body, style, "Centered clock and date",
-                "Like the factory screen. Page buttons take this space when they are shown.", clockCentered, on -> {
+                null, clockCentered, on -> {
                     if (!displaySettings(SettingsGroup.HEADER)) return;
                     clockCentered = on;
                     preferences.edit().putBoolean(CENTER_CLOCK, clockCentered).apply();
                     render();
                 }), 9, -2);
         style.below(body, SettingsTiles.toggle(body, style, "Clock beside mode",
-                "Used when the clock is not centered. Turn it off for the boxed clock.", clockBesideMode, on -> {
+                null, clockBesideMode, on -> {
                     if (!displaySettings(SettingsGroup.HEADER)) return;
                     clockBesideMode = on;
                     preferences.edit().putBoolean(MODE_CLOCK, clockBesideMode).apply();
                     render();
                 }), 9, -2);
         style.below(body, SettingsTiles.toggle(body, style, "Show page buttons",
-                "Show tabs for two or more pages. Swiping still works.", !dashboardButtonsHidden, on -> {
+                null, !dashboardButtonsHidden, on -> {
                     if (!displaySettings(SettingsGroup.HEADER)) return;
                     dashboardButtonsHidden = !on;
                     preferences.edit().putBoolean(DASHBOARD_BUTTONS_HIDDEN, dashboardButtonsHidden).apply();
@@ -1948,33 +1934,34 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     }
 
     private void showCanvasSettings(LinearLayout body) {
-        section(body, "My Dash 2.0", "Hold a gauge or empty space for 3 seconds to edit. Stop completely and shift to P first.");
-        style.below(body, settingsButton(myDashEnabled() ? "Open My Dash" : "Show & open My Dash", v -> {
-            if (!foreground || page != Page.SETTINGS || settingsGroup != SettingsGroup.MY_DASH) return;
-            if (!myDashEnabled()) savePages(pages.toggle(Dashboard.MY_DASH));
-            if (dashboard != Dashboard.MY_DASH) {
-                dashboard = Dashboard.MY_DASH;
-                loadDashboardAppearance();
-            }
-            move(Page.DASH);
-        }), 10, -2);
-        style.below(body, style.label("Start with Daily, Track or Pit Wall, or arrange up to 16 gauges. Session peaks reset separately from saved runs. Only Save My Dash keeps layout edits.", 16, palette.dim), 12, -2);
-        style.below(body, style.label("Use Dashboard Pages to hide My Dash or make it the start page. Your layout is kept.", 16, palette.dim), 8, -2);
+        style.below(body, settingsButton("Open My Dash  ›", v -> openMyDash()), 0, -2);
+        style.below(body, settingsButton("Edit My Dash  ›", v -> {
+            if (!myDashEditingAllowed(SystemClock.elapsedRealtime())) { toast("Park to edit My Dash."); return; }
+            openMyDash();
+            openMyDashEditor();
+        }), 0, -2);
+    }
+
+    private void openMyDash() {
+        if (!foreground || page != Page.SETTINGS || settingsGroup != SettingsGroup.MY_DASH) return;
+        if (!myDashEnabled()) savePages(pages.toggle(Dashboard.MY_DASH));
+        if (dashboard != Dashboard.MY_DASH) {
+            dashboard = Dashboard.MY_DASH;
+            loadDashboardAppearance();
+        }
+        move(Page.DASH);
     }
 
     private void showSteeringSettings(LinearLayout body) {
-        section(body, "Steering road", "While parked, set which way positive steering angles turn the My Dash illustration.");
         style.below(body, settingsButton("Steering graphic: " + (steeringDirection > 0 ? "+ turns right"
                 : steeringDirection < 0 ? "+ turns left" : "Set direction"), v -> chooseSteeringDirection()), 6, -2);
     }
 
     private void showSharingSettings(LinearLayout body) {
-        section(body, "Garage", "Save named setups and assign them to Street or Track.");
         style.below(body, settingsButton("Garage profiles  ›", v -> {
             if (!foreground || page != Page.SETTINGS) return;
             move(Page.GARAGE);
         }), 7, -2);
-        section(body, "Presets", "Share a look or a My Dash canvas by USB. Look codes still work.");
         style.below(body, settingsButton("Share a Look  ›", v -> {
             if (!foreground || gearLastMoving) { toast("Safely park before opening Share a Look."); return; }
             move(Page.LOOK_SHARE);
@@ -1982,11 +1969,10 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     }
 
     private void showGeneral(LinearLayout body) {
-        section(body, "Radio backup", "The optional GenDash Settings helper keeps display settings on this radio.");
-        radioStatus = style.label(radioBackup.status, 16, palette.text);
-        style.below(body, radioStatus, 4, -2);
-        if (radioBackup.conflict()) {
-            style.below(body, settingsButton("Use current settings instead  ›", v -> {
+        // Nothing to show about the backup unless it holds other settings and needs a choice.
+        radioConflictShown = radioBackup.conflict();
+        if (radioConflictShown) {
+            style.below(body, settingsButton("Radio backup: Use current settings instead  ›", v -> {
                 if (!foreground || gearLastMoving || !radioBackup.conflict()) return;
                 showDialog(dialogBuilder().setTitle("Replace the radio backup?")
                         .setMessage("Keep the current dashboard settings instead of the older backup. This cannot be undone.")
@@ -1994,22 +1980,21 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
                             if (foreground && !gearLastMoving && page == Page.SETTINGS && settingsGroup == SettingsGroup.GENERAL)
                                 radioBackup.replace();
                         }));
-            }), 6, -2);
+            }), 0, -2);
         }
-        style.below(body, settingsButton("Easter egg  ›", v -> openSettingsGroup(SettingsGroup.TRIBUTE)), 12, -2);
+        style.below(body, settingsButton("Easter egg  ›", v -> openSettingsGroup(SettingsGroup.TRIBUTE)), 0, -2);
         section(body, "About & credits", "GenDash " + GearFeedback.APP_VERSION + " · Build " + installedAppBuild());
-        style.below(body, credits(), 6, -2);
+        style.below(body, credit("GenDash for Genesis by", GENDASH_AUTHOR, "GenDash", GENDASH_AUTHOR + "/GenDash"), 6, -2);
+        style.below(body, credit("Based on NDash by", "TheStarLordz", NDASH_AUTHOR, NDASH_AUTHOR), 0, -2);
     }
 
     private void showPerformanceSettings(LinearLayout body) {
         showAssignedSettingsNote(body);
-        section(body, "Tach & shift cue", "Display only. Redline and Shift Lab are separate settings.");
         style.below(body, layoutChoice("RPM redline", rpmLabel(redlineRpm), () -> move(Page.RPM_REDLINE)), 7, -2);
         style.below(body, settingsButton("Shift Lab  ›", v -> {
             if (!foreground || page != Page.SETTINGS) return;
             move(Page.SHIFT_LIGHT);
         }), 6, -2);
-        section(body, "Monitors", "Check warm-up and view the optional Octane Learning monitor.");
         style.below(body, settingsButton("Warm-up  ›", v -> openWarmup(Page.SETTINGS)), 7, -2);
         coldOilSwitch(body);
         style.below(body, settingsButton(OCTANE_LOG + "  ›", v -> openOctaneLog(Page.SETTINGS)), 6, -2);
@@ -2018,7 +2003,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     private void coldOilSwitch(LinearLayout body) {
         String limit = units.get(Metric.OIL_TEMP).displayWithUnit(PerformanceTelemetry.COLD_OIL_LIMIT_C);
         style.below(body, SettingsTiles.toggle(body, style, "Cold oil reminder",
-                "Show “Cold oil” on the dash when live oil temperature is below " + limit + ".",
+                "Below " + limit,
                 preferences.getBoolean(COLD_OIL_REMINDER, false), on -> {
                     if (!displaySettings(SettingsGroup.SHIFT)) return;
                     preferences.edit().putBoolean(COLD_OIL_REMINDER, on).apply();
@@ -2027,9 +2012,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     }
 
     private void showUnitsAndGraphs(LinearLayout body) {
-        section(body, "Live graph", "For live graphs only. Saved drive logs still show the entire recording.");
         style.below(body, layoutChoice("Live graph window", liveGraphWindow.label, this::chooseLiveGraphWindow), 7, -2);
-        section(body, "Display units", "Set each reading independently. Existing logs follow your choices.");
         Metric[] metrics = Metric.values();
         int columns = getResources().getConfiguration().screenWidthDp < 460 ? 1 : 2;
         for (int i = 0; i < metrics.length; i += columns) {
@@ -2045,12 +2028,11 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     private int namesTicket;
 
     private void showEngineCheck(LinearLayout body) {
-        style.below(body, style.label("Lists public names, plus some argument counts and return types. It does not read live values or scan for faults.", 16, palette.dim), 0, -2);
         LinearLayout actions = style.row();
         Button check = style.button(checkingNames ? "Checking…" : "Check factory names", v -> checkEngineNames());
         check.setEnabled(!checkingNames);
         style.share(actions, check, 2, 0, -2);
-        String status = engineNames != null ? engineNames.summary() : checkingNames ? "Looking for possible sources" : "Park first · No data is saved";
+        String status = engineNames != null ? engineNames.summary() : checkingNames ? "Looking for possible sources" : "";
         style.share(actions, style.title(status, 17), 3, 12, -2);
         style.below(body, actions, 8, -2);
         String[] fields = {"LTFT", "STFT", "Intake air", "Fault codes", "OBD data",
@@ -2064,8 +2046,6 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
             style.share(row, style.label(result, 16, palette.text), 4, 6, -2);
             style.below(body, row, 4, -2);
         }
-        style.below(body, style.label("OBD Service 01 (read-only reference): STFT PID 06 and LTFT PID 07 (bank 1) · IAT PID 0F (intake air temperature).", 15, palette.dim), 7, -2);
-        style.below(body, style.label("PIDs identify data, not fault codes (DTCs). A name does not confirm access. No match does not rule out faults.", 15, palette.dim), 4, -2);
     }
 
     private void checkEngineNames() {
@@ -2093,9 +2073,8 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     }
 
     private void showDiagnosticsSettings(LinearLayout body) {
-        section(body, "Vehicle connection", "GenDash reads the factory feeds while open. It never writes vehicle data.");
         style.below(body, passengerEntry(), 7, -2);
-        style.below(body, settingsButton("Advanced Logs V9  ›", v -> openAdvanced(Page.SETTINGS)), 7, -2);
+        style.below(body, settingsButton("Advanced Logs  ›", v -> openAdvanced(Page.SETTINGS)), 7, -2);
         style.below(body, settingsButton("Signal check  ›", v -> openSignals(Page.SETTINGS)), 7, -2);
         style.below(body, settingsButton("Engine signal check  ›", v -> move(Page.ENGINE_CHECK)), 6, -2);
         style.below(body, settingsButton("Reconnect factory feeds", v -> {
@@ -2118,7 +2097,6 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     }
 
     private void showCustomLook(LinearLayout body, boolean narrow, CustomLook pending) {
-        section(body, "Dashboard colors", "Edit the background, accent and panel colors. Adjust while parked.");
         CustomLook initial = pending != null ? pending : customLook != null ? customLook : CustomLook.defaults(theme);
         lookEditor = new CustomLookEditor(this, narrow, redlineRpm, initial);
         style.below(body, lookEditor, 8, -2);
@@ -2137,7 +2115,6 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     }
 
     private void showRpmRedline(LinearLayout body) {
-        section(body, "Tachometer marking", "Moves the red band on Street and Track. Display only; it does not change the engine limit or the Shift RPM cue. Adjust while parked.");
         LinearLayout panel = style.panel(12);
         TextView value = style.number(rpmLabel(redlineRpm), 32, palette.accent);
         value.setGravity(Gravity.CENTER);
@@ -2293,7 +2270,6 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     private boolean myDashEnabled() { return pages.index(Dashboard.MY_DASH) >= 0; }
 
     private void showPages(LinearLayout body) {
-        style.below(body, style.label("Tabs and swipes follow this order. The start page opens at launch and when you press Back.", 16, palette.dim), 0, -2);
         for (int i = 0; i < DASHBOARDS.length; i++) {
             Dashboard d = pages.row(i);
             boolean shown = pages.index(d) >= 0, primary = pages.start == d;
@@ -2369,7 +2345,6 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
             myDashResults |= gauge.saved();
         }
         myDashView = new MyDashView(this, style, units, myCanvas);
-        if (pausedMyDash == null) myDashView.showHoldHint();
         myDashView.setSteeringGraphicDirection(steeringDirection);
         // Keep the minimum readable grid on short screens and take all spare height on taller ones.
         body.addView(myDashView, new LinearLayout.LayoutParams(-1, 0, 1));
@@ -2382,7 +2357,6 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
 
     private void clearMyDashDraft() {
         hideMyDashRecovery();
-        if (pausedMyDash != null && myDashView != null) myDashView.showHoldHint();
         pausedMyDash = null;
     }
 
@@ -2461,8 +2435,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
                     preferences.edit().putInt(STEERING_DIRECTION, steeringDirection).apply();
                     render();
                 }).setNegativeButton("Cancel", null).create();
-        TextView guidance = style.label("Reading when this opened: " + signedAngle
-                + ". While parked, compare the sign in Signal check with the wheel position. This only orients the illustration; it does not predict a path.",
+        TextView guidance = style.label("Steering angle: " + signedAngle,
                 15, palette.dim);
         guidance.setPadding(style.dp(20), style.dp(5), style.dp(20), style.dp(6));
         // Put guidance in the title area; setMessage would replace the legacy list.
@@ -2638,10 +2611,8 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     private static String rpmLabel(int rpm) { return Unit.RPM.display(rpm) + " RPM"; }
 
     private void showLayout(LinearLayout body, boolean narrow) {
-        section(body, "Main screen tiles", "Speed, RPM and the gear selector stay in place. Customize while parked.");
-        style.below(body, style.label("If a gauge is already on screen, choosing it swaps the two tiles.", 15, palette.dim), 3, -2);
         for (int i = 0; i < DashboardLayout.SLOTS; i += 4) {
-            style.below(body, style.title(i == 0 ? "Upper tiles · left to right" : "Lower tiles · left to right", 17), 10, -2);
+            style.below(body, style.title(i == 0 ? "Upper tiles" : "Lower tiles", 17), 10, -2);
             LinearLayout row = null;
             int columns = narrow ? 2 : 4;
             for (int j = 0; j < 4; j++) {
@@ -2699,23 +2670,22 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         render();
     }
 
-    private LinearLayout credits() {
+    private LinearLayout credit(String role, String name, String label, String path) {
         LinearLayout row = style.row();
         row.setPadding(style.dp(24), style.dp(6), style.dp(22), style.dp(6));
         LinearLayout byline = style.column();
-        style.below(byline, style.label("Based on NDash by", 14, palette.dim), 0, -2);
-        style.below(byline, style.title("TheStarLordz", 20), 2, -2);
+        style.below(byline, style.label(role, 14, palette.dim), 0, -2);
+        style.below(byline, style.title(name, 20), 2, -2);
         style.share(row, byline, 1, 0, -2);
-        style.beside(row, style.button("GitHub · " + AUTHOR_HANDLE, v -> openAuthorProfile()), 8);
+        style.beside(row, style.button("GitHub · " + label, v -> openLink(label + " on GitHub", "https://github.com/" + path)), 8);
         return row;
     }
 
-    private void openAuthorProfile() {
+    private void openLink(String title, String address) {
         try {
-            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(AUTHOR_PROFILE)));
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(address)));
         } catch (ActivityNotFoundException | SecurityException noBrowser) {
-            showDialog(dialogBuilder().setTitle(AUTHOR_HANDLE + " on GitHub")
-                    .setMessage(AUTHOR_PROFILE).setPositiveButton("OK", null));
+            showDialog(dialogBuilder().setTitle(title).setMessage(address).setPositiveButton("OK", null));
         }
     }
 
@@ -2755,10 +2725,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     private static String unitKey(Metric metric) { return "unit." + metric.name(); }
 
     private void showLogs(LinearLayout body) {
-        section(body, "Saved on this device", "Passengers can browse saved drives. Drivers should park first.");
         if (!logNotice.isEmpty()) style.below(body, style.label(logNotice, 16, palette.accent), 6, -2);
-        String rate = "Up to " + (1000 / SessionLog.SAMPLE_MS) + " samples/sec";
-        style.below(body, style.label(rate + "  ·  2 hours per log  ·  40 saved sessions", 14, palette.dim), 6, -2);
         if (loading) style.below(body, style.label("Loading logs…", 17, palette.text), 12, -2);
         else if (entries.isEmpty()) style.below(body, style.title("No saved sessions", 23), 15, -2);
         for (SessionLog.Entry entry : entries) {
@@ -3115,7 +3082,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
             return;
         }
         if (token != null) {
-            section(body, "Recording", "Keep GenDash open. Stop only when safely parked.");
+            section(body, "Recording", null);
             advancedStatus = style.label(token.status(SystemClock.elapsedRealtime()), 17, palette.text);
             style.below(body, advancedStatus, 6, -2);
             style.below(body, style.button("Stop advanced log", v -> {
@@ -3136,10 +3103,8 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
             section(body, "Private storage", gearStoreError);
             style.below(body, style.button("Discard unreadable copy", v -> confirmDiscardGearReport()), 5, -2);
         } else if (!feedbackShownActive) {
-            section(body, "Advanced logs V9", "Compare signal delivery while stopped and moving. Up to 10 minutes with GenDash open. "
-                    + "Start and review it with zero speed and factory Park.");
             style.below(body, style.button("Start advanced log", v -> confirmAdvanced()), 7, -2);
-            section(body, "Optional notes", "Add context for whoever reads the report.");
+            section(body, "Optional notes", null);
             style.below(body, advancedChoice("Transmission", new GearFeedback.Transmission[] {
                             GearFeedback.Transmission.DCT, GearFeedback.Transmission.UNSPECIFIED}, advancedTransmission,
                     value -> advancedTransmission = value), 6, -2);
@@ -3150,11 +3115,9 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
             style.below(body, advancedChoice("Factory/tuned note", OctaneEvidence.CalibrationNote.values(), advancedCalibration,
                     value -> advancedCalibration = value), 6, -2);
         }
-        section(body, "Factory gear feed", "Unknown layouts report callback sizes and timing, not guessed gear numbers.");
+        section(body, "Factory gear feed", null);
         dctStatus = style.label(engine.selectorStatus(SystemClock.elapsedRealtime()), 16, palette.text);
         style.below(body, dctStatus, 5, -2);
-        style.below(body, style.label("No fault scan or ECU learning verdict. No VIN, location, Android system logs or upload.",
-                15, palette.dim), 6, -2);
     }
 
     private boolean canStartAdvanced(boolean manual, long now) {
@@ -3171,12 +3134,10 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         final OctaneEvidence.DriveModeNote mode = advancedMode;
         final OctaneEvidence.CalibrationNote calibration = advancedCalibration;
         showDialog(dialogBuilder().setTitle("Record a private log?")
-                .setMessage("Confirm you are safely parked. "
-                        + "Records software, notes, speed, gear and available readings. Compares stopped and moving data, 10-second activity and receipts before and after automatic listener retries. "
-                        + "Lists factory names and changing packet positions, including change counts for positions 20 and 21, not their values or full packets. "
-                        + "Names are leads, not measurements. No VIN, GPS, ECU scan or upload.\n\n"
-                        + "Private until you review and export to USB. Saved drives and runs are optional. You decide whether to share the file. "
-                        + "Stops after 10 minutes or on leaving GenDash. Do not use the screen while moving.")
+                .setMessage("Records speed, gear, other available readings, software versions, factory signal names and your notes. "
+                        + "No VIN, GPS, ECU scan or upload.\n\n"
+                        + "The log stays on this head unit until you export it to USB. It stops after 10 minutes or when you leave GenDash. "
+                        + "Start only while safely parked. Do not use the screen while moving.")
                 .setNegativeButton("Cancel", null).setPositiveButton("I accept · Start", (d, n) -> {
                     long now = SystemClock.elapsedRealtime();
                     if (generation != safetyGeneration(false)) { toast("GenDash can no longer confirm that the car is parked. Start again when safely parked."); return; }
@@ -3251,10 +3212,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     private void showOctaneLog(LinearLayout body) {
         OctanePreview.showStatus(body, style);
         octaneMonitor = new OctanePreview.LivePanel(body, style, units);
-        section(body, "Baseline evidence", "Speed, RPM, pedal, estimated boost and optional refuel notes are included in Advanced Logs V9. No ECU learning value is available.");
-        style.below(body, style.button("Advanced Logs V9  ›", v -> openAdvanced(Page.OCTANE)), 5, -2);
-        OctanePreview.showStockReference(body, style);
-        OctanePreview.showGuide(body, style);
+        style.below(body, style.button("Advanced Logs  ›", v -> openAdvanced(Page.OCTANE)), 5, -2);
     }
 
     private interface OctaneNoteSelection<T> { void select(T value); }
@@ -3339,8 +3297,6 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
             style.below(body, style.label("No finished report.", 16, palette.dim), 0, -2);
             return;
         }
-        style.below(body, style.label("Stay safely parked. Review the report and save one file to a storage-only USB drive, not the NEMESIS installer.",
-                15, palette.dim), 0, -2);
         if (AdvancedLog.isReport(report)) style.below(body, style.label(AdvancedLog.summary(report), 16, palette.text), 5, -2);
         if (ManualGearCapture.isReport(report)) style.below(body, style.label(ManualGearCapture.summary(report), 16, palette.text), 5, -2);
         LinearLayout row = style.row();
@@ -3363,7 +3319,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
 
         if (AdvancedLog.isUnified(report)) {
             section(body, "Optional saved drives & runs", attachments.empty()
-                    ? "None included. Choose relevant records only if you want their speed and telemetry in this file."
+                    ? "None included"
                     : archiveSelectionSummary());
             style.below(body, style.button("Choose saved records…", v -> chooseReportArchives(report)), 6, -2);
         }
@@ -3401,7 +3357,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         StringBuilder text = new StringBuilder().append(attachments.size()).append(" selected · Max 8 MiB total history");
         int shown = 0;
         for (SupportAttachments.Reviewed record : attachments.records()) {
-            if (shown++ >= 3) { text.append("\nMore are selected. Open the chooser to review them all."); break; }
+            if (shown++ >= 3) { text.append("\nMore are selected."); break; }
             text.append('\n').append(archiveLabel(record.source)).append('\n').append(archiveDetails(record));
         }
         return text.toString();
@@ -3582,8 +3538,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         FactoryTelemetryFeed.SelectorBatteryDetails details = car.selectorBatteryDetails(now);
         String report = details == null ? "No recent factory poll.\n" + carStatus.label : details.describe();
         showDialog(dialogBuilder().setTitle("Selector & 12V details")
-                .setMessage(report + "\n" + charge.describe(now) + car.selectorHistory() + "\n\nSelector position is not the engaged gear. 12V is charge level, not voltage."
-                        + "\n\nThis is a snapshot from when it opened. View it while parked. Reopen it to refresh.")
+                .setMessage(report + "\n" + charge.describe(now) + car.selectorHistory())
                 .setPositiveButton("Close", null));
     }
 
@@ -3601,9 +3556,8 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     }
 
     private void showPeakTable(LinearLayout body, boolean narrow) {
-        section(body, review.saved() ? date(review.entry) : "Since GenDash opened",
-                review.saved() ? DashTime.elapsed(review.to) + " elapsed  ·  " + review.series.size() + " samples  ·  Tap a reading to open its graph"
-                        : "Highest sampled readings since opening. Each graph shows up to " + liveGraphWindow.label + " of live history.");
+        style.below(body, style.label(review.saved() ? date(review.entry) + "  ·  " + DashTime.elapsed(review.to) + "  ·  "
+                + review.series.size() + " samples" : "Since GenDash opened", 18, palette.dim), 0, -2);
         Metric[] metrics = Metric.values();
         int columns = narrow ? 2 : 5;
         LinearLayout row = null;
@@ -3636,25 +3590,22 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     private void showGraph(LinearLayout body) {
         Metric metric = chartMetric;
         Unit unit = units.get(metric);
-        String name = review.saved() ? date(review.entry) + "   /   Complete log"
-                : "Up to " + liveGraphWindow.label + "   /   Live snapshot";
         LinearLayout plot = style.column();
-        style.below(plot, style.label(name + "   /   " + (metric == Metric.GEAR_SELECTOR ? "Selector positions, not measured engagement"
-                : "Drag to inspect, pinch to zoom"), 18, palette.dim), 0, -2);
+        if (review.saved()) style.below(plot, style.label(date(review.entry), 18, palette.dim), 0, -2);
         float peak = review.peaks.high(metric);
         long at = review.peaks.at(metric);
         TextView reading = style.number("—", 30, palette.accent);
-        TextView timestamp = style.label("No point selected", 16, palette.dim);
+        TextView timestamp = style.label("", 16, palette.dim);
         SessionGraph graph = new SessionGraph(this, style, review.series, metric, unit, review.from, review.to, peak, at,
                 (time, value) -> {
                     reading.setText(unit.displayWithUnit(value));
-                    timestamp.setText(time < 0 ? "No point selected"
+                    timestamp.setText(time < 0 ? ""
                             : "At " + DashTime.precise(time) + (Float.isNaN(value) ? " · no reading" : ""));
                 });
         graph.setBackground(style.box(palette.panel, palette.border));
         graph.setMinimumHeight(style.dp(140));
         style.fill(plot, graph);
-        ((LinearLayout.LayoutParams) graph.getLayoutParams()).topMargin = style.dp(6);
+        if (review.saved()) ((LinearLayout.LayoutParams) graph.getLayoutParams()).topMargin = style.dp(6);
         style.below(plot, graph.navigation(), 6, -2);
         View cursor = stat("Cursor", reading, timestamp);
         if (!metric.numeric()) {
@@ -3683,7 +3634,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
 
     private void section(LinearLayout content, String title, String caption) {
         style.below(content, style.title(title, 24), content.getChildCount() == 0 ? 12 : 18, -2);
-        style.below(content, style.label(caption, 18, palette.dim), 3, -2);
+        if (caption != null) style.below(content, style.label(caption, 18, palette.dim), 3, -2);
     }
 
     private AlertDialog.Builder dialogBuilder() {

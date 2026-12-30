@@ -9,9 +9,6 @@ import android.graphics.PixelFormat;
 import android.graphics.RectF;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.text.SpannableString;
-import android.text.Spanned;
-import android.text.style.RelativeSizeSpan;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
@@ -76,16 +73,14 @@ final class SettingsTiles {
     static Switch toggle(LinearLayout body, DashStyle style, String title, String hint, boolean on, Change change) {
         Switch control = new Switch(body.getContext());
         DashboardPalette p = style.theme;
-        SpannableString label = new SpannableString(title + "\n" + hint);
-        label.setSpan(new RelativeSizeSpan(20 / 26f), title.length() + 1, label.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        control.setText(label);
+        control.setText(hint == null ? title : style.rowText(title, hint));
         control.setTextSize(26);
         control.setTypeface(DashStyle.LABEL);
         control.setTextColor(p.dim);
         control.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
         control.setBackground(style.flatRow());
         control.setPadding(style.dp(24), style.dp(6), style.dp(16), style.dp(6));
-        control.setMinHeight(style.dp(76));
+        control.setMinHeight(style.dp(70));
         control.setSwitchPadding(style.dp(16));
         control.setTextOn("");
         control.setTextOff("");

@@ -34,7 +34,7 @@ final class SignalPanel extends LinearLayout {
         setOrientation(VERTICAL);
         feed = style.label("Checking factory feeds…", 15, style.theme.dim);
         Button boost = style.button("Compare boost from a log  ›", v -> goToLogs.run());
-        Button gear = style.button("Advanced Logs V9  ›", v -> advancedLogs.run());
+        Button gear = style.button("Advanced Logs  ›", v -> advancedLogs.run());
         if (narrow) {
             style.below(this, feed, 0, -2);
             style.below(this, boost, 5, -2);
@@ -47,7 +47,6 @@ final class SignalPanel extends LinearLayout {
             style.below(this, top, 0, -2);
         }
         style.below(this, feedHealth(style, narrow), 7, -2);
-        style.below(this, style.label("Oil and coolant readings age separately. Held means the last valid value, not a live reading. The cold oil reminder uses live readings only.", 15, style.theme.dim), 6, -2);
 
         LinearLayout poll = group(style, units, "Factory poll", POLLED, false);
         LinearLayout callbacks = group(style, units, "N Mode callbacks", ENGINE, true);
@@ -80,18 +79,7 @@ final class SignalPanel extends LinearLayout {
         feedRows.add(new FeedRow(style, table, Feed.TEMPERATURE, "Temps"));
         feedRows.add(new FeedRow(style, table, Feed.CHASSIS, "Chassis"));
         feedRows.add(new FeedRow(style, table, Feed.MODE, "Mode"));
-        TextView guide = style.label("Avg Hz: valid polls or callbacks per second since each feed’s first update this session. "
-                + "Rates need two updates. Age: time since the latest.\nA pause counts as one gap when it reaches the limit. "
-                + "Mode is event-driven, so gaps don’t apply.", 15, style.theme.dim);
-        if (narrow) {
-            style.below(panel, table, 0, -2);
-            style.below(panel, guide, 7, -2);
-        } else {
-            LinearLayout body = style.row();
-            style.share(body, table, 3, 0, -2);
-            style.share(body, guide, 2, 24, -2);
-            style.below(panel, body, 0, -2);
-        }
+        style.below(panel, table, 0, -2);
         return panel;
     }
 

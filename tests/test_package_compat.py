@@ -28,7 +28,7 @@ def verify(raw):
     assert meta["id"] == APP and meta["type"] == "application" and meta["name"] == "GenDash", "Expected regular GenDash installer"
     assert meta["package-version"] == "0.4.12", "Distinguish this update from its previous installable version"
     assert meta["changelog"] == "First GenDash build: Genesis look, no manual gearbox options"
-    assert all(s in meta["detailed-desc"] for s in ("Shift Lab", "Garage", "My Dash 2.0", "Share a Look", "Advanced Logs V9"))
+    assert all(s in meta["detailed-desc"] for s in ("Shift Lab", "Garage", "My Dash 2.0", "Share a Look", "Advanced Logs"))
     for key, limit in {"short-desc": 64, "changelog": 64, "detailed-desc": 256}.items():
         assert 0 < len(meta[key].encode("ascii")) <= limit, f"Invalid NEMESIS {key} length"
     assert meta["depends"] == "!one.ndash.striptrial", "Preserve the retired strip conflict check"

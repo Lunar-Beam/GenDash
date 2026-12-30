@@ -63,7 +63,7 @@ class DashStyle {
     Button action;
     Button button(String name, View.OnClickListener click) {
         Button b = new Button(); b.setText(name); b.listener = click;
-        if (name.equals("Arm run") || name.equals("Cancel run")) action = b;
+        if (name.equals("Start Run") || name.equals("Cancel run")) action = b;
         return b;
     }
     int dp(int n) { return n; }
@@ -115,7 +115,7 @@ public final class DragActions extends Context {
     }
     void race(boolean finish, boolean queued) {
         rebuild(); speed(92); present();
-        Button arm = button("Arm run"); arm.requestFocus(); arm.performClick();
+        Button arm = button("Start Run"); arm.requestFocus(); arm.performClick();
         Button cancel = button("Cancel run");
         speed(96); present(); speed(100); present();
         check(acceleration.phase() == Phase.RUNNING && button("Cancel run") == cancel, "Cancel changed mid-run");
@@ -128,7 +128,7 @@ public final class DragActions extends Context {
         check(acceleration.phase() == expected && runCapture == null,
                 (queued ? "queued" : "retired") + " Cancel after " + expected + " became " + acceleration.phase());
         present();
-        Button retry = button("Arm run");
+        Button retry = button("Start Run");
         check(arm.parent == null && cancel.parent == null && retry.focused, "replacement or keyboard focus");
         arm.performClick();
         check(acceleration.phase() == expected && runCapture == null, "retired Arm retried");
@@ -143,12 +143,12 @@ public final class DragActions extends Context {
         rebuild(); check(!style.action.enabled, "Arm without speed");
         speed(92); style.action.performClick();
         check(!acceleration.active(), "disabled Arm"); present();
-        Button retired = button("Arm run"); rebuild(); retired.performClick();
+        Button retired = button("Start Run"); rebuild(); retired.performClick();
         check(!acceleration.active(), "Arm from old panel");
-        foreground = false; button("Arm run").performClick(); foreground = true;
+        foreground = false; button("Start Run").performClick(); foreground = true;
         check(!acceleration.active(), "background Arm");
         for (Target t : Target.values()) {
-            chooseAcceleration(t); button("Arm run").performClick();
+            chooseAcceleration(t); button("Start Run").performClick();
             check(acceleration.phase() == Phase.ARMED && runCapture != null, "failed Arm: " + t);
             Button cancel = button("Cancel run"); rebuild(); cancel.performClick();
             check(acceleration.active(), "Cancel from old panel");

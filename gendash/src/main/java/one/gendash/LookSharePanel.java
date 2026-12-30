@@ -71,14 +71,12 @@ final class LookSharePanel extends LinearLayout {
         this.apply = apply;
         this.usb = usb;
         setOrientation(VERTICAL);
-        style.below(this, style.label("Codes include colors, standard tile choices and My Dash gauge faces and positions. They never include logs, profiles, the redline or shift RPM.",
-                15, style.theme.dim), 0, -2);
         ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
         style.below(this, style.button("Copy my look code", view -> {
             if (!park.allowed()) { statusText("Park safely to copy a code. GenDash must see zero speed and factory Park."); return; }
             if (clipboard == null) { statusText("The clipboard is unavailable."); return; }
             clipboard.setPrimaryClip(ClipData.newPlainText("GenDash look", ownCode));
-            statusText("Look code copied. Nothing was uploaded.");
+            statusText("Look code copied.");
         }), 7, -2);
         input = new EditText(context);
         input.setFilters(new InputFilter[]{new InputFilter.LengthFilter(LookCode.MAX_LENGTH)});
@@ -89,7 +87,7 @@ final class LookSharePanel extends LinearLayout {
         input.setTextSize(14);
         input.setTextColor(style.theme.text);
         input.setHintTextColor(style.theme.dim);
-        input.setHint("Paste a look code starting with NDL1");
+        input.setHint("Look code");
         input.setContentDescription("Look code");
         input.setPadding(style.dp(8), style.dp(7), style.dp(8), style.dp(7));
         input.setBackground(style.box(style.theme.panel, style.theme.border));
@@ -102,13 +100,11 @@ final class LookSharePanel extends LinearLayout {
             if (text == null || text.length() > LookCode.MAX_LENGTH) { statusText("The clipboard has no supported look code."); return; }
             input.setText(text.toString());
             input.setSelection(input.length());
-            statusText("Code pasted. Preview it before applying.");
+            statusText("Code pasted.");
         }), 1, 0, -2);
         style.share(actions, style.button("Preview look", view -> preview()), 1, 6, -2);
         style.below(this, actions, 7, -2);
         style.below(this, style.title("Share on USB", 16), 10, -2);
-        style.below(this, style.label("A look includes colors and layouts. My Dash transfers only the canvas. Use one storage-only USB drive.",
-                14, style.theme.dim), 3, -2);
         LinearLayout transfer = style.row();
         style.share(transfer, style.button("Export look to USB", view -> {
             if (allowUsb()) usb.save(this, DashPreset.fromLook(ownCode));
@@ -120,7 +116,7 @@ final class LookSharePanel extends LinearLayout {
             if (allowUsb()) usb.browse(this);
         }), 1, 6, -2);
         style.below(this, transfer, 5, -2);
-        status = style.label("Preview and apply while safely parked.", 15, style.theme.dim);
+        status = style.label("", 15, style.theme.dim);
         status.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
         style.below(this, status, 7, -2);
         preview = style.column();
@@ -185,7 +181,7 @@ final class LookSharePanel extends LinearLayout {
         usbChooser.setOnDismissListener(window -> { if (usbChooser == window) usbChooser = null; });
         usbChooser.show();
         style.dress(usbChooser);
-        statusText("Choose a file to preview. Nothing has been applied.");
+        statusText("");
     }
 
     private void closeUsbChooser() {
@@ -258,7 +254,7 @@ final class LookSharePanel extends LinearLayout {
         }), 1, 6, -2);
         style.below(preview, actions, 7, -2);
         if (canvas.size() > 0) next.below(preview, new MyDashView(getContext(), next, units, canvas), 8, -2);
-        statusText("Preview only. Your saved settings have not changed.");
+        statusText("Preview");
         actions.post(() -> {
             if (candidate == preset && actions.isAttachedToWindow()) {
                 actions.requestRectangleOnScreen(new android.graphics.Rect(0, 0, actions.getWidth(), actions.getHeight()));

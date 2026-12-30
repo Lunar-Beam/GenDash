@@ -117,14 +117,12 @@ final class MyDashEditPanel extends LinearLayout {
             Tile t = tile();
             configure(t.gauge, t.face, t.mode, t.digits, t.accent, t.label, !t.marker);
         });
-        heading("Tile size · nearby gauges may adjust");
+        heading("Tile size");
         LinearLayout bounds = row(3);
         option(bounds, "Narrower", () -> resize(-1, 0));
         option(bounds, "Wider", () -> resize(1, 0));
         option(bounds, "Shorter", () -> resize(0, -1));
         option(bounds, "Taller", () -> resize(0, 1));
-        style.below(controls, style.label("Move, swap or split gauges with the controls below the grid.",
-                14, style.theme.dim), 7, -2);
         refresh();
     }
 
@@ -254,16 +252,7 @@ final class MyDashEditPanel extends LinearLayout {
         marker.setVisibility(t.canToggleMarker() ? VISIBLE : GONE);
         marker.setText(t.marker ? "Peak marker: On" : "Peak marker: Off");
         mark(marker, t.marker);
-        note.setText(hint(t));
-    }
-
-    private String hint(Tile t) {
-        if (t.gauge.saved()) return "Saved runs only. A dash means no matching result.";
-        if (t.gauge == Gauge.DCT) return "DCT selector or DCT target, not measured engagement.";
-        if (t.mode == Mode.PEAK || t.mode == Mode.BOTH) return "Peak is the highest reading this session.";
-        if (t.mode == Mode.RANGE) return "Current value with this session’s low and high.";
-        if (t.face == Face.AUTO) return "Auto changes the style as you resize this tile.";
-        return "Live preview · A dash means no reading is available.";
+        note.setText("");
     }
 
     /** The gallery shows illustrations, never substituted values on a dashboard or preview. */
@@ -278,7 +267,7 @@ final class MyDashEditPanel extends LinearLayout {
                 if (!f.supports(gauge)) continue;
                 boolean fits = tile == null ? base.findSpace(f) != null : f.acceptsSpan(tile.slot.width, tile.slot.height);
                 if (fits != available) continue;
-                if (row == null) style.below(list, style.label(available ? "Style illustrations · minimum size" : "Needs more space",
+                if (row == null) style.below(list, style.label(available ? "Styles" : "Needs more space",
                         14, style.theme.dim), 7, -2);
                 if (row == null || row.getChildCount() == columns) {
                     row = style.row();

@@ -19,15 +19,12 @@ final class WarmupPanel extends LinearLayout {
         super(context);
         setOrientation(VERTICAL);
         this.history = history;
-        style.below(this, style.label("Factory readings and trends. They do not mean the car is ready to drive hard.", 18, style.theme.dim), 0, -2);
         oil = new Temperature(context, style, units.get(Metric.OIL_TEMP), history, Metric.OIL_TEMP, "Engine oil", narrow);
         coolant = new Temperature(context, style, units.get(Metric.COOLANT_TEMP), history, Metric.COOLANT_TEMP, "Coolant", narrow);
         LinearLayout row = style.row();
         style.share(row, oil, 1, 0, -1);
         style.share(row, coolant, 1, 8, -1);
         style.fill(this, row);
-        ((LayoutParams) row.getLayoutParams()).topMargin = style.dp(8);
-        style.below(this, style.label("Up to 5 minutes while GenDash is open. Missing samples leave a gap.", 14, style.theme.dim), 8, -2);
     }
 
     void show(TemperatureSamples samples, long now) {

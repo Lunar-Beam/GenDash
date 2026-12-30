@@ -27,7 +27,7 @@ public final class SupportAttachmentsTest {
                 }
             AccelerationTimer timer = new AccelerationTimer();
             timer.onSpeed(1000, 0, 1000);
-            require(timer.arm(Target.KMH_100, 1050), "arm run fixture");
+            require(timer.arm(Target.KMH_100, 1050), "Start Run fixture");
             RunHistory.Capture run = new RunHistory.Capture(Target.KMH_100, 1700000234567L);
             for (int i = 0; i <= 25; i++) {
                 long now = 1100 + i * 125L;
