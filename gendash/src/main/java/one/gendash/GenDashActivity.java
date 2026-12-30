@@ -1049,7 +1049,8 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         bar.beside(group, left, 0);
         TextClock time = dashboardClock(bar, false, true);
         time.setTextSize(page == Page.DASH ? 32 : 40);
-        bar.beside(group, time, 16);
+        // Four buttons need the room, so they sit closer to the time.
+        bar.beside(group, time, tabs != null && pages.count() < 4 ? 48 : 16);
         bar.beside(group, statusDate(bar), 16);
         if (page == Page.DASH) {
             parkingBrake = new HeaderArtwork.ParkingBrake(this, bar);
