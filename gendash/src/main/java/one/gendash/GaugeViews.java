@@ -63,14 +63,84 @@ final class GaugeViews {
             if (radius < style.dp(12)) return;
             digits.setColor(style.theme.text);
             digits.setTextSize(Math.min((engine ? 59 : 63) * sp, radius * .66f));
-            float space = radius * (engine ? 1.65f : 1.55f);
+            float space = radius * (style.genesis ? (engine ? 1.2f : 1.1f) : engine ? 1.65f : 1.55f);
             float reserve = Math.max(digits.measureText(value), digits.measureText(engine ? maximum : "88.8"));
             if (reserve > space) digits.setTextSize(digits.getTextSize() * space / reserve);
             float baseline = engine ? y - style.dp(2) : y - (digits.ascent() + digits.descent()) * .5f;
             if (stripe != null) drawStripe(canvas, baseline, y);
             else if (slateEngine) drawSlateDial(canvas, x, y, radius);
+            else if (style.genesis) drawGenesisDial(canvas, x, y, radius);
             else drawDial(canvas, x, y, radius);
             canvas.drawText(value, x, baseline, digits);
+        }
+
+        /** The G70 cluster: a chrome rim with ticks, a red arc at the limit and a glowing copper needle. */
+        private void drawGenesisDial(Canvas canvas, float x, float y, float radius) {
+            float portion = Float.isNaN(reading) ? -1 : Math.max(0, Math.min(1, reading / max));
+            float start = engine ? 180 : 145, sweep = engine ? 180 : 250;
+            float limit = engine ? style.redline : 1;
+            int majors = engine ? 8 : unit == Unit.PSI ? 6 : 3;
+            int minors = majors * (engine ? 5 : unit == Unit.PSI ? 5 : 10);
+            float face = radius * .19f;
+            ink.setStrokeCap(Paint.Cap.BUTT);
+            ink.setStyle(Paint.Style.STROKE);
+            ring(x, y, radius - face * .5f, face);
+            dialSpan(canvas, start, sweep, 0, 1, 0xff1b1b1f);
+            ring(x, y, radius, style.dp(2));
+            dialSpan(canvas, start, sweep, 0, limit, DashboardTheme.GENESIS_CHROME);
+            dialSpan(canvas, start, sweep, limit, 1, style.redGuide());
+            for (int i = 0; i <= minors; i++) {
+                boolean major = i % (minors / majors) == 0;
+                float at = i / (float) minors;
+                ink.setColor(at >= limit && engine ? style.redGuide() : major ? style.theme.text : style.theme.dim);
+                ink.setStrokeWidth(style.dp(major ? 2 : 1));
+                mark(canvas, x, y, start + sweep * at, radius - style.dp(major ? 9 : 5), radius);
+            }
+            if (portion >= 0) {
+                int color = engine && portion > limit ? style.redFill() : style.gaugeFill();
+                ring(x, y, radius - face, style.dp(8));
+                dialSpan(canvas, start, sweep, 0, portion, color & 0x00ffffff | 0x30000000);
+                ring(x, y, radius - face, style.dp(3));
+                dialSpan(canvas, start, sweep, 0, portion, color);
+                float angle = start + sweep * portion;
+                ink.setColor(color & 0x00ffffff | 0x40000000);
+                ink.setStrokeWidth(style.dp(9));
+                mark(canvas, x, y, angle, radius - face, radius);
+                ink.setColor(color);
+                ink.setStrokeWidth(style.dp(3));
+                mark(canvas, x, y, angle, radius - face, radius);
+            }
+            ink.setStyle(Paint.Style.FILL);
+            ink.setTypeface(DashStyle.LABEL);
+            ink.setColor(style.theme.dim);
+            ink.setTextSize(13 * sp);
+            if (engine) {
+                float textY = y + style.dp(17);
+                canvas.drawText(minimum, x - radius, textY, ink);
+                canvas.drawText(maximum, x + radius - ink.measureText(maximum), textY, ink);
+                return;
+            }
+            canvas.drawText(unit.label, x - ink.measureText(unit.label) / 2, y + radius * .62f, ink);
+            if (radius < style.dp(120)) return; // The scale would run into the reading.
+            ink.setColor(style.theme.text);
+            float reach = radius - face - style.dp(20), drop = (ink.ascent() + ink.descent()) / 2;
+            for (int i = 0; i <= majors; i++) {
+                String label = unit == Unit.PSI ? Integer.toString(Math.round(max * i / majors)) : unit.display(max * i / majors);
+                double angle = Math.toRadians(start + sweep * i / majors);
+                canvas.drawText(label, x + (float) Math.cos(angle) * reach - ink.measureText(label) / 2,
+                        y + (float) Math.sin(angle) * reach - drop, ink);
+            }
+        }
+
+        private void ring(float x, float y, float radius, float width) {
+            arc.set(x - radius, y - radius, x + radius, y + radius);
+            ink.setStrokeWidth(width);
+        }
+
+        private void mark(Canvas canvas, float x, float y, float degrees, float inner, float outer) {
+            double angle = Math.toRadians(degrees);
+            float cos = (float) Math.cos(angle), sin = (float) Math.sin(angle);
+            canvas.drawLine(x + cos * inner, y + sin * inner, x + cos * outer, y + sin * outer, ink);
         }
 
         private void drawDial(Canvas canvas, float x, float y, float radius) {
@@ -338,7 +408,7 @@ final class GaugeViews {
                 connected = true;
                 previous = at;
             }
-            ink.setColor(style.theme.accent);
+            ink.setColor(style.gaugeFill());
             ink.setStrokeWidth(style.dp(2));
             ink.setStyle(Paint.Style.STROKE);
             canvas.drawPath(path, ink);

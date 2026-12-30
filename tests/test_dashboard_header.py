@@ -23,7 +23,7 @@ assert re.findall(r'groupTile\(grid, Icon\.\w+, SettingsGroup\.(\w+)', index[0])
 custom = index[1].split('private void showAssignedSettingsNote', 1)[0]
 assert custom.count('groupTile(grid,') + custom.count('grid.add(') == 8
 assert 'openSettingsGroup(settingsGroup.parent)' in app
-assert 'if (!modeThemeEnabled) return;' in app.split('private void showDriveMode(', 1)[1].split('"THEME ASSIGNMENTS"', 1)[0]
+assert 'if (!modeThemeEnabled) return;' in app.split('private void showDriveMode(', 1)[1].split('"Theme assignments"', 1)[0]
 assert 'new Switch(' in (root / 'SettingsTiles.java').read_text()
 assert 'HeaderArtwork.ParkingBrake' in app, 'missing shared mechanical parking-brake lamp'
 assert 'Parking brake applied' in (root / 'HeaderArtwork.java').read_text()

@@ -49,8 +49,8 @@ final class SignalPanel extends LinearLayout {
         style.below(this, feedHealth(style, narrow), 7, -2);
         style.below(this, style.label("Oil and coolant age separately. Held = last valid value, not a live reading. Cold oil uses live readings only.", 15, style.theme.dim), 6, -2);
 
-        LinearLayout poll = group(style, units, "FACTORY POLL", POLLED, false);
-        LinearLayout callbacks = group(style, units, "N MODE CALLBACKS", ENGINE, true);
+        LinearLayout poll = group(style, units, "Factory poll", POLLED, false);
+        LinearLayout callbacks = group(style, units, "N Mode callbacks", ENGINE, true);
         LinearLayout unavailable = unavailable(style);
         if (narrow) {
             style.below(this, poll, 10, -2);
@@ -70,7 +70,7 @@ final class SignalPanel extends LinearLayout {
 
     private LinearLayout feedHealth(DashStyle style, boolean narrow) {
         LinearLayout panel = style.panel(9);
-        panel.addView(style.title("SIGNAL HEALTH", 17));
+        panel.addView(style.title("Signal health", 17));
         LinearLayout table = style.column();
         feedLine(style, table, "Feed", style.title("Avg Hz", 15), style.title("Age", 15), "Limit", style.title("Gaps", 15));
         style.below(table, style.rule(style.theme.border), 4, 1);
@@ -140,7 +140,7 @@ final class SignalPanel extends LinearLayout {
 
     private LinearLayout unavailable(DashStyle style) {
         LinearLayout unavailable = style.panel(9);
-        unavailable.addView(style.title("NO VERIFIED SOURCE ON THIS FIRMWARE", 16));
+        unavailable.addView(style.title("No verified source on this firmware", 16));
         style.below(unavailable, style.label("Actual engaged gear · DCT fluid temperature · Individual tire pressures",
                 15, style.theme.dim), 4, -2);
         return unavailable;

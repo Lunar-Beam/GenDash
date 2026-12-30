@@ -31,7 +31,7 @@ final class OctanePreview {
     static void showStatus(LinearLayout body, DashStyle style) {
         LinearLayout status = style.panel(12);
         style.below(status, style.rule(style.theme.accent), 0, 2);
-        style.below(status, style.label("ECU LEARNING STATUS", 15, style.theme.dim), 6, -2);
+        style.below(status, style.label("ECU learning status", 15, style.theme.dim), 6, -2);
         style.below(status, style.title("Unavailable", 28), 2, -2);
         style.below(status, style.label("No verified Gen5W learning signal. Estimated boost is not learning progress.",
                 15, style.theme.dim), 3, -2);
@@ -43,14 +43,14 @@ final class OctanePreview {
 
         LivePanel(LinearLayout body, DashStyle style, DashboardUnits units) {
             LinearLayout panel = style.panel(12);
-            style.below(panel, style.title("LIVE CONTEXT", 16), 0, -2);
+            style.below(panel, style.title("Live context", 16), 0, -2);
             style.below(panel, style.label("Read-only samples from the existing head-unit feed.", 14, style.theme.dim), 3, -2);
             LinearLayout row = style.row();
             readings = new Reading[]{
-                    new Reading(row, style, units, Metric.SPEED, "SPEED", "HSCAN", 0),
-                    new Reading(row, style, units, Metric.RPM, "ENGINE SPEED", "N Mode", 6),
-                    new Reading(row, style, units, Metric.BOOST, "BOOST ESTIMATE", null, 6),
-                    new Reading(row, style, units, Metric.PEDAL_INPUT, "RAW PEDAL", null, 6)
+                    new Reading(row, style, units, Metric.SPEED, "Speed", "HSCAN", 0),
+                    new Reading(row, style, units, Metric.RPM, "Engine speed", "N Mode", 6),
+                    new Reading(row, style, units, Metric.BOOST, "Boost estimate", null, 6),
+                    new Reading(row, style, units, Metric.PEDAL_INPUT, "Raw pedal", null, 6)
             };
             style.below(panel, row, 6, -2);
             style.below(body, panel, 6, -2);
@@ -94,7 +94,7 @@ final class OctanePreview {
 
     static void showStockReference(LinearLayout body, DashStyle style) {
         LinearLayout reference = style.panel(12);
-        style.below(reference, style.title("STOCK ECU REFERENCE", 16), 0, -2);
+        style.below(reference, style.title("Stock ECU reference", 16), 0, -2);
         style.below(reference, style.label("Hyundai documents a boost limit after refueling until the stock ECU identifies premium. "
                 + "The tuner reference describes knock adaptation, requested boost and timing correction. GenDash cannot verify these live.",
                 15, style.theme.text), 5, -2);
@@ -107,7 +107,7 @@ final class OctanePreview {
 
     static void showGuide(LinearLayout body, DashStyle style) {
         LinearLayout guide = style.panel(12);
-        style.below(guide, style.title("HOW TO COLLECT", 16), 0, -2);
+        style.below(guide, style.title("How to collect", 16), 0, -2);
         style.below(guide, style.label("1. Start while safely parked. Note the fuel AKI and amount, factory or tuned, and drive mode.",
                 15, style.theme.text), 5, -2);
         style.below(guide, style.label("2. Use Normal mode and ordinary, legal driving for a repeatable baseline. Leave GenDash visible. "

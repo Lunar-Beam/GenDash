@@ -2,6 +2,7 @@
 package one.gendash;
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.os.SystemClock;
@@ -10,28 +11,95 @@ import android.widget.ImageButton;
 
 /** API 19-compatible header artwork. No external logo asset or icon font is needed. */
 final class HeaderArtwork {
-    static final class PerformanceMark extends View {
+    /** The winged crest, drawn as paths on a 950 by 202 grid. The lettering is left out: it is unreadable at this size. */
+    static final class Emblem extends View {
+        private static final float WIDTH = 950, HEIGHT = 202;
         private final Paint ink = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path silhouette = polygon(1, 29, 14, 3, 25, 3, 36, 18, 44, 3,
-                57, 3, 43, 29, 32, 29, 21, 14, 13, 29);
-        private final Path slash = polygon(43, 3, 48, 3, 39, 20, 36, 16);
-        private final int foreground;
+        private final Path mark = new Path();
 
-        PerformanceMark(Context context, int foreground) {
+        Emblem(Context context, int color) {
             super(context);
-            this.foreground = foreground;
+            ink.setColor(color);
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            Path wing = new Path();
+            // Upper feather, continuing into the crest's outer edge.
+            wing.moveTo(475, 0);
+            wing.cubicTo(520, 0, 548, 18, 582, 27);
+            wing.cubicTo(640, 30, 800, 19, 950, 14);
+            wing.cubicTo(943, 27, 930, 33, 912, 35);
+            wing.lineTo(652, 62);
+            wing.cubicTo(612, 67, 602, 78, 588, 101);
+            wing.cubicTo(562, 148, 530, 178, 475, 202);
+            wing.lineTo(475, 183);
+            wing.cubicTo(525, 160, 568, 112, 576, 58);
+            wing.cubicTo(577, 48, 572, 43, 562, 39);
+            wing.cubicTo(536, 27, 505, 16, 475, 16);
+            wing.close();
+            // The three lower feathers.
+            wing.moveTo(920, 46);
+            wing.lineTo(660, 74);
+            wing.cubicTo(625, 78, 613, 88, 602, 106);
+            wing.cubicTo(585, 134, 566, 154, 541, 172);
+            wing.cubicTo(578, 169, 610, 160, 638, 150);
+            wing.lineTo(596, 146);
+            wing.cubicTo(598, 140, 603, 137, 612, 137);
+            wing.lineTo(686, 137);
+            wing.lineTo(782, 111);
+            wing.lineTo(648, 112);
+            wing.cubicTo(650, 107, 655, 104, 663, 104);
+            wing.lineTo(822, 96);
+            wing.cubicTo(866, 92, 892, 74, 920, 46);
+            wing.close();
+            mark.addPath(wing);
+            Matrix mirror = new Matrix();
+            mirror.setScale(-1, 1, WIDTH / 2, 0);
+            mark.addPath(wing, mirror);
         }
 
         @Override protected void onDraw(Canvas canvas) {
-            float scale = Math.min(getWidth() / 58f, getHeight() / 32f);
+            float scale = Math.min(getWidth() / WIDTH, getHeight() / HEIGHT);
             canvas.save();
-            canvas.translate((getWidth() - 58 * scale) / 2, (getHeight() - 32 * scale) / 2);
+            canvas.translate((getWidth() - WIDTH * scale) / 2, (getHeight() - HEIGHT * scale) / 2);
             canvas.scale(scale, scale);
-            ink.setColor(foreground);
-            canvas.drawPath(silhouette, ink);
-            ink.setColor(0xffee3848);
-            canvas.drawPath(slash, ink);
+            canvas.drawPath(mark, ink);
+            canvas.restore();
+        }
+    }
+
+    /** Back, Home and Menu, as in the factory status bar. */
+    static final class BarIcon extends ImageButton {
+        enum Kind { BACK("Back"), HOME("Dashboard"), MENU("Settings menu");
+            final String spoken;
+            Kind(String spoken) { this.spoken = spoken; }
+        }
+        private final Paint ink = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path shape = new Path();
+        private final float size;
+
+        BarIcon(Context context, DashStyle style, Kind kind) {
+            super(context);
+            size = style.dp(24);
+            setContentDescription(kind.spoken);
+            ink.setStyle(Paint.Style.STROKE);
+            ink.setStrokeWidth(2);
+            ink.setStrokeJoin(Paint.Join.MITER);
+            ink.setColor(style.theme.text);
+            if (kind == Kind.BACK) line(15, 4, 8, 12, 15, 20);
+            else if (kind == Kind.HOME) { line(3, 12, 12, 4, 21, 12); line(6, 10, 6, 20, 18, 20, 18, 10); }
+            else { line(4, 6, 20, 6); line(4, 12, 20, 12); line(4, 18, 20, 18); }
+        }
+
+        private void line(float... points) {
+            shape.moveTo(points[0], points[1]);
+            for (int i = 2; i < points.length; i += 2) shape.lineTo(points[i], points[i + 1]);
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            canvas.save();
+            canvas.translate((getWidth() - size) / 2, (getHeight() - size) / 2);
+            canvas.scale(size / 24, size / 24);
+            canvas.drawPath(shape, ink);
             canvas.restore();
         }
     }
@@ -154,14 +222,6 @@ final class HeaderArtwork {
             canvas.drawPath(gear, ink);
             canvas.restore();
         }
-    }
-
-    private static Path polygon(float... points) {
-        Path path = new Path();
-        path.moveTo(points[0], points[1]);
-        for (int i = 2; i < points.length; i += 2) path.lineTo(points[i], points[i + 1]);
-        path.close();
-        return path;
     }
 
     private HeaderArtwork() {}

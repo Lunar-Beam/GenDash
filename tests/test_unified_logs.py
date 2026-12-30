@@ -17,7 +17,7 @@ class UnifiedLogsTest(unittest.TestCase):
             self.assertNotIn(old, activity)
         self.assertIn('openOctaneLearning()', activity)
         self.assertIn('OctanePreview.LivePanel', activity)
-        self.assertIn('ADVANCED LOGS V9', activity)
+        self.assertIn('Advanced logs V9', activity)
         self.assertIn('AdvancedLog.isV8(gearFeedback.text())', activity)
         self.assertIn('AdvancedLog.isV9(gearFeedback.text())', activity)
         self.assertIn('Review Advanced Logs V8', activity)

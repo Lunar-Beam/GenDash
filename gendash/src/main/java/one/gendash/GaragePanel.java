@@ -50,7 +50,7 @@ final class GaragePanel extends LinearLayout {
         style.below(this, save, 8, -2);
 
         LinearLayout bindings = style.panel(9);
-        style.below(bindings, style.title("LOAD ON TAB ENTRY", 17), 0, -2);
+        style.below(bindings, style.title("Load on tab entry", 17), 0, -2);
         style.below(bindings, caption("Choose an optional profile for Street or Track. These are GenDash tabs, not car modes."), 3, -2);
         street = style.button("", view -> chooseBinding(false));
         track = style.button("", view -> chooseBinding(true));
@@ -84,7 +84,7 @@ final class GaragePanel extends LinearLayout {
 
     private void refresh() {
         List<Profile> entries = profiles.profiles();
-        count.setText("SAVED PROFILES · " + entries.size() + " / " + GarageProfiles.MAX_PROFILES);
+        count.setText("Saved profiles · " + entries.size() + " / " + GarageProfiles.MAX_PROFILES);
         setEnabled(save, !moving && entries.size() < GarageProfiles.MAX_PROFILES);
         updateTabButton(street, false, !entries.isEmpty());
         updateTabButton(track, true, !entries.isEmpty());

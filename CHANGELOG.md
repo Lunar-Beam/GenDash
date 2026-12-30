@@ -4,6 +4,10 @@
 
 - Renamed the app from NDash to GenDash, with its own app ID, `one.gendash`. It installs beside NDash and does not share its data or settings.
 - `.ndashlook` and `.ndashdash` files keep their names, so presets still work between the two apps.
+- New **Genesis** theme, now the default. It follows the 2022+ G70: near-black mesh, coral highlights, chrome dials with copper needles. The NDash themes are still there.
+- The winged emblem replaces the N logo, in the app and on the launcher icon.
+- Settings now look like the factory menus: status bar, title strip, a section list on the left and plain rows. The clock and date sit in the middle of the bar. Turn that off under **Clock & Top Bar**.
+- Removed the manual gearbox features: 6MT gear, 6MT editing and the 6MT log option. The gear selector and automatic targets are unchanged.
 
 Everything below is the original NDash changelog.
 

@@ -2,6 +2,8 @@
 package one.gendash;
 /** Original GenDash palettes; the tach treatment and contrast change with each theme. */
 enum DashboardTheme {
+    GENESIS("Genesis", "G70 screen · coral highlights", false, false,
+            0xff08080b, 0xff141418, 0xff3a393e, 0xfff6f4f2, 0xffb6b2b0, 0xfff4775f, 0xff302e31),
     CARBON("N Carbon", "Carbon weave · red segmented sweep", true, true,
             0xff0c0c0f, 0xff151416, 0xff373135, 0xfffff7f7, 0xffbfafb2, 0xffff364b, 0xff4b252c),
     ORIGINAL("N Original", "Blue-grey · continuous ice-blue sweep", false, false,
@@ -17,6 +19,15 @@ enum DashboardTheme {
     N_SLATE("N Inspired", "Dark slate · red selector", false, false,
             0xff0e1119, 0xff1b222c, 0xff687684, 0xfff5f7fa, 0xffbdc9d4, 0xffa2c9e5, 0xff2e3a48);
 
+    // Matched by eye to photos of a 2022+ G70: the gauge needles are warmer than the coral menu highlight.
+    static final int GENESIS_NEEDLE = 0xffff9560;
+    static final int GENESIS_CHROME = 0xffb9bbc0;
+    static final int GENESIS_RED = 0xffd9222a;
+    static final int GENESIS_RED_FILL = 0xffff4b40;
+    static final int GENESIS_PANEL_TOP = 0xff1e1e22;
+    static final int GENESIS_PANEL_BOTTOM = 0xd00d0d10;
+    static final int GENESIS_SELECTED_TOP = 0xff24110f;
+    static final int GENESIS_SELECTED_BOTTOM = 0xff5a271f;
     static final int N_MODE_PANEL_EDGE = 0xff132236;
     static final int N_MODE_FIELD_BAND = 0xff0d1c30;
     static final int N_MODE_FIELD_RAIL = 0xff10223c;
@@ -101,6 +112,6 @@ enum DashboardTheme {
 
     static DashboardTheme restore(String id) {
         for (DashboardTheme value : values()) if (value.name().equals(id)) return value;
-        return CARBON;
+        return GENESIS;
     }
 }

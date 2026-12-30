@@ -20,12 +20,12 @@ final class DragDashboard extends LinearLayout {
         LinearLayout strip = style.row();
         int rpmSize = narrow ? 25 : 33;
         int digits = narrow ? 33 : 43;
-        engine = new DashboardReadout(context, style, Metric.RPM, units.get(Metric.RPM), "ENGINE SPEED",
+        engine = new DashboardReadout(context, style, Metric.RPM, units.get(Metric.RPM), "Engine speed",
                 null, null, rpmSize, null);
-        boost = new DashboardReadout(context, style, Metric.BOOST, units.get(Metric.BOOST), "TURBO BOOST",
+        boost = new DashboardReadout(context, style, Metric.BOOST, units.get(Metric.BOOST), "Turbo boost",
                 null, null, digits, null);
         acceleration = new DashboardReadout(context, style, Metric.G_LONGITUDINAL, units.get(Metric.G_LONGITUDINAL),
-                "LONGITUDINAL G", null, null, digits, null);
+                "Longitudinal G", null, null, digits, null);
         style.share(strip, engine, 1, 0, -1);
         style.share(strip, boost, 1, 7, -1);
         style.share(strip, acceleration, 1, 7, -1);

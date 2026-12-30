@@ -43,13 +43,13 @@ final class ShiftLabEditor extends LinearLayout {
                 15, style.theme.dim), 0, -2);
 
         LinearLayout meter = style.panel(10);
-        style.below(meter, style.title("PARKED PREVIEW", 17), 0, -2);
+        style.below(meter, style.title("Parked preview", 17), 0, -2);
         preview = new ShiftPreview(context, style, draft, park);
         style.below(meter, preview, 0, -2);
         style.below(this, meter, 8, -2);
 
         LinearLayout rpmPanel = style.panel(10);
-        style.below(rpmPanel, style.title("RPM POINTS", 17), 0, -2);
+        style.below(rpmPanel, style.title("RPM points", 17), 0, -2);
         style.below(rpmPanel, style.label("50 RPM steps · Set each point separately", 14, style.theme.dim), 2, -2);
         ready = new RpmControls(context, style, true);
         shift = new RpmControls(context, style, false);
@@ -59,7 +59,7 @@ final class ShiftLabEditor extends LinearLayout {
         style.below(rpmPanel, toggle, 6, -2);
 
         LinearLayout lookPanel = style.panel(10);
-        style.below(lookPanel, style.title("CUE STYLE", 17), 0, -2);
+        style.below(lookPanel, style.title("Cue style", 17), 0, -2);
         placement = style.button("", v -> choose(picker, "Placement", PLACEMENTS, draft.placement.ordinal(),
                 i -> change(draft.appearance(PLACES[i], draft.mode, draft.level, draft.readyInk, draft.shiftInk))));
         pattern = style.button("", v -> choose(picker, "Pattern", PATTERNS, draft.mode.ordinal(),
@@ -133,6 +133,7 @@ final class ShiftLabEditor extends LinearLayout {
             style.below(container, label, 0, -2);
             LinearLayout steps = style.row();
             slider = new SeekBar(context);
+            style.tint(slider);
             slider.setContentDescription(title + " RPM slider");
             slider.setMax(ShiftLab.STEPS);
             slider.setKeyProgressIncrement(1);

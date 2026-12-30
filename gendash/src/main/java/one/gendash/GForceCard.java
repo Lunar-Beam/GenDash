@@ -31,7 +31,7 @@ final class GForceCard extends LinearLayout {
         latUnit = units.get(Metric.G_LATERAL);
 
         LinearLayout heading = style.row();
-        style.share(heading, style.label("G FORCE", 15, style.theme.dim), 1, 0, -2);
+        style.share(heading, style.label("G-force", 15, style.theme.dim), 1, 0, -2);
         style.beside(heading, style.label("1 g ring  ›", 13, style.theme.dim), 5);
         style.below(this, heading, 0, -2);
 

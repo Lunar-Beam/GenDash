@@ -42,7 +42,7 @@ final class TrackDashboard extends LinearLayout {
         style.below(cluster, style.shiftLab != null && style.shiftLab.placement != ShiftLab.Placement.BADGE
                 ? shiftAccent.layer(tach, -2) : tach, 0, -2);
         LinearLayout primary = style.row();
-        speed = new DashboardReadout(context, style, Metric.SPEED, units.get(Metric.SPEED), "SPEED", null, null,
+        speed = new DashboardReadout(context, style, Metric.SPEED, units.get(Metric.SPEED), "Speed", null, null,
                 wide ? 93 : sideBySide ? 64 : 54, () -> actions.metric(Metric.SPEED));
         selector = new SelectorReadout(context, style, false, wide ? 76 : 55, () -> actions.metric(Metric.GEAR_SELECTOR));
         style.share(primary, speed, 68, 0, -1);
@@ -58,10 +58,10 @@ final class TrackDashboard extends LinearLayout {
         if (!sideBySide) style.below(this, force, 7, 125);
 
         int valueSize = wide ? 44 : 34;
-        oil = readout(style, units, actions, Metric.OIL_TEMP, "ENGINE OIL", null, null, valueSize);
-        coolant = readout(style, units, actions, Metric.COOLANT_TEMP, "COOLANT", null, null, valueSize);
-        boost = readout(style, units, actions, Metric.BOOST, "TURBO BOOST", null, null, valueSize);
-        peak = readout(style, units, actions, Metric.SPEED, "PEAK SPEED", "Peak speed", "Since GenDash opened", valueSize);
+        oil = readout(style, units, actions, Metric.OIL_TEMP, "Engine oil", null, null, valueSize);
+        coolant = readout(style, units, actions, Metric.COOLANT_TEMP, "Coolant", null, null, valueSize);
+        boost = readout(style, units, actions, Metric.BOOST, "Turbo boost", null, null, valueSize);
+        peak = readout(style, units, actions, Metric.SPEED, "Peak speed", "Peak speed", "Since GenDash opened", valueSize);
         if (sideBySide) {
             LinearLayout readings = style.row();
             style.share(readings, oil, 1, 0, -1);
@@ -101,12 +101,12 @@ final class TrackDashboard extends LinearLayout {
     void previewSelector(DctSelectorPreview.Sample preview) { selector.preview(preview); }
 
     void show(Frame frame, float peakSpeed, TemperatureSamples temperatures, long now, ShiftPattern.Cue shift,
-              ConfirmedDctSelector.Readout gear, String manualGear, boolean manualEstimated) {
+              ConfirmedDctSelector.Readout gear) {
         tach.shiftLamp.show(shift);
         shiftAccent.show(shift);
         tach.show(frame.get(Metric.RPM));
         speed.show(frame.get(Metric.SPEED), false);
-        selector.show(gear, manualGear, manualEstimated);
+        selector.show(gear);
         boost.show(frame.get(Metric.BOOST), false);
         peak.show(peakSpeed, false);
         oil.show(temperatures.oil.display(now), temperatures.oil.state(now) == State.HELD);
@@ -129,7 +129,7 @@ final class TrackDashboard extends LinearLayout {
             setPadding(inset, style.dp(9), inset, style.dp(7));
             style.action(this, v -> graph.run());
             LinearLayout top = style.row();
-            style.share(top, style.label("ENGINE SPEED", 15, style.theme.dim), 1, 0, -2);
+            style.share(top, style.label("Engine speed", 15, style.theme.dim), 1, 0, -2);
             shiftLamp = new ShiftLamp(context, style, false);
             style.beside(top, shiftLamp, 6);
             number = style.number("—", 24, style.theme.text);
@@ -137,7 +137,7 @@ final class TrackDashboard extends LinearLayout {
             style.beside(top, style.label(unit.label, 15, style.theme.dim), 6);
             style.below(this, top, 0, -2);
             sweep = new Sweep(context, style);
-            style.below(this, sweep, 5, 19);
+            style.below(this, sweep, 5, style.genesis ? 26 : 19);
             LinearLayout ticks = style.row();
             for (int i = 0; i <= 4; i++) {
                 TextView tick = style.label(tickLabel(i), 12, style.theme.dim);
@@ -180,7 +180,7 @@ final class TrackDashboard extends LinearLayout {
         void show(float rpm) {
             float next = SlateDial.progress(rpm);
             int active = Math.max(0, Math.round(SEGMENTS * next));
-            boolean exact = style.theme.preset == DashboardTheme.N_SLATE || Math.max(next, slateProgress) > style.redline;
+            boolean exact = style.genesis || style.theme.preset == DashboardTheme.N_SLATE || Math.max(next, slateProgress) > style.redline;
             boolean changed = active != lit || (exact && next != slateProgress);
             lit = active;
             slateProgress = next;
@@ -190,6 +190,10 @@ final class TrackDashboard extends LinearLayout {
         @Override protected void onDraw(Canvas canvas) {
             if (style.theme.preset == DashboardTheme.N_SLATE) {
                 drawSlate(canvas);
+                return;
+            }
+            if (style.genesis) {
+                drawGenesis(canvas);
                 return;
             }
             float width = getWidth() / (float) SEGMENTS;
@@ -216,6 +220,33 @@ final class TrackDashboard extends LinearLayout {
             else {
                 ink.setColor(style.redGuide());
                 canvas.drawRect(red, 0, red + Math.max(1, style.dp(1)), getHeight() * .28f, ink);
+            }
+        }
+
+        private void drawGenesis(Canvas canvas) {
+            float edge = style.dp(2), right = getWidth() - edge, bottom = getHeight() - style.dp(8);
+            float red = edge + (right - edge) * style.redline;
+            ink.setStyle(Paint.Style.FILL);
+            ink.setColor(0xff232327);
+            canvas.drawRect(edge, 0, right, bottom, ink);
+            if (slateProgress > 0) {
+                float marker = edge + (right - edge) * slateProgress;
+                int color = slateProgress > style.redline ? style.redFill() : style.gaugeFill();
+                ink.setShader(new android.graphics.LinearGradient(edge, 0, marker, 0, 0xff4a241a, color, android.graphics.Shader.TileMode.CLAMP));
+                canvas.drawRect(edge, 0, marker, bottom, ink);
+                ink.setShader(null);
+                ink.setColor(style.theme.text);
+                canvas.drawRect(marker - style.dp(1), 0, marker + style.dp(1), bottom, ink);
+            }
+            ink.setColor(DashboardTheme.GENESIS_CHROME);
+            canvas.drawRect(edge, bottom, red, bottom + style.dp(1), ink);
+            ink.setColor(style.redGuide());
+            canvas.drawRect(red, bottom, right, bottom + style.dp(3), ink);
+            for (int i = 0; i <= 40; i++) {
+                boolean major = i % 5 == 0;
+                float x = edge + (right - edge) * i / 40;
+                ink.setColor(i / 40f >= style.redline ? style.redGuide() : major ? style.theme.text : style.theme.dim);
+                canvas.drawRect(x, bottom, x + style.dp(1), bottom + style.dp(major ? 8 : 4), ink);
             }
         }
 

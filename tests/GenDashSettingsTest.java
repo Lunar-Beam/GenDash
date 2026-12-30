@@ -22,6 +22,7 @@ final class GenDashSettingsTest {
         require(DashboardUnits.options(Metric.GEAR_SELECTOR).length == 1, "Gear position is categorical");
         themeChoices();
         inspiredPalette();
+        genesisContrast();
         inspiredContrast();
         slatePalette();
         slateDialScale();
@@ -34,18 +35,30 @@ final class GenDashSettingsTest {
     }
 
     private static void themeChoices() {
-        String[] ids = {"CARBON", "ORIGINAL", "ARCTIC", "PURE", "ICE", "N_MODE_INSPIRED", "N_SLATE"};
-        String[] titles = {"N Carbon", "N Original", "Arctic White", "Pure Black", "N Black Ice", "N Circuit", "N Inspired"};
+        String[] ids = {"GENESIS", "CARBON", "ORIGINAL", "ARCTIC", "PURE", "ICE", "N_MODE_INSPIRED", "N_SLATE"};
+        String[] titles = {"Genesis", "N Carbon", "N Original", "Arctic White", "Pure Black", "N Black Ice", "N Circuit", "N Inspired"};
         DashboardTheme[] choices = DashboardTheme.values();
-        require(choices.length == ids.length, "N Inspired must be a seventh choice, not replace an existing theme");
+        require(choices.length == ids.length, "Genesis joins the seven NDash themes, not replaces one");
         for (int i = 0; i < ids.length; i++) {
             require(choices[i].name().equals(ids[i]) && choices[i].title.equals(titles[i]),
                     "Keep the expected picker order and label for " + ids[i]);
             require(DashboardTheme.restore(ids[i]) == choices[i], "Restore saved theme " + ids[i]);
         }
-        require(DashboardTheme.restore(null) == DashboardTheme.CARBON
-                && DashboardTheme.restore("") == DashboardTheme.CARBON
-                && DashboardTheme.restore("invalid") == DashboardTheme.CARBON, "Carbon remains the default theme");
+        require(DashboardTheme.restore(null) == DashboardTheme.GENESIS
+                && DashboardTheme.restore("") == DashboardTheme.GENESIS
+                && DashboardTheme.restore("invalid") == DashboardTheme.GENESIS, "Genesis is the default theme");
+    }
+
+    private static void genesisContrast() {
+        DashboardTheme theme = DashboardTheme.GENESIS;
+        for (int surface : new int[]{theme.background, theme.panel, DashboardTheme.GENESIS_PANEL_TOP}) {
+            for (int ink : new int[]{theme.text, theme.dim, theme.accent, DashboardTheme.GENESIS_NEEDLE}) {
+                double a = luminance(ink), b = luminance(surface);
+                require((Math.max(a, b) + .05) / (Math.min(a, b) + .05) >= 4.5, "Genesis text stays readable while driving");
+            }
+        }
+        require(DashboardTheme.GENESIS_RED != DashboardTheme.GENESIS_NEEDLE && DriveModeLink.Mode.NORMAL.theme(null) == theme,
+                "the redline must not blend into the needle, and Normal mode keeps the factory look");
     }
 
     private static void inspiredPalette() {

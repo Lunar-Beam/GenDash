@@ -47,7 +47,7 @@ final class AccelerationPanel extends LinearLayout {
         LinearLayout readout = style.panel(narrow ? 13 : 12);
         readout.setGravity(Gravity.CENTER_VERTICAL);
         style.below(readout, style.rule(accent), 0, 1);
-        style.below(readout, style.label("DRAG TIMER  /  ESTIMATE", 15, dim), 7, -2);
+        style.below(readout, style.label("Drag timer  ·  estimate", 15, dim), 7, -2);
         // Leave room for the distance splits and the full telemetry strip at 1920 × 720.
         clock = style.number("—", narrow ? 52 : 66, style.theme.text);
         style.below(readout, clock, 1, -2);
@@ -65,14 +65,14 @@ final class AccelerationPanel extends LinearLayout {
         sixty = split(style, splits, "60 FT", 0);
         eighth = split(style, splits, "1/8 MI SPLIT", 7);
         eighthCell = (View) eighth.getParent();
-        finishSpeed = split(style, splits, "FINISH SPEED", 7);
+        finishSpeed = split(style, splits, "Finish speed", 7);
         splitRow = splits;
         style.below(readout, splits, narrow ? 8 : 6, -2);
         style.share(row, readout, 3, 0, -1);
 
         controls = style.panel(narrow ? 10 : 13);
         controls.setGravity(Gravity.CENTER_VERTICAL);
-        controls.addView(style.label("TARGET", 15, dim));
+        controls.addView(style.label("Target", 15, dim));
         // On compact screens put the three speed targets above the two distances.
         int perRow = narrow ? 3 : choices.length;
         boolean stackUnits = getResources().getConfiguration().screenWidthDp < 1200;
@@ -96,12 +96,12 @@ final class AccelerationPanel extends LinearLayout {
 
         LinearLayout numbers = style.row();
         LinearLayout currentSpeed = style.column();
-        currentSpeed.addView(style.label("FACTORY SPEED", 14, dim));
+        currentSpeed.addView(style.label("Factory speed", 14, dim));
         speed = style.number("—", narrow ? 24 : 31, style.theme.text);
         style.below(currentSpeed, speed, 4, -2);
         style.share(numbers, currentSpeed, 1, 0, -2);
         LinearLayout previous = style.column();
-        previous.addView(style.label("LAST COMPLETED", 14, dim));
+        previous.addView(style.label("Last completed", 14, dim));
         last = style.number("—", narrow ? 24 : 31, style.theme.text);
         style.below(previous, last, 4, -2);
         style.share(numbers, previous, 1, 8, -2);

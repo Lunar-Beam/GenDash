@@ -48,57 +48,6 @@ final class FactoryNModeFeed {
     }
 
     private boolean followMode;
-    private boolean manualGearEnabled;
-
-    static boolean manualGearNativeProfile() {
-        return ManualGearPreview.supported(Build.PRODUCT, Build.VERSION.INCREMENTAL);
-    }
-
-    // Positive evidence only. No N Mode listener is required to edit a manual car.
-    boolean automaticDetected() {
-        Session s = session;
-        if (s == null) return false;
-        synchronized (s) { return s.automaticProfileSeen || s.automaticDetected(); }
-    }
-
-    boolean manualGearEnabled() { return manualGearEnabled; }
-
-    void setManualGearEnabled(boolean enabled) {
-        manualGearEnabled = enabled;
-        Session s = session;
-        if (s != null) synchronized (s) { s.resetManualGear(); }
-    }
-
-    void manualGearPoll(long now, long at, float speed, float rawSelector, float rawPark) {
-        Session s = session;
-        if (!manualGearEnabled || s == null) return;
-        synchronized (s) {
-            if (manualGearNativeProfile()) {
-                s.manualGear = s.blocksManualGear() ? null
-                        : ManualGearPreview.poll(s.manualGear, now, at, speed, rawSelector, rawPark);
-            } else {
-                if (s.blocksManualEstimate() || (rawSelector != 0 && !Float.isNaN(rawSelector)) || rawPark == 1) {
-                    // Old RPM cannot seed a run after an opposing range or Park is delivered.
-                    s.resetManualEstimate();
-                    return;
-                }
-                TimedFrame rpm = s.power;
-                if (rpm == null || rpm.receivedNs <= s.estimateAfterNs) s.manualEstimate.clear();
-                else s.manualEstimate.poll(now, at, speed, rpm.timestamp, rpm.frame.get(Metric.RPM));
-            }
-        }
-    }
-
-    // null leaves the ordinary selector alone; a dash is a waiting, opted-in beta.
-    String manualGear(long now) {
-        Session s = session;
-        if (!manualGearEnabled || s == null) return null;
-        synchronized (s) {
-            if (!manualGearNativeProfile()) return s.blocksManualEstimate() ? null : s.manualEstimate.label(now);
-            if (s.blocksManualGear()) return null;
-            return s.manualGear == null ? PerformanceTelemetry.UNAVAILABLE : s.manualGear.label(now);
-        }
-    }
 
     void followDriveMode(boolean enabled) {
         followMode = enabled;
@@ -247,12 +196,6 @@ final class FactoryNModeFeed {
         // live cancellation and the refusal of a cached diagnostic candidate.
         synchronized (current) {
             if (current.closed) return;
-            if (!current.manualEstimateParkSeen && DctSelectorPreview.freshAt(parkObservedAt, now)) {
-                // A verified transmission Park rules out the estimate for this connection,
-                // even if subsequent rounds cannot read the ordinary selector or Park.
-                current.manualEstimateParkSeen = true;
-                current.manualEstimate.clear();
-            }
             current.dctPreview.poll(now, at, parkObservedAt, legacy);
             current.selector.delivered(current.dctPreview.parkSnapshot(), now);
             AdvancedLog log = feedback.advancedScope();
@@ -485,50 +428,6 @@ final class FactoryNModeFeed {
         private final ConfirmedDctSelector selector = new ConfirmedDctSelector(
                 ConfirmedDctSelector.matchesFirmware(Build.PRODUCT, Build.VERSION.INCREMENTAL));
         private final DctSelectorPreview dctPreview = new DctSelectorPreview();
-        private volatile ManualGearPreview manualGear;
-        private final ManualGearEstimate manualEstimate = new ManualGearEstimate();
-        private long estimateAfterNs;
-        private boolean manualEstimateParkSeen, manualEstimateDctSeen;
-        private boolean automaticProfileSeen;
-
-        private boolean blocksManualGear() {
-            return closed || !recoveryEligible || activeListener == null || automaticDetected();
-        }
-
-        private boolean blocksManualEstimate() {
-            return manualEstimateParkSeen || manualEstimateDctSeen || automaticProfileSeen || blocksManualGear();
-        }
-
-        private void resetManualGear() {
-            manualGear = null;
-            resetManualEstimate();
-        }
-
-        private void resetManualEstimate() {
-            manualEstimate.clear();
-            estimateAfterNs = SystemClock.elapsedRealtimeNanos();
-        }
-
-        private boolean vetoManualEstimateForDct(byte[] packet, long receivedAt, long now) {
-            if (manualEstimateDctSeen || !DctSelectorPreview.freshAt(receivedAt, now)) return false;
-            int code = DctSelectorPreview.confirmedCode(packet);
-            boolean target = (code == DctSelectorPreview.PADDLE_CODE || code == ConfirmedDctSelector.M_MODE_CANDIDATE)
-                    && ConfirmedDctSelector.agreedTarget(packet) > 0;
-            if (!(code >= 5 && code <= 7) && !target) return false;
-            // Refuse the estimate on compatible automatic evidence even when DCT display
-            // still needs a Drive receipt. This latch is not evidence for any other consumer.
-            manualEstimateDctSeen = true;
-            boolean wasShowing = !PerformanceTelemetry.UNAVAILABLE.equals(manualEstimate.label(now));
-            resetManualEstimate();
-            return wasShowing;
-        }
-
-        private boolean automaticDetected() {
-            ConfirmedDctSelector.Detection detection = selector.detection();
-            return dctPreview.detected()
-                    || detection == ConfirmedDctSelector.Detection.FACTORY_PROFILE
-                    || detection == ConfirmedDctSelector.Detection.CONFIRMED_PARK;
-        }
         private Runnable onUpdate;
         private boolean notificationPending;
         private final Runnable notification = new Runnable() {
@@ -569,7 +468,6 @@ final class FactoryNModeFeed {
                     recovery.rpm(observation.timestamp, rpm);
                     peakBoost = PerformanceTelemetry.retainPeak(peakBoost, readings.get(Metric.BOOST));
                     power = observation;
-                    manualEstimate.onRpm(observation.timestamp, rpm);
                     if (recoveryEligible && driveLink != null && !Float.isNaN(rpm)) {
                         driveLink.heartbeat(observation.timestamp);
                     }
@@ -611,7 +509,6 @@ final class FactoryNModeFeed {
         }
 
         private void acceptSelector(byte[] packet, Object source, SelectorOrder order) {
-            final ManualGearPreview trial = manualGear;
             final GearFeedback.SelectorScope owner = feedback.selectorScope();
             final DctSelectorPreview.ParkSnapshot parkAtReceive = dctPreview.parkSnapshot();
             final SelectorOrder.Arrival entry = order.enter(packet);
@@ -628,13 +525,10 @@ final class FactoryNModeFeed {
                 if (closed || source != activeListener || entry.ordinal <= order.retiredThrough) return;
                 boolean newest = claimed && entry.ordinal > order.applied;
                 boolean interrupted = newest && entry.lastBreak > order.applied;
-                boolean changed = vetoManualEstimateForDct(packet, receivedAt, now);
+                boolean changed = false;
                 DctSelectorPreview.Veto veto = DctSelectorPreview.Veto.SUPERSEDED;
                 if (newest) {
                     order.applied = entry.ordinal;
-                    // A blocked callback must not seed a later opt-in or outlive an opposing poll.
-                    if (trial != null && trial == manualGear)
-                        changed |= trial.receive(packet, entry.ordinal, receivedAt, now);
                     ConfirmedDctSelector.Receipt.Owner tag = owner == null
                             ? ConfirmedDctSelector.Receipt.LIVE_ONLY : owner.receiptOwner;
                     DctSelectorPreview.Decision decision = dctPreview.receive(packet, receivedAt, parkAtReceive, now, interrupted, tag);
@@ -649,7 +543,6 @@ final class FactoryNModeFeed {
                         changed |= selector.receive(reading, receivedAt, tag, parkAtReceive);
                     }
                     if (decision.handoffEligible) order.lastCompatible = entry.ordinal;
-                    if (blocksManualEstimate()) manualEstimate.clear();
                 }
                 if (owner != null) {
                     if (owner.log != null) owner.log.gear(receivedAt, packet, newest, veto, interrupted);
@@ -670,12 +563,6 @@ final class FactoryNModeFeed {
             ConfirmedDctSelector.ProfileEvent profile;
             if (selector.supportsFirmware()) {
                 profile = selector.acceptProfile(valid, deviceOnStatus, now);
-                // Keep the My Dash edit veto even if another profile arrives before redraw.
-                if (profile != null && selector.detection() == ConfirmedDctSelector.Detection.FACTORY_PROFILE)
-                    automaticProfileSeen = true;
-                // A later mode change must not revive digits from before a positive DCT profile.
-                if (manualGear != null && blocksManualGear()) manualGear = null;
-                if (blocksManualEstimate()) manualEstimate.clear();
             } else {
                 if (link == null && scope == null) return;
                 profile = ConfirmedDctSelector.modeOnly(valid, deviceOnStatus, now);
@@ -800,9 +687,6 @@ final class FactoryNModeFeed {
                 if (cause == null) return; // Data returned while queued.
                 old = registration;
                 boolean interrupted = old != null && old.listener.selectorOrder.retire();
-                boolean manualVisible = manualGear != null || !PerformanceTelemetry.UNAVAILABLE.equals(manualEstimate.label(now));
-                resetManualGear();
-                if (manualVisible) notifyChanged();
                 if (dctPreview.renew(now, !interrupted && cause == FeedRecovery.Reason.TEMP_GAP)) notifyChanged();
                 AdvancedLog log = feedback.advancedScope();
                 if (log != null) log.listener(now, cause.name(), true, interrupted);
@@ -890,7 +774,6 @@ final class FactoryNModeFeed {
             synchronized (this) {
                 if (!recoveryEligible) { registration = null; return false; }
                 activeListener = next.listener;
-                resetManualGear();
             }
             if (!recoveryEligible) { registration = null; return false; }
             next.register();

@@ -16,26 +16,19 @@ class CanvasIntegration(unittest.TestCase):
         self.assertIn('myDashData.disconnect();', activity)
         self.assertIn('if (!continuousPark || lastLabParkAt < 0) discardParkedWork();', activity)
 
-    def test_manual_editing_is_independent_from_park_and_other_options(self):
+    def test_editing_needs_park_and_ignores_the_handbrake(self):
         feed = (java / 'FactoryTelemetryFeed.java').read_text()
-        self.assertIn('FactoryGetter.bindHandbrake(', feed)
-        self.assertIn('readHandbrake && speed == 0f', feed)
+        self.assertNotIn('bindHandbrake', feed)
         self.assertNotIn('getEPBStatus', feed)
-        self.assertIn('preferences.getBoolean(MY_DASH_MANUAL, false)', activity)
         self.assertIn('if (!continuousEdit) pauseMyDash();', activity)
         self.assertIn('myDashView != null && myDashEditingAllowed(', activity)
         self.assertIn('pausedMyDash.saved != myCanvas || !myDashEditingAllowed(', activity)
         self.assertIn('if (page == Page.MY_DASH_EDIT && !myDashEditingAllowed(now)', display)
         self.assertIn('dashboardScroll != null && !myDashEditingAllowed(now)', display)
         gate = activity.split('private boolean myDashEditingAllowed(long now) {')[1].split('\n    }', 1)[0]
-        for check in ('myDashStop(now)', 'labParked(now)', 'manualEditCompatible(', 'handbrake.raw == 1'):
+        for check in ('myDashStop(now)', 'labParked(now)'):
             self.assertIn(check, gate)
-        for unrelated in ('manualGear', 'manualTestActive', 'reviewManual'):
-            self.assertNotIn(unrelated, gate)
-        for other in ('labParkedAt', 'factoryParkObservedAt', 'currentManualStoppedAt', 'freshAdvancedPark'):
-            method = activity.split(' ' + other + '(long now) {', 1)[1].split('\n    }', 1)[0]
-            self.assertNotIn('handbrake', method)
-            self.assertNotIn('myDashManual', method)
+        self.assertNotIn('handbrake', activity.lower().replace('handbrake set', ''))
 
     def test_live_edit_eligibility_matrix(self):
         """Exercise the production gate, including the real Park and raw-speed checks."""
@@ -50,7 +43,7 @@ class CanvasIntegration(unittest.TestCase):
 
         methods = [method(name) for name in ('myDashEditingAllowed', 'myDashStop', 'freshMyDashPoll',
                                               'labParked', 'labParkedAt', 'factoryParkObservedAt')]
-        for signature in ('private long dctParkFromCurrentPoll(', 'private boolean manualEditCompatible('):
+        for signature in ('private long dctParkFromCurrentPoll(',):
             methods.append(signature + activity.split(signature, 1)[1].split('\n    }', 1)[0] + '\n    }')
         probe = r'''
 package one.gendash;
@@ -64,7 +57,7 @@ public final class EditCheck {
         static final class SelectorBatteryDetails {
             Frame frame;
             long observedAt = 1000;
-            Sample selector, park, handbrake;
+            Sample selector, park;
         }
         SelectorBatteryDetails details = new SelectorBatteryDetails();
         SelectorBatteryDetails selectorBatteryDetails(long now) { return details; }
@@ -72,8 +65,7 @@ public final class EditCheck {
     final FactoryTelemetryFeed car = new FactoryTelemetryFeed();
     final EditCheck engine = this;
     FactoryTelemetryFeed.Status carStatus = FactoryTelemetryFeed.Status.LIVE;
-    boolean foreground = true, gearLastMoving, myDashManual, automaticSeen, detected;
-    boolean automaticDetected() { return detected; }
+    boolean foreground = true, gearLastMoving;
     Frame hscan;
     long factorySpeedAt = 1000, gearSpeedAt = 1000;
     int signal;
@@ -82,51 +74,37 @@ public final class EditCheck {
         signal = value;
         return FactoryGetter.bind(EditCheck.class, "value", false).read(this, factorySpeedAt);
     }
-    void poll(float speed, int selector, int park, int lever) {
+    void poll(float speed, int selector, int park) {
         car.details.selector = raw(selector);
         car.details.park = raw(park);
-        car.details.handbrake = raw(lever);
         java.util.EnumMap<PerformanceTelemetry.FactoryChannel, Float> inputs =
                 new java.util.EnumMap<>(PerformanceTelemetry.FactoryChannel.class);
         inputs.put(PerformanceTelemetry.FactoryChannel.SELECTOR, (float) selector);
         hscan = car.details.frame = PerformanceTelemetry.factoryReadings(speed, inputs, park);
     }
     void expect(boolean yes, String reason) {
-        if (myDashEditingAllowed(1499) != yes) throw new AssertionError(reason + ": manual=" + myDashManual);
+        if (myDashEditingAllowed(1499) != yes) throw new AssertionError(reason);
     }
-    void run(boolean manual) {
-        myDashManual = manual;
-        int park = manual ? 0 : 1;
+    void run() {
         for (float v : new float[]{-1, .01f, .5f, 1, 40, Float.NaN, Float.POSITIVE_INFINITY}) {
-            poll(v, 0, park, 1); expect(false, "bad speed " + v);
+            poll(v, 0, 1); expect(false, "bad speed " + v);
         }
         for (int range : new int[]{1, 2, 3, 5, 6, 7, 8}) {
-            poll(0, range, 0, 1); expect(false, "range " + range);
+            poll(0, range, 0); expect(false, "range " + range);
         }
-        for (int lever : new int[]{0, 1, 2, -1, 255}) {
-            poll(0, 0, park, lever); expect(!manual || lever == 1, "lever " + lever);
-        }
-        poll(0, 0, 1 - park, 1); expect(false, "wrong transmission evidence");
-        poll(0, 0, park, 1); expect(true, "paired poll at 499 ms");
+        poll(0, 0, 0); expect(false, "not in Park");
+        poll(0, 0, 1); expect(true, "paired poll at 499 ms");
         if (myDashEditingAllowed(1500) || myDashEditingAllowed(999)) throw new AssertionError("receipt age");
-        if (labParked(1499) == manual) throw new AssertionError("lever granted general Park");
         foreground = false; expect(false, "background"); foreground = true;
         carStatus = FactoryTelemetryFeed.Status.WAITING; expect(false, "not live");
         carStatus = FactoryTelemetryFeed.Status.LIVE;
         gearSpeedAt++; expect(false, "older speed"); gearSpeedAt--;
         car.details.observedAt--; expect(false, "mixed polls"); car.details.observedAt++;
         car.details.frame = PerformanceTelemetry.vehicleUnavailable(); expect(false, "different frame");
-        poll(0, 0, park, 1);
-        for (Status issue : new Status[]{Status.NOT_EXPOSED, Status.DENIED, Status.FAILED, Status.SKIPPED}) {
-            car.details.handbrake = Sample.only(issue); expect(!manual, "lever " + issue);
-        }
-        poll(0, 0, park, 1);
-        car.details.park = Sample.only(Status.NOT_EXPOSED); expect(manual, "manual needs no P getter");
-        detected = true; expect(false, "DCT detected"); detected = false;
-        automaticSeen = true; expect(false, "known DCT"); automaticSeen = false;
-        car.details.selector = Sample.only(Status.FAILED); expect(false, "ambiguous manual selector");
+        poll(0, 0, 1);
+        car.details.park = Sample.only(Status.NOT_EXPOSED); expect(false, "no Park signal");
     }
-    public static void main(String[] args) { new EditCheck().run(false); new EditCheck().run(true); }
+    public static void main(String[] args) { new EditCheck().run(); }
 ''' + '\n'.join(methods) + '\n}\n'
         build = Path(__file__).resolve().parents[1] / 'build'
         build.mkdir(exist_ok=True)
@@ -156,7 +134,6 @@ public final class EditCheck {
         create = activity.split('private MyDashEditor createMyDashEditor() {', 1)[1].split('\n    }', 1)[0]
         gate, save = create.split('MyDashEditor editor = ', 1)
         self.assertIn('myDashEditingAllowed(SystemClock.elapsedRealtime())', gate)
-        self.assertIn('if (!myDashManual) return labParked(now);', activity)
         self.assertIn('pauseMyDash();', gate)  # A button can discover expiry before a frame.
         self.assertLess(save.index('if (!allowed.allowed()) return;'), save.index('myCanvas = next;'))
         self.assertIn('pausedMyDash = null;', save)

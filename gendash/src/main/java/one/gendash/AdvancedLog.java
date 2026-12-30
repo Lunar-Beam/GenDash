@@ -185,7 +185,7 @@ final class AdvancedLog {
                 + (isV9(report) ? "\nZero selector at raw speed > 0 km/h (distinct fresh polls): " : "  ·  Zero selector while moving: ")
                 + value(report,"moving_selector_zero") : "")
                 + (isUnified(report) ? "\nGear detail: " + value(report, "gear_detail_rows") + " rows ("
-                + value(report, "gear_evidence") + ")  ·  6MT raw candidates: " + value(report, "manual_b4_rows") : "")
+                + value(report, "gear_evidence") + ")" : "")
                 + (hasEvidence(report) ? "\nD-paddle candidates: " + value(report, "paddle_candidate_rows")
                 + " samples (unconfirmed targets)\nThermal silence with fresh RPM and gear: "
                 + value(report, "thermal_silent_10s_with_rpm_and_gear") + " samples" : "")

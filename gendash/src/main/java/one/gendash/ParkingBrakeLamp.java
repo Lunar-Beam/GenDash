@@ -6,7 +6,7 @@ import java.util.concurrent.RejectedExecutionException;
 /** One factory connection. Display only: never supply a sample to Park or the editor. */
 final class ParkingBrakeLamp {
     private final Executor worker, main;
-    private FactoryGetter getter; // Worker only; do not share the editor's retry state.
+    private FactoryGetter getter; // Worker only.
     private Object pending;
     private long appliedAt = -1;
     private Runnable listener;
@@ -34,12 +34,7 @@ final class ParkingBrakeLamp {
 
     // Called on the UI thread after a live dashboard poll. Bound freshness by the start
     // of that reading, not by the time the optional getter or UI queue finishes.
-    void observe(long at, FactoryGetter.Sample lever, Class<?> api, Object service) {
-        if (lever.status != FactoryGetter.Status.SKIPPED) {
-            // The editor already checked this round. Even a failure supersedes a late read.
-            accept(at, lever);
-            return;
-        }
+    void observe(long at, Class<?> api, Object service) {
         if (api == null || service == null) {
             clear();
             return;

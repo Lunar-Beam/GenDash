@@ -89,6 +89,7 @@ final class CustomLookEditor extends LinearLayout {
             component.setWidth(controls.dp(48));
             controls.beside(row, component, 0);
             SeekBar slider = new SeekBar(context);
+            controls.tint(slider);
             sliders[i] = slider;
             slider.setMax(255);
             slider.setKeyProgressIncrement(1);
@@ -156,10 +157,10 @@ final class CustomLookEditor extends LinearLayout {
         preview.removeAllViews();
         preview.setPadding(sample.dp(12), sample.dp(10), sample.dp(12), sample.dp(10));
         preview.setBackground(sample.backdrop());
-        sample.below(preview, sample.title("LIVE PREVIEW", 17), 0, -2);
+        sample.below(preview, sample.title("Live preview", 17), 0, -2);
         LinearLayout card = sample.panel(10);
         sample.below(preview, card, 6, -2);
-        sample.below(card, sample.label("ENGINE · RPM", 16, p.accent), 0, -2);
+        sample.below(card, sample.label("Engine · RPM", 16, p.accent), 0, -2);
         GaugeViews.Arc gauge = new GaugeViews.Arc(getContext(), sample, Unit.RPM, true);
         gauge.update(3400);
         sample.below(card, gauge, 3, 112);

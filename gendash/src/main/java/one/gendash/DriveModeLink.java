@@ -9,7 +9,7 @@ final class DriveModeLink {
     private static final long SILENCE_MS = PerformanceTelemetry.ENGINE_SAMPLE_MAX_AGE_MS;
 
     enum Mode {
-        NORMAL(0, "Normal", DashboardTheme.ORIGINAL), SPORT(1, "Sport", DashboardTheme.CARBON),
+        NORMAL(0, "Normal", DashboardTheme.GENESIS), SPORT(1, "Sport", DashboardTheme.CARBON),
         ECO(2, "Eco", DashboardTheme.PURE), N(6, "N", DashboardTheme.N_MODE_INSPIRED),
         CUSTOM_1(4, "N Custom 1", DashboardTheme.ICE), CUSTOM_2(13, "N Custom 2", DashboardTheme.N_SLATE);
 

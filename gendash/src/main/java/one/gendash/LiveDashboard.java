@@ -77,7 +77,7 @@ final class LiveDashboard extends LinearLayout {
         style.share(cluster, tachometer(), 40, 0, -1);
         selector = new SelectorReadout(context, style, true, low ? 64 : 82, () -> actions.metric(Metric.GEAR_SELECTOR));
         style.share(cluster, selector, 23, 6, -1);
-        style.share(cluster, heroNumber(Metric.SPEED, "SPEED", null, low ? 65 : 82, style.theme.text), 37, 6, -1);
+        style.share(cluster, heroNumber(Metric.SPEED, "Speed", null, low ? 65 : 82, style.theme.text), 37, 6, -1);
         style.below(main, cluster, 0, clusterHeight);
 
         upperTiles = style.row();
@@ -157,7 +157,7 @@ final class LiveDashboard extends LinearLayout {
         LinearLayout tile = tappable(Metric.RPM, 10);
         tachAction = tile;
         style.below(tile, style.rule(style.theme.accent), 0, 1);
-        titleRow(tile, "ENGINE", units.get(Metric.RPM), shiftLamp);
+        titleRow(tile, "Engine", units.get(Metric.RPM), shiftLamp);
         style.fill(tile, tach);
         return style.shiftLab != null && style.shiftLab.placement != ShiftLab.Placement.BADGE
                 ? shiftAccent.layer(tile, -1) : tile;
@@ -193,7 +193,7 @@ final class LiveDashboard extends LinearLayout {
         if (metric == Metric.OIL_TEMP || metric == Metric.COOLANT_TEMP) {
             LinearLayout top = style.row();
             style.share(top, title, 1, 0, -2);
-            held = style.label("LAST", 12, style.theme.accent);
+            held = style.label("Last", 12, style.theme.accent);
             held.setVisibility(View.GONE);
             style.beside(top, held, 4);
             tile.addView(top);
@@ -240,7 +240,7 @@ final class LiveDashboard extends LinearLayout {
             forces.add(meter);
             content = meter;
         } else if (item == Focus.BOOST) {
-            content = readout(Metric.BOOST, "TURBO BOOST", trace(Metric.BOOST, PerformanceTelemetry.BOOST_SCALE));
+            content = readout(Metric.BOOST, "Turbo boost", trace(Metric.BOOST, PerformanceTelemetry.BOOST_SCALE));
         } else if (item == Focus.WARMUP) {
             LinearLayout row = style.row();
             style.share(row, readout(Metric.OIL_TEMP, "Engine oil", null), 1, 0, -1);
@@ -274,7 +274,7 @@ final class LiveDashboard extends LinearLayout {
         graph.setFocusable(true);
         graph.setOnClickListener(view -> actions.metric(Metric.BOOST));
         graph.setContentDescription("Turbo boost unavailable. Open graph.");
-        titleRow(graph, "TURBO BOOST", units.get(Metric.BOOST));
+        titleRow(graph, "Turbo boost", units.get(Metric.BOOST));
         style.fill(graph, boost);
         LinearLayout.LayoutParams size = new LayoutParams(-1, 0, 1);
         size.topMargin = style.dp(2);
@@ -290,10 +290,10 @@ final class LiveDashboard extends LinearLayout {
     void previewSelector(DctSelectorPreview.Sample preview) { selector.preview(preview); }
 
     void show(Frame frame, Timeline.Peaks peaks, TemperatureSamples temperatures, long now, ShiftPattern.Cue shift,
-              ConfirmedDctSelector.Readout gear, String manualGear, boolean manualEstimated) {
+              ConfirmedDctSelector.Readout gear) {
         shiftLamp.show(shift);
         shiftAccent.show(shift);
-        selector.show(gear, manualGear, manualEstimated);
+        selector.show(gear);
         for (Tile tile : tiles) {
             TemperatureSamples.Reading temp = temperatures.forMetric(tile.metric);
             if (temp == null) tile.update(tile.peak ? peaks.high(tile.metric) : frame.get(tile.metric), false);

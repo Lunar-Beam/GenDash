@@ -7,15 +7,13 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** Ordinary selectors and DCT targets take precedence over the opt-in manual experiment. */
+/** The selector position, or a DCT target when the car reports one. */
 final class SelectorReadout extends LinearLayout {
     private final TextView value, caption;
     private final Rect clip = new Rect();
     private final String ordinaryCaption;
     private final DashboardPalette theme;
     private ConfirmedDctSelector.Readout shown;
-    private String shownManual;
-    private boolean shownEstimate;
     private DctSelectorPreview.Sample preview = DctSelectorPreview.Sample.OFF, shownPreview;
 
     SelectorReadout(Context context, DashStyle style, boolean street, int digits, Runnable graph) {
@@ -27,7 +25,7 @@ final class SelectorReadout extends LinearLayout {
         style.action(this, v -> graph.run());
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_YES);
         if (street) style.below(this, style.rule(style.theme.accent), 0, 1);
-        style.below(this, style.label(street ? "GEAR" : "SELECTOR", 15, style.theme.dim), street ? 3 : 0, -2);
+        style.below(this, style.label(street ? "Gear" : "Selector", 15, style.theme.dim), street ? 3 : 0, -2);
         value = new FittedDigits(context, digits, theme.selectorInk(false));
         value.setGravity(street ? Gravity.CENTER : Gravity.START | Gravity.CENTER_VERTICAL);
         style.fill(this, value);
@@ -35,7 +33,7 @@ final class SelectorReadout extends LinearLayout {
         caption = style.label(ordinaryCaption, street ? 14 : 13, style.theme.dim);
         if (street) caption.setGravity(Gravity.CENTER);
         style.below(this, caption, street ? 0 : 2, -2);
-        show(ConfirmedDctSelector.Readout.UNAVAILABLE, null, false);
+        show(ConfirmedDctSelector.Readout.UNAVAILABLE);
     }
 
     boolean valueVisible() { return fullyVisible(value, clip); }
@@ -76,23 +74,7 @@ final class SelectorReadout extends LinearLayout {
 
     void preview(DctSelectorPreview.Sample sample) { preview = sample; }
 
-    void show(ConfirmedDctSelector.Readout reading, String manualGear, boolean manualEstimated) {
-        if (manualGear != null && reading == ConfirmedDctSelector.Readout.UNAVAILABLE
-                && preview == DctSelectorPreview.Sample.OFF) {
-            if (manualGear.equals(shownManual) && shownEstimate == manualEstimated) return;
-            shownManual = manualGear;
-            shownEstimate = manualEstimated;
-            shown = null;
-            boolean missing = PerformanceTelemetry.UNAVAILABLE.equals(manualGear);
-            value.setText(manualGear);
-            value.setTextColor(theme.selectorInk(!missing));
-            String qualifier = manualEstimated ? "6MT estimate" : "6MT beta";
-            caption.setText(qualifier);
-            setContentDescription(missing ? qualifier + " unavailable." : qualifier + ", possible gear " + manualGear.charAt(0) + ".");
-            setClickable(false); // There is no gear history for an experimental display.
-            return;
-        }
-        shownManual = null;
+    void show(ConfirmedDctSelector.Readout reading) {
         if (shown == reading && shownPreview == preview) return;
         boolean available = reading != ConfirmedDctSelector.Readout.UNAVAILABLE;
         boolean agreement = available && preview.readout == reading;

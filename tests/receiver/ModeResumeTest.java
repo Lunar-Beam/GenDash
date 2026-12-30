@@ -76,7 +76,7 @@ public final class ModeResumeTest {
         sample(1);
         require(reads.get() == 2 && feed.driveMode() == DriveModeLink.Mode.SPORT,
                 "fresh snapshot replaces remembered Eco");
-        require(!feed.automaticDetected() && feed.feeds().snapshot(FeedHealth.Feed.MODE, ms).count == 0,
+        require(feed.feeds().snapshot(FeedHealth.Feed.MODE, ms).count == 0,
                 "display-only snapshot must not qualify DCT or count as a mode event");
         ms++; current.onIndividualDriveModeChanged(mode(6)); sample(500);
         require(feed.driveMode() == DriveModeLink.Mode.N && reads.get() == 2, "actual changes win");

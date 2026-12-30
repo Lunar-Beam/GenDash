@@ -106,7 +106,7 @@ final class LookSharePanel extends LinearLayout {
         }), 1, 0, -2);
         style.share(actions, style.button("Preview look", view -> preview()), 1, 6, -2);
         style.below(this, actions, 7, -2);
-        style.below(this, style.title("SHARE ON USB", 16), 10, -2);
+        style.below(this, style.title("Share on USB", 16), 10, -2);
         style.below(this, style.label("A look includes colors and layouts. My Dash only transfers the canvas. Use one storage-only USB stick.",
                 14, style.theme.dim), 3, -2);
         LinearLayout transfer = style.row();
@@ -238,7 +238,7 @@ final class LookSharePanel extends LinearLayout {
         DashStyle next = new DashStyle(getContext(), colors, redline);
         LinearLayout swatch = next.panel(12);
         swatch.setBackgroundColor(colors.background);
-        next.below(swatch, next.title(look == null ? "MY DASH PREVIEW" : "LOOK PREVIEW · " + look.theme.title, 19), 0, -2);
+        next.below(swatch, next.title(look == null ? "My Dash preview" : "Look preview · " + look.theme.title, 19), 0, -2);
         next.below(swatch, next.rule(colors.accent), 4, 3);
         LinearLayout card = next.panel(9);
         String scope = look == null ? "Replaces only the saved My Dash layout. Keeps your colors and Street tiles."

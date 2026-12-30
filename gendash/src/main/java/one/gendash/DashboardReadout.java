@@ -43,7 +43,7 @@ final class DashboardReadout extends LinearLayout {
         shiftLamp = metric == Metric.RPM ? new ShiftLamp(context, style) : null;
         if (shiftLamp != null) style.beside(header, shiftLamp, 6);
         if (metric == Metric.OIL_TEMP || metric == Metric.COOLANT_TEMP) {
-            last = style.title("LAST", 12);
+            last = style.title("Last", 12);
             last.setTextColor(style.theme.accent);
             last.setVisibility(GONE);
             style.beside(header, last, 4);
