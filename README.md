@@ -29,7 +29,7 @@ python scripts/run-pc.py pull
 | Scene | What happens |
 | --- | --- |
 | `drive` | A relaxed drive on a loop. This is the default. |
-| `pull` | Full throttle from a stop to about 220 km/h, then braking |
+| `pull` | Full throttle from a stop to about 135 mph, then braking |
 | `parked` | Idling in P with the parking brake on |
 | `lost` | A drive where the readings drop out and come back |
 

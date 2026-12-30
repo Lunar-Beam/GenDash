@@ -57,13 +57,13 @@ final class PerformanceTelemetry {
     }
 
     enum Metric {
-        SPEED("Speed", Unit.KMH, Unit.MPH),
+        SPEED("Speed", Unit.MPH, Unit.KMH),
         RPM("Engine speed", Unit.RPM, Unit.RPS),
         BOOST("Turbo boost", Unit.PSI, Unit.KPA, Unit.BAR),
         POWER("Power estimate", Unit.HP, Unit.KW),
         TORQUE("Torque estimate", Unit.LB_FT, Unit.NM),
-        OIL_TEMP("Oil temperature", Unit.CELSIUS, Unit.FAHRENHEIT),
-        COOLANT_TEMP("Coolant temperature", Unit.CELSIUS, Unit.FAHRENHEIT),
+        OIL_TEMP("Oil temperature", Unit.FAHRENHEIT, Unit.CELSIUS),
+        COOLANT_TEMP("Coolant temperature", Unit.FAHRENHEIT, Unit.CELSIUS),
         BATTERY_CHARGE("12V charge", Unit.PERCENT, Unit.FRACTION),
         STEERING_ANGLE("Steering angle", Unit.DEGREES, Unit.RADIANS),
         PEDAL_INPUT("Accelerator input", Unit.RAW),

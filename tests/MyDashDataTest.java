@@ -61,9 +61,9 @@ public final class MyDashDataTest {
         data.update(NONE,TemperatureSamples.EMPTY,1160,Readout.UNAVAILABLE);
         missing(data.value(SPEED)); missing(data.value(RPM)); missing(data.value(COMBINED_G));missing(data.value(DCT));
         check("—".equals(data.number(DCT,data.value(DCT))),"missing DCT"); near(data.high(RPM),5000);
-        long rev = data.revision(); units.set(Metric.SPEED,"MPH");
+        long rev = data.revision(); units.set(Metric.SPEED,"KMH");
         data.update(NONE,TemperatureSamples.EMPTY,1170,Readout.UNAVAILABLE);
-        check("75".equals(data.number(SPEED,data.high(SPEED))) && "mph".equals(data.unit(SPEED)) && data.revision()>rev,"peak in selected units");
+        check("120".equals(data.number(SPEED,data.high(SPEED))) && "km/h".equals(data.unit(SPEED)) && data.revision()>rev,"peak in selected units"); units.set(Metric.SPEED,"MPH");
         data.clearPeaks(); missing(data.high(SPEED)); missing(data.low(BOOST));
         Frame partial = Frame.fromValues(new Metric[]{Metric.G_LONGITUDINAL,Metric.RPM},new float[]{.5f,2000});
         data.update(partial,TemperatureSamples.EMPTY,1200,Readout.UNAVAILABLE);

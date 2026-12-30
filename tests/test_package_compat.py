@@ -27,7 +27,7 @@ def verify(raw):
     assert meta["models"] == "any", "Use NEMESIS's literal models=any"
     assert meta["id"] == APP and meta["type"] == "application" and meta["name"] == "GenDash", "Expected regular GenDash installer"
     assert meta["package-version"] == "0.4.12", "Distinguish this update from its previous installable version"
-    assert meta["changelog"] == "First GenDash build: Genesis look, no manual gearbox options"
+    assert meta["changelog"] == "First GenDash build: Genesis look, imperial units, no 6MT mode"
     assert all(s in meta["detailed-desc"] for s in ("Shift Lab", "Garage", "My Dash 2.0", "Share a Look", "Advanced Logs"))
     for key, limit in {"short-desc": 64, "changelog": 64, "detailed-desc": 256}.items():
         assert 0 < len(meta[key].encode("ascii")) <= limit, f"Invalid NEMESIS {key} length"

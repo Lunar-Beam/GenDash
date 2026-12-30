@@ -6,11 +6,15 @@ import one.gendash.PerformanceTelemetry.Unit;
 final class GenDashSettingsTest {
     public static void main(String[] args) {
         DashboardUnits units = new DashboardUnits();
-        require(units.get(Metric.BOOST) == Unit.PSI, "Canada boost default");
+        require(units.get(Metric.SPEED) == Unit.MPH && units.get(Metric.BOOST) == Unit.PSI
+                && units.get(Metric.POWER) == Unit.HP && units.get(Metric.TORQUE) == Unit.LB_FT
+                && units.get(Metric.OIL_TEMP) == Unit.FAHRENHEIT && units.get(Metric.COOLANT_TEMP) == Unit.FAHRENHEIT, "imperial defaults");
+        require(units.get(Metric.OIL_TEMP).displayWithUnit(60).equals("140 °F"), "a Celsius reading is converted, not relabeled");
+        require(units.set(Metric.SPEED, "KMH") && units.get(Metric.SPEED) == Unit.KMH, "a saved metric choice still wins");
         require(units.set(Metric.SPEED, "MPH"), "Speed can be set separately");
-        require(units.set(Metric.OIL_TEMP, "FAHRENHEIT"), "Oil can be set separately");
+        require(units.set(Metric.OIL_TEMP, "CELSIUS"), "Oil can be set separately");
         require(units.set(Metric.BOOST, "BAR"), "Boost also supports bar");
-        require(units.get(Metric.COOLANT_TEMP) == Unit.CELSIUS, "Changing oil does not change coolant");
+        require(units.get(Metric.COOLANT_TEMP) == Unit.FAHRENHEIT, "Changing oil does not change coolant");
         require(units.get(Metric.SPEED).displayWithUnit(100).equals("62 mph"), "Conversion keeps canonical data unchanged");
         require(units.get(Metric.BOOST).displayWithUnit(14.503774f).equals("1.00 bar"), "Gauge pressure conversion");
         require(!units.set(Metric.BRAKE_INPUT, "BAR"), "Uncalibrated input cannot masquerade as physical pressure");

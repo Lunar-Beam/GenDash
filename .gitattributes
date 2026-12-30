@@ -1,0 +1,2 @@
+# The head unit reads these, and package.sh matches whole lines.
+NEMESIS.data text eol=lf
