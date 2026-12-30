@@ -10,7 +10,21 @@ final class GraphViewportTest {
         zoomAndPanStayInsideSnapshot();
         twoFingerMotionKeepsItsTimeAnchor();
         cursorAndTimeLabelsKeepOriginalPrecision();
+        axisLabelsAreDistinctAndNotBelowZero();
         System.out.println("PASS: graph zoom and pan bounds, actual samples, millisecond cursor and untouched two-hour logs.");
+    }
+
+    private static void axisLabelsAreDistinctAndNotBelowZero() {
+        float[][] readings = {{0, 0}, {0, 97}, {49.8f, 50.2f}, {120, 120}, {-3, 12}, {-20, -20}};
+        for (PerformanceTelemetry.Unit unit : new PerformanceTelemetry.Unit[]{PerformanceTelemetry.Unit.KMH, PerformanceTelemetry.Unit.PSI, PerformanceTelemetry.Unit.CELSIUS}) {
+            for (float[] seen : readings) {
+                float[] range = GraphViewport.scale(unit, seen[0], seen[1], 5);
+                require(range[0] <= seen[0] && range[1] > seen[1], "every reading stays inside the graph");
+                require(seen[0] < 0 || range[0] >= 0, "no negative axis for readings that are never negative");
+                for (int i = 1; i < 5; i++) require(!GraphViewport.label(unit, range[0], range[1], i, 5)
+                        .equals(GraphViewport.label(unit, range[0], range[1], i - 1, 5)), "each axis label is different");
+            }
+        }
     }
 
     private static void zoomAndPanStayInsideSnapshot() {

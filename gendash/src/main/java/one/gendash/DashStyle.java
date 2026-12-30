@@ -224,6 +224,32 @@ final class DashStyle {
         column.addView(child, new LinearLayout.LayoutParams(-1, 0, 1));
     }
 
+    /** Keeps a graph and its readings on one screen: side by side, or stacked when the screen is narrow. */
+    void graphPage(LinearLayout body, LinearLayout plot, View... readings) {
+        boolean narrow = context.getResources().getConfiguration().screenWidthDp < 820;
+        LinearLayout tiles = narrow ? row() : column();
+        for (View tile : readings) {
+            boolean first = tiles.getChildCount() == 0;
+            if (narrow) share(tiles, tile, 1, first ? 0 : 7, -1);
+            else {
+                fill(tiles, tile);
+                if (!first) ((LinearLayout.LayoutParams) tile.getLayoutParams()).topMargin = dp(7);
+            }
+        }
+        if (narrow) {
+            below(body, tiles, 7, -2);
+            fill(body, plot);
+            return;
+        }
+        LinearLayout sides = row();
+        sides.setBaselineAligned(false);
+        share(sides, plot, 1, 0, -1);
+        LinearLayout.LayoutParams right = new LinearLayout.LayoutParams(dp(270), -1);
+        right.leftMargin = dp(10);
+        sides.addView(tiles, right);
+        fill(body, sides);
+    }
+
     View rule(int color) {
         View line = new View(context);
         // The glint on a factory button edge. The accent itself is kept for whatever is selected.

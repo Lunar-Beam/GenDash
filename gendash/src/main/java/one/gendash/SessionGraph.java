@@ -80,15 +80,12 @@ final class SessionGraph extends View {
             }
         }
         hasData = bottom <= top;
-        if (!metric.numeric()) { low = 0; high = 3; }
-        else if (!hasData) { low = 0; high = 1; }
-        else {
-            float padding = top == bottom ? Math.max(1, Math.abs(top) * .04f) : (top - bottom) * .07f;
-            low = bottom - padding;
-            high = top + padding;
-        }
         axis = new String[metric.numeric() ? 5 : 4];
-        for (int i = 0; i < axis.length; i++) axis[i] = unit.display(high - (high - low) * i / (axis.length - 1));
+        float[] range = metric.numeric() && hasData ? GraphViewport.scale(unit, bottom, top, axis.length)
+                : new float[]{0, metric.numeric() ? 1 : 3};
+        low = range[0];
+        high = range[1];
+        for (int i = 0; i < axis.length; i++) axis[i] = GraphViewport.label(unit, low, high, i, axis.length);
 
         dash = new DashPathEffect(new float[]{style.dp(7), style.dp(4)}, 0);
         ink.setTypeface(DashStyle.LABEL);

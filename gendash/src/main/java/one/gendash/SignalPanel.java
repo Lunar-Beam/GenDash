@@ -47,7 +47,7 @@ final class SignalPanel extends LinearLayout {
             style.below(this, top, 0, -2);
         }
         style.below(this, feedHealth(style, narrow), 7, -2);
-        style.below(this, style.label("Oil and coolant age separately. Held = last valid value, not a live reading. Cold oil uses live readings only.", 15, style.theme.dim), 6, -2);
+        style.below(this, style.label("Oil and coolant readings age separately. Held means the last valid value, not a live reading. The cold oil reminder uses live readings only.", 15, style.theme.dim), 6, -2);
 
         LinearLayout poll = group(style, units, "Factory poll", POLLED, false);
         LinearLayout callbacks = group(style, units, "N Mode callbacks", ENGINE, true);

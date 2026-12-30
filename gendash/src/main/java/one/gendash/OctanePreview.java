@@ -108,12 +108,12 @@ final class OctanePreview {
     static void showGuide(LinearLayout body, DashStyle style) {
         LinearLayout guide = style.panel(12);
         style.below(guide, style.title("How to collect", 16), 0, -2);
-        style.below(guide, style.label("1. Start while safely parked. Note the fuel AKI and amount, factory or tuned, and drive mode.",
+        style.below(guide, style.label("1. Start while safely parked. Note the fuel’s AKI and amount, whether the car is factory or tuned, and the drive mode.",
                 15, style.theme.text), 5, -2);
         style.below(guide, style.label("2. Use Normal mode and ordinary, legal driving for a repeatable baseline. Leave GenDash visible. "
-                + "No pulls or target RPM, gear, or speed. Don't use the screen while moving.", 15, style.theme.text), 5, -2);
+                + "Do not do pulls or aim for a set RPM, gear or speed. Do not use the screen while moving.", 15, style.theme.text), 5, -2);
         style.below(guide, style.label("3. Once parked, note any RPM or gear you happened to observe. Keep fuel and RPM/gear notes separately. "
-                + "Stop, review, and save to USB while parked. Nothing is uploaded.", 15, style.theme.text), 5, -2);
+                + "Stop, review and save to USB while parked. Nothing is uploaded.", 15, style.theme.text), 5, -2);
         style.below(body, guide, 8, -2);
     }
 }

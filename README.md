@@ -30,7 +30,7 @@ python scripts/run-pc.py pull
 | --- | --- |
 | `drive` | A relaxed drive on a loop. This is the default. |
 | `pull` | Full throttle from a stop to about 220 km/h, then braking |
-| `parked` | Idling in P with the handbrake on |
+| `parked` | Idling in P with the parking brake on |
 | `lost` | A drive where the readings drop out and come back |
 
 You need Python 3, a JDK (17 or newer), and Android Studio with an SDK platform, build tools, the emulator and one system image. The simulated readings are made up, not taken from a G70. That code is in `gendash/src/pc` and never goes in the car build.

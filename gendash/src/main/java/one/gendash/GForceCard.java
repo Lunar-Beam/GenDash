@@ -71,7 +71,7 @@ final class GForceCard extends LinearLayout {
         String leftRight = signed(latUnit, lateral);
         if (!TextUtils.equals(longText.getText(), foreAft)) longText.setText(foreAft);
         if (!TextUtils.equals(latText.getText(), leftRight)) latText.setText(leftRight);
-        String description = "G force. Longitudinal " + spoken(foreAft) + ", lateral " + spoken(leftRight) + ". Open graphs.";
+        String description = "G-force. Longitudinal " + spoken(foreAft) + ", lateral " + spoken(leftRight) + ". Open graphs.";
         if (!TextUtils.equals(getContentDescription(), description)) setContentDescription(description);
     }
 

@@ -37,7 +37,7 @@ final class MyDashLayout {
         DOTS("Dot matrix"), WEDGE("Rising wedge"), TWIN("Twin stacks"),
         HALO("Halo ring", 3, 4), NEEDLE("Club needle", 3, 4), TURBINE("Turbine dial", 3, 4),
         TOWER("Vertical column", 3, 4), HEX("Hex frame", 3, 4), POD("Side pod", 3, 4),
-        AUTO("Auto"), PIT_BOARD("Pit board"), PEAK_BAR("Peak bar"), TRACE("Mini trace"), BALANCE("Centre bar"),
+        AUTO("Auto"), PIT_BOARD("Pit board"), PEAK_BAR("Peak bar"), TRACE("Mini trace"), BALANCE("Center bar"),
         RACE_TACH("Race tach", 5, 2), REV_LAMPS("Rev lamps", 3, 2), G_TRACE("G trace", 3, 4);
 
         final String label;

@@ -42,8 +42,8 @@ final class LookSharePanel extends LinearLayout {
             boolean valid = manualStopped ? GearFeedback.manualTestStopped(0, at, now)
                     : at >= 0 && at <= now && now - at < ConfirmedDctSelector.DISPLAY_AGE_MS;
             if (!valid) throw new GearUsbExport.Unavailable(manualStopped
-                    ? "Stopped speed no longer confirmed. USB transfer canceled."
-                    : "Park signal unavailable. USB transfer canceled.");
+                    ? "GenDash can no longer confirm that the car is stopped. USB transfer canceled."
+                    : "The Park signal is unavailable. USB transfer canceled.");
         }
     }
 
@@ -71,12 +71,12 @@ final class LookSharePanel extends LinearLayout {
         this.apply = apply;
         this.usb = usb;
         setOrientation(VERTICAL);
-        style.below(this, style.label("Codes include colors, standard tile choices and My Dash gauge faces and positions. Never logs, profiles, redline or shift RPM.",
+        style.below(this, style.label("Codes include colors, standard tile choices and My Dash gauge faces and positions. They never include logs, profiles, the redline or shift RPM.",
                 15, style.theme.dim), 0, -2);
         ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
         style.below(this, style.button("Copy my look code", view -> {
-            if (!park.allowed()) { statusText("Safely park with live stopped speed and factory Park to copy a code."); return; }
-            if (clipboard == null) { statusText("Clipboard unavailable."); return; }
+            if (!park.allowed()) { statusText("Park safely to copy a code. GenDash must see zero speed and factory Park."); return; }
+            if (clipboard == null) { statusText("The clipboard is unavailable."); return; }
             clipboard.setPrimaryClip(ClipData.newPlainText("GenDash look", ownCode));
             statusText("Look code copied. Nothing was uploaded.");
         }), 7, -2);
@@ -99,7 +99,7 @@ final class LookSharePanel extends LinearLayout {
             if (!park.allowed()) { statusText("Safely park to paste a code."); return; }
             ClipData clip = clipboard == null ? null : clipboard.getPrimaryClip();
             CharSequence text = clip == null || clip.getItemCount() == 0 ? null : clip.getItemAt(0).getText();
-            if (text == null || text.length() > LookCode.MAX_LENGTH) { statusText("No supported look code in the clipboard."); return; }
+            if (text == null || text.length() > LookCode.MAX_LENGTH) { statusText("The clipboard has no supported look code."); return; }
             input.setText(text.toString());
             input.setSelection(input.length());
             statusText("Code pasted. Preview it before applying.");
@@ -107,7 +107,7 @@ final class LookSharePanel extends LinearLayout {
         style.share(actions, style.button("Preview look", view -> preview()), 1, 6, -2);
         style.below(this, actions, 7, -2);
         style.below(this, style.title("Share on USB", 16), 10, -2);
-        style.below(this, style.label("A look includes colors and layouts. My Dash only transfers the canvas. Use one storage-only USB stick.",
+        style.below(this, style.label("A look includes colors and layouts. My Dash transfers only the canvas. Use one storage-only USB drive.",
                 14, style.theme.dim), 3, -2);
         LinearLayout transfer = style.row();
         style.share(transfer, style.button("Export look to USB", view -> {
@@ -141,7 +141,7 @@ final class LookSharePanel extends LinearLayout {
 
     private boolean allowUsb() {
         if (park.allowed()) return true;
-        statusText("Safely park with live stopped speed and factory Park to share on USB.");
+        statusText("Park safely to share on USB. GenDash must see zero speed and factory Park.");
         return false;
     }
 
@@ -169,7 +169,7 @@ final class LookSharePanel extends LinearLayout {
 
     void showUsbChoices(List<GearUsbExport.PresetSource> sources) {
         if (sources.isEmpty()) {
-            statusText("No .ndashlook or .ndashdash preset found. Put a preset file at the USB root and retry.");
+            statusText("No .ndashlook or .ndashdash preset found. Put a preset file in the top folder of the USB drive and try again.");
             return;
         }
         String[] labels = new String[sources.size()];
@@ -209,7 +209,7 @@ final class LookSharePanel extends LinearLayout {
         if (!allowed && (candidate != null || usbRequest != null || usbChooser != null)) {
             abandonUsb();
             clearPreview();
-            statusText("Park signal unavailable. Look not applied.");
+            statusText("The Park signal is unavailable. The look was not applied.");
         }
         if (input.hasFocus() && !allowed) input.clearFocus();
         if (input.isEnabled() != allowed) input.setEnabled(allowed);
@@ -223,9 +223,9 @@ final class LookSharePanel extends LinearLayout {
     private void preview() {
         abandonUsb();
         clearPreview();
-        if (!park.allowed()) { statusText("Safely park with live stopped speed and factory Park to preview a code."); return; }
+        if (!park.allowed()) { statusText("Park safely to preview a code. GenDash must see zero speed and factory Park."); return; }
         DashPreset preset = DashPreset.fromLook(input.getText().toString());
-        if (preset == null) { statusText("Look code not recognized. Nothing changed."); return; }
+        if (preset == null) { statusText("The look code was not recognized. Nothing changed."); return; }
         showPreview(preset, null);
     }
 
@@ -248,7 +248,7 @@ final class LookSharePanel extends LinearLayout {
         next.below(swatch, card, 6, -2);
         next.below(preview, swatch, 0, -2);
         LinearLayout actions = style.row();
-        style.share(actions, style.button("Cancel preview", view -> { clearPreview(); statusText("Look not applied."); }), 1, 0, -2);
+        style.share(actions, style.button("Cancel preview", view -> { clearPreview(); statusText("The look was not applied."); }), 1, 0, -2);
         style.share(actions, style.button(look == null ? "Apply My Dash layout" : "Apply this look", view -> {
             if (!park.allowed()) checkPark(false);
             else if (candidate == preset) {

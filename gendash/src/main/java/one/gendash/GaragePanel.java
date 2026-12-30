@@ -43,7 +43,7 @@ final class GaragePanel extends LinearLayout {
         this.actions = actions;
         setOrientation(VERTICAL);
 
-        style.below(this, caption("Profiles save theme and colors, dashboard gauges, display redline and Shift Lab. "
+        style.below(this, caption("Profiles save the theme and colors, dashboard gauges, redline and Shift Lab. "
                 + "Drive logs, run history and units do not change."), 0, -2);
         style.below(this, caption("My Dash uses one shared canvas. Park to create or manage profiles."), 4, -2);
         save = style.button("Save current setup", view -> editName(null));

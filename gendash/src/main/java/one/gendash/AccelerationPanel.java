@@ -62,8 +62,8 @@ final class AccelerationPanel extends LinearLayout {
         style.beside(scale, scaleRight, 0);
         style.below(readout, scale, 4, -2);
         LinearLayout splits = style.row();
-        sixty = split(style, splits, "60 FT", 0);
-        eighth = split(style, splits, "1/8 MI SPLIT", 7);
+        sixty = split(style, splits, "60 ft", 0);
+        eighth = split(style, splits, "1/8 mi split", 7);
         eighthCell = (View) eighth.getParent();
         finishSpeed = split(style, splits, "Finish speed", 7);
         splitRow = splits;
@@ -158,7 +158,7 @@ final class AccelerationPanel extends LinearLayout {
             text(scaleRight, Math.round(target.finishMeters / 0.3048) + " ft");
             progress.setFraction((float) (timer.distanceMeters() / target.finishMeters));
             splitText(sixty, "60 feet", DashTime.seconds(timer.feet60Ms()));
-            splitText(eighth, "Eighth mile split", DashTime.seconds(timer.eighthMs()));
+            splitText(eighth, "Eighth-mile split", DashTime.seconds(timer.eighthMs()));
             splitText(finishSpeed, "Finish speed", unit.displayWithUnit(timer.finishSpeedKmh()));
         } else {
             text(scaleLeft, unit.displayWithUnit((float) target.startKmh));
@@ -182,7 +182,7 @@ final class AccelerationPanel extends LinearLayout {
         switch (timer.phase()) {
             case ARMED:
                 if (timer.waitingForStop()) message = "Armed · waiting for a stop";
-                else if (timer.waitingForBelowStart()) message = "Armed · waiting for <60 mph";
+                else if (timer.waitingForBelowStart()) message = "Armed · waiting for a speed below 60 mph";
                 else message = target.rolling() ? "Armed · waiting for 60 mph" : "Armed · waiting for movement";
                 break;
             case RUNNING: message = target.rolling() ? "Timing 60–130 mph" : "Timing run"; break;

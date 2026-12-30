@@ -9,6 +9,8 @@
 - Removed Drive Mode Themes, since there is only one theme left. The drive mode badge stays.
 - The winged emblem replaces the N logo, in the app and on the launcher icon.
 - Settings now look like the factory menus: status bar, title bar, sections on the left, a list in the middle and a picture on the right. The clock and date sit in the middle of the bar. Turn that off under **Clock & Top Bar**.
+- Graph pages fit on one screen. The readings sit beside the graph, so nothing needs scrolling. This covers single graphs, run comparisons, the boost check, warm-up and the peaks page. Graph scales no longer show negative speeds or repeat the same number.
+- Clearer US English throughout. On a graph page, the note about an earlier peak now sits under the peak instead of the low.
 - Removed the manual gearbox features: 6MT gear, 6MT editing and the 6MT log option. The gear selector and automatic targets are unchanged.
 
 Everything below is the original NDash changelog.

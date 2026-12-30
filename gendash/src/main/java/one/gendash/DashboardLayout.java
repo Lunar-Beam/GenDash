@@ -20,7 +20,7 @@ final class DashboardLayout {
     }
 
     enum Focus {
-        BOOST("Turbo boost"), FORCE("G force"), WARMUP("Oil + coolant"), TIMER("Acceleration timer"), LOGS("Drive logs"),
+        BOOST("Turbo boost"), FORCE("G-force"), WARMUP("Oil + coolant"), TIMER("Acceleration timer"), LOGS("Drive logs"),
         RUNS("Run history"), SIGNALS("Signal check");
         final String label;
         Focus(String label) { this.label = label; }

@@ -40,16 +40,16 @@ final class FactoryTelemetryFeed {
             new SynchronousQueue<Runnable>());
 
     enum Status {
-        CHECKING("CHECKING FACTORY DATA"),
-        LIVE("FACTORY DATA"),
-        WAITING("AWAITING FACTORY SAMPLE"),
-        NO_LIBRARY("FACTORY LIBRARY UNAVAILABLE"),
-        NO_SERVICE("FACTORY SERVICE UNAVAILABLE"),
-        INCOMPATIBLE("FACTORY API UNAVAILABLE"),
-        DENIED("FACTORY ACCESS DENIED"),
-        READ_FAILED("FACTORY READ FAILED"),
-        TIMED_OUT("FACTORY READ TIMED OUT"),
-        BUSY("FACTORY READER BUSY");
+        CHECKING("Checking factory data"),
+        LIVE("Factory data"),
+        WAITING("Waiting for factory data"),
+        NO_LIBRARY("Factory library unavailable"),
+        NO_SERVICE("Factory service unavailable"),
+        INCOMPATIBLE("Factory API unavailable"),
+        DENIED("Factory access denied"),
+        READ_FAILED("Factory read failed"),
+        TIMED_OUT("Factory read timed out"),
+        BUSY("Factory reader busy");
 
         final String label;
 

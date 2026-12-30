@@ -12,6 +12,24 @@ final class GraphViewport {
         minSpan = Math.min(MIN_SPAN_MS, span());
     }
 
+    static String label(PerformanceTelemetry.Unit unit, float low, float high, int index, int count) {
+        return unit.display(high - (high - low) * index / (count - 1));
+    }
+
+    /** A value range with room around the readings, wide enough that no two axis labels read the same. */
+    static float[] scale(PerformanceTelemetry.Unit unit, float bottom, float top, int count) {
+        boolean positive = bottom >= 0; // Speed and boost never dip below zero just to leave room.
+        float room = top == bottom ? Math.max(1, Math.abs(top) * .04f) : (top - bottom) * .07f;
+        for (int i = 0; ; i++) {
+            top += room;
+            bottom = positive ? Math.max(0, bottom - room) : bottom - room;
+            boolean repeats = false;
+            for (int n = 1; n < count; n++) repeats |= label(unit, bottom, top, n, count).equals(label(unit, bottom, top, n - 1, count));
+            if (!repeats || i == 12) return new float[]{bottom, top};
+            room = (top - bottom) / 2;
+        }
+    }
+
     long from() { return from; }
     long to() { return to; }
     long span() { return to - from; }

@@ -262,7 +262,7 @@ final class MyDashEditPanel extends LinearLayout {
         if (t.gauge == Gauge.DCT) return "DCT selector or DCT target, not measured engagement.";
         if (t.mode == Mode.PEAK || t.mode == Mode.BOTH) return "Peak is the highest reading this session.";
         if (t.mode == Mode.RANGE) return "Current value with this session’s low and high.";
-        if (t.face == Face.AUTO) return "Auto changes style as you resize this tile.";
+        if (t.face == Face.AUTO) return "Auto changes the style as you resize this tile.";
         return "Live preview · A dash means no reading is available.";
     }
 

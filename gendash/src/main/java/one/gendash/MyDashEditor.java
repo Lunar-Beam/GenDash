@@ -382,7 +382,7 @@ final class MyDashEditor extends LinearLayout {
 
     private String sizeRejection(int index) {
         Face face = draft.tileAt(index).face;
-        return "That size doesn't fit. " + face.label + " needs at least " + MyDashEditPanel.minimumSize(face) + ".";
+        return "That size doesn’t fit. " + face.label + " needs at least " + MyDashEditPanel.minimumSize(face) + ".";
     }
 
     private void confirmResetPeaks() {

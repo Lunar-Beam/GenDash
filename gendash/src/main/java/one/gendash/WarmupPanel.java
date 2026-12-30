@@ -19,14 +19,14 @@ final class WarmupPanel extends LinearLayout {
         super(context);
         setOrientation(VERTICAL);
         this.history = history;
-        style.below(this, style.title("Live temperatures", 19), 0, -2);
-        style.below(this, style.label("Factory readings and trends, not a ready-to-drive indicator.", 15, style.theme.dim), 3, -2);
+        style.below(this, style.label("Factory readings and trends. They do not mean the car is ready to drive hard.", 18, style.theme.dim), 0, -2);
         oil = new Temperature(context, style, units.get(Metric.OIL_TEMP), history, Metric.OIL_TEMP, "Engine oil", narrow);
         coolant = new Temperature(context, style, units.get(Metric.COOLANT_TEMP), history, Metric.COOLANT_TEMP, "Coolant", narrow);
         LinearLayout row = style.row();
         style.share(row, oil, 1, 0, -1);
         style.share(row, coolant, 1, 8, -1);
-        style.below(this, row, 10, -2);
+        style.fill(this, row);
+        ((LayoutParams) row.getLayoutParams()).topMargin = style.dp(8);
         style.below(this, style.label("Up to 5 minutes while GenDash is open. Missing samples leave a gap.", 14, style.theme.dim), 8, -2);
     }
 
@@ -61,7 +61,7 @@ final class WarmupPanel extends LinearLayout {
             super(context);
             this.unit = unit;
             setOrientation(VERTICAL);
-            int padding = style.dp(narrow ? 11 : 19);
+            int padding = style.dp(narrow ? 11 : 15);
             setPadding(padding, padding, padding, padding);
             setBackground(style.box(style.theme.panel, style.theme.border));
             LinearLayout top = style.row();
@@ -73,7 +73,9 @@ final class WarmupPanel extends LinearLayout {
             style.below(this, reading, 6, -2);
             style.below(this, style.rule(style.theme.border), 10, 1);
             plot = new GaugeViews.MiniTrace(context, style, history, metric, -50, 155);
-            style.below(this, plot, 12, narrow ? 70 : 104);
+            plot.setMinimumHeight(style.dp(60));
+            style.fill(this, plot);
+            ((LayoutParams) plot.getLayoutParams()).topMargin = style.dp(8);
             LinearLayout scale = style.row();
             period = style.label("−10 s", 15, style.theme.dim);
             style.share(scale, period, 1, 0, -2);
