@@ -4,6 +4,7 @@ import re
 import struct
 import subprocess
 import sys
+from pathlib import Path
 from zipfile import ZipFile
 
 # 48 dp launcher art, at each standard legacy Android density.
@@ -12,7 +13,9 @@ DENSITIES = {120: 36, 160: 48, 240: 72, 320: 96, 480: 144, 640: 192}
 
 def verify(aapt, path):
     badging = subprocess.check_output([aapt, "dump", "badging", path], text=True)
-    assert "package: name='one.gendash' versionCode='49' versionName='0.4.12'" in badging
+    manifest = (Path(__file__).resolve().parents[1] / "gendash/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+    code, version = re.search(r'versionCode="(\d+)" android:versionName="([\d.]+)"', manifest).groups()
+    assert f"package: name='one.gendash' versionCode='{code}' versionName='{version}'" in badging
     assert "application-label:'GenDash'" in badging
     assert "sdkVersion:'19'" in badging and "targetSdkVersion:'19'" in badging
     icons = {int(density): member for density, member in re.findall(r"^application-icon-(\d+):'([^']+)'$", badging, re.M)}

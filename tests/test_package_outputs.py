@@ -2,6 +2,7 @@
 """Run the real packager without touching an existing build or release directory."""
 import hashlib
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -9,10 +10,11 @@ import tempfile
 from zipfile import ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
-APK = 'GenDash-0.4.12.apk'
-CHECKSUMS = 'GenDash-0.4.12.sha256'
-INNER = 'one.gendash-0.4.12-nemesis-package.zip'
-USB = 'one.gendash-0.4.12-nemesis-usb.zip'
+VERSION = re.search(r'versionName="([\d.]+)"', (ROOT / 'gendash/src/main/AndroidManifest.xml').read_text(encoding='utf-8'))[1]
+APK = f'GenDash-{VERSION}.apk'
+CHECKSUMS = f'GenDash-{VERSION}.sha256'
+INNER = f'one.gendash-{VERSION}-nemesis-package.zip'
+USB = f'one.gendash-{VERSION}-nemesis-usb.zip'
 INPUTS = ('scripts/package.sh', 'scripts/toolchain.sh', 'gendash/src/main/AndroidManifest.xml',
           'gendash/packaging/NEMESIS.data', 'gendash/packaging/icon.png')
 
@@ -54,6 +56,6 @@ def check(apk):
 
 
 if __name__ == '__main__':
-    assert len(sys.argv) == 2, 'Usage: test_package_outputs.py /path/to/GenDash-0.4.12.apk'
+    assert len(sys.argv) == 2, 'Usage: test_package_outputs.py /path/to/GenDash-VERSION.apk'
     check(Path(sys.argv[1]).resolve(strict=True))
     print('PASS: verified exact release filenames and checksums; previous build files untouched.')

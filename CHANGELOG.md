@@ -1,6 +1,6 @@
 # Changelog
 
-## GenDash · Unreleased
+## GenDash 0.5.0 · Android build 50
 
 - Renamed the app from NDash to GenDash, with its own app ID, `one.gendash`. It installs beside NDash and does not share its data or settings.
 - `.ndashlook` and `.ndashdash` files keep their names, so presets still work between the two apps.
