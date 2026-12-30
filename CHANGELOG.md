@@ -12,7 +12,7 @@
 - Graph pages fit on one screen. The readings sit beside the graph, so nothing needs scrolling. This covers single graphs, run comparisons, the boost check, warm-up and the peaks page. Graph scales no longer show negative speeds or repeat the same number.
 - Removed instruction and explainer text from the screens. **My Dash** settings now has an **Edit My Dash** row, so you no longer need to know about holding the page for 3 seconds. Holding still works.
 - **General** no longer shows the radio backup. **About & credits** links to GenDash on GitHub as well as to the NDash author.
-- The dashboard page buttons (Street, Track, Drag) are on by default and sit to the left of the time. Hide them under **Clock & Top Bar**.
+- The dashboard page buttons (Street, Track, Drag) are on by default and sit between the date and the settings button. Hide them under **Clock & Top Bar**.
 - New defaults: imperial units (mph and °F) and a 6,000 RPM redline. Units and redlines you already saved stay as they are.
 - Clearer US English throughout. On a graph page, the note about an earlier peak now sits under the peak instead of the low.
 - Removed the manual gearbox features: 6MT gear, 6MT editing and the 6MT log option. The gear selector and automatic targets are unchanged.

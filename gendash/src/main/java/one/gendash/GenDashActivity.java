@@ -919,8 +919,8 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         View before = new View(this);
         View after = new View(this);
         boolean centered = clockCentered && !narrow;
-        LinearLayout clock = centered ? statusClock(bar, inlineTabs ? tabs : null) : null;
-        LinearLayout header = centered ? centeredRow(clock, clock.getChildAt(1), before, after)
+        LinearLayout clock = centered ? statusClock(bar) : null;
+        LinearLayout header = centered ? centeredRow(clock, clock.getChildAt(0), before, after)
                 : paired && inlineTabs ? centeredRow(tabs, null, before, after) : bar.row();
         LinearLayout brand = bar.row();
         brand.setMinimumHeight(bar.dp(48));
@@ -973,9 +973,9 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
                 bar.share(header, after, 1, 0, 1);
             }
         }
-        if (inlineTabs && !centered) {
+        if (inlineTabs) {
             bar.beside(header, tabs, 6);
-            bar.share(header, after, 1, 0, 1);
+            if (!centered) bar.share(header, after, 1, 0, 1);
         }
         if (dashboard == Dashboard.MY_DASH && shiftLab.enabled) {
             myDashCue = new ShiftLamp(this, bar);
@@ -1041,16 +1041,11 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     private static final int BAR_HEIGHT = 60;
 
     /** The time in the middle of the bar with the date after it, as on the factory screen. */
-    private LinearLayout statusClock(DashStyle bar, View tabs) {
+    private LinearLayout statusClock(DashStyle bar) {
         LinearLayout group = bar.row();
-        // Page buttons go left of the time. Without them, the same date, unseen, balances the row.
-        View left = tabs == null ? statusDate(bar) : tabs;
-        if (tabs == null) left.setVisibility(View.INVISIBLE);
-        bar.beside(group, left, 0);
         TextClock time = dashboardClock(bar, false, true);
         time.setTextSize(page == Page.DASH ? 32 : 40);
-        // Four buttons need the room, so they sit closer to the time.
-        bar.beside(group, time, tabs != null && pages.count() < 4 ? 48 : 16);
+        bar.beside(group, time, 0);
         bar.beside(group, statusDate(bar), 16);
         if (page == Page.DASH) {
             parkingBrake = new HeaderArtwork.ParkingBrake(this, bar);
@@ -1085,8 +1080,8 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     /** The factory status bar and title bar, on every page except the dashboards. */
     private LinearLayout factoryHeader(LinearLayout actions) {
         View before = new View(this), after = new View(this);
-        LinearLayout clock = statusClock(style, null);
-        LinearLayout bar = centeredRow(clock, clock.getChildAt(1), before, after);
+        LinearLayout clock = statusClock(style);
+        LinearLayout bar = centeredRow(clock, clock.getChildAt(0), before, after);
         bar.setPadding(style.dp(8), 0, 0, 0);
         bar.setBackgroundColor(palette.background);
         addBarIcon(bar, HeaderArtwork.BarIcon.Kind.BACK, this::onBackPressed);
