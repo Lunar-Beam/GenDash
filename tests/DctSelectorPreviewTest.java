@@ -1,7 +1,7 @@
-package one.ndash;
+package one.gendash;
 
-import one.ndash.DctSelectorPreview.ParkSnapshot;
-import one.ndash.DctSelectorPreview.Sample;
+import one.gendash.DctSelectorPreview.ParkSnapshot;
+import one.gendash.DctSelectorPreview.Sample;
 
 public final class DctSelectorPreviewTest {
     public static void main(String[] args) {

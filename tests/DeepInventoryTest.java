@@ -1,4 +1,4 @@
-package one.ndash;
+package one.gendash;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;

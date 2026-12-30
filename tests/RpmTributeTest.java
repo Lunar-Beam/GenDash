@@ -1,4 +1,4 @@
-package one.ndash;
+package one.gendash;
 
 public final class RpmTributeTest {
     private static void check(boolean ok) { if (!ok) throw new AssertionError(); }

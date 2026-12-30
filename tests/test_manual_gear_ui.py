@@ -4,8 +4,8 @@ import subprocess
 import tempfile
 
 root = Path(__file__).resolve().parents[1]
-src = root / 'ndash/src/main/java/one/ndash'
-app = (src / 'NDashActivity.java').read_text()
+src = root / 'gendash/src/main/java/one/gendash'
+app = (src / 'GenDashActivity.java').read_text()
 tile = (src / 'SelectorReadout.java').read_text()
 
 
@@ -29,15 +29,15 @@ assert 'engine.manualGearPoll(' in method(app, '    private void onFactoryReadin
 
 # Window, views, preferences and the supplied speed samples are stand-ins. The signal comes
 # through FactoryNModeFeed, not a separate test decoder. Compile the exact setup and binding.
-harness = '''package one.ndash;
+harness = '''package one.gendash;
 import android.os.SystemClock;
-import one.ndash.PerformanceTelemetry.Frame;
-import one.ndash.PerformanceTelemetry.Metric;
+import one.gendash.PerformanceTelemetry.Frame;
+import one.gendash.PerformanceTelemetry.Metric;
 import static android.os.SystemClock.ms;
-import static one.ndash.RecoveryTest.*;
+import static one.gendash.RecoveryTest.*;
 import static com.hkmc.micom.NModeManager.current;
-import static one.ndash.ConfirmedDctSelector.Readout.*;
-import static one.ndash.DctSelectorPreview.Sample;
+import static one.gendash.ConfirmedDctSelector.Readout.*;
+import static one.gendash.DctSelectorPreview.Sample;
 class ManualUi {
     final FactoryNModeFeed engine = feed;
     enum SettingsGroup { SHIFT, GENERAL }
@@ -217,6 +217,6 @@ with tempfile.TemporaryDirectory() as directory:
     probe = Path(directory) / 'ManualUi.java'
     probe.write_text(harness)
     subprocess.run(['javac', '--release', '8', '-encoding', 'UTF-8', '-d', directory,
-                    '-sourcepath', 'tests/receiver:ndash/src/main/java:ndash/src/compile-stubs/java',
+                    '-sourcepath', 'tests/receiver:gendash/src/main/java:gendash/src/compile-stubs/java',
                     'tests/receiver/RecoveryTest.java', str(probe)], cwd=root, check=True)
-    subprocess.run(['java', '-cp', directory, 'one.ndash.ManualUi'], cwd=root, check=True)
+    subprocess.run(['java', '-cp', directory, 'one.gendash.ManualUi'], cwd=root, check=True)

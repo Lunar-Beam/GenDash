@@ -1,7 +1,7 @@
-package one.ndash;
+package one.gendash;
 
-import static one.ndash.SteeringVisual.laneX;
-import static one.ndash.SteeringVisual.tipOffset;
+import static one.gendash.SteeringVisual.laneX;
+import static one.gendash.SteeringVisual.tipOffset;
 
 /** Geometry checks for the schematic, independent of text units or an Android clock. */
 public final class SteeringVisualTest {

@@ -1,20 +1,20 @@
-package one.ndash;
+package one.gendash;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Arrays;
-import one.ndash.PerformanceTelemetry.Frame;
-import one.ndash.PerformanceTelemetry.Metric;
-import static one.ndash.PerformanceTelemetry.Metric.SPEED;
-import static one.ndash.NDashSettingsTest.require;
+import one.gendash.PerformanceTelemetry.Frame;
+import one.gendash.PerformanceTelemetry.Metric;
+import static one.gendash.PerformanceTelemetry.Metric.SPEED;
+import static one.gendash.GenDashSettingsTest.require;
 
 /** Real capture/reader with synthetic receipts only. No vehicle or vendor service. */
 public final class AdvancedV9Test {
     private static AdvancedLog begin(GearFeedback recorder) {
         return recorder.startAdvanced(OctaneEvidence.Phase.UNMARKED, OctaneEvidence.CalibrationNote.UNKNOWN,
-                "other", "test", 100, "one.ndash", 49);
+                "other", "test", 100, "one.gendash", 49);
     }
 
     private static void reject(String report, String from, String to) {
@@ -28,7 +28,7 @@ public final class AdvancedV9Test {
         begin(recorder);
         recorder.stop(101, GearFeedback.End.BACKGROUND);
         String text = recorder.text();
-        require(text.startsWith("NDash Advanced Log v9\napp_version=0.4.12\napp_package=one.ndash\napp_build=49\n")
+        require(text.startsWith("GenDash Advanced Log v9\napp_version=0.4.12\napp_package=one.gendash\napp_build=49\n")
                 && text.endsWith("# end advanced v9\n"), "V9 0.4.12 build 49 markers");
         require(AdvancedLog.isV9(text) && !AdvancedLog.isV8(text) && GearReportStore.complete(text)
                 && AdvancedLog.summary(text).contains("V9") && AdvancedLog.summary(text).contains("Deep discovery"),
@@ -320,7 +320,7 @@ public final class AdvancedV9Test {
     private static void stress() throws Exception {
         GearFeedback recorder = new GearFeedback();
         AdvancedLog log = recorder.startAdvanced(OctaneEvidence.Phase.UNMARKED, OctaneEvidence.CalibrationNote.UNKNOWN,
-                "wp_daudioplus_cn7npe_ca", "eng.vmadmin.20260507.105519", 0, "one.ndash", 48);
+                "wp_daudioplus_cn7npe_ca", "eng.vmadmin.20260507.105519", 0, "one.gendash", 48);
         StringBuilder methods = new StringBuilder();
         for (int i = 0; i < 1200; i++) methods.append("public int getEngineRpmComparisonChannel_")
                 .append(i).append("() { throw new AssertionError(); }");

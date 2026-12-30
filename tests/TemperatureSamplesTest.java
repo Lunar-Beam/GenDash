@@ -1,8 +1,8 @@
-package one.ndash;
+package one.gendash;
 
-import one.ndash.PerformanceTelemetry.Metric;
-import one.ndash.SignalHealth.State;
-import static one.ndash.NDashSettingsTest.require;
+import one.gendash.PerformanceTelemetry.Metric;
+import one.gendash.SignalHealth.State;
+import static one.gendash.GenDashSettingsTest.require;
 
 final class TemperatureSamplesTest {
     public static void main(String[] args) {
@@ -27,7 +27,7 @@ final class TemperatureSamplesTest {
                 && Float.isNaN(resumed.coolant.display(32000)), "a resumed oil packet does not resurrect expired coolant");
         require(receive(resumed, 31999, 165, 185) == resumed, "older observations cannot replace the latest snapshot");
         testColdOil();
-        System.out.println("NDash temperature retention, logging gaps, expiry, recovery and cold oil checks passed.");
+        System.out.println("GenDash temperature retention, logging gaps, expiry, recovery and cold oil checks passed.");
     }
 
     private static void testColdOil() {

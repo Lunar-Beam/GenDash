@@ -1,7 +1,7 @@
-package one.ndash;
+package one.gendash;
 
-import one.ndash.FactoryGetter.Status;
-import static one.ndash.NDashSettingsTest.require;
+import one.gendash.FactoryGetter.Status;
+import static one.gendash.GenDashSettingsTest.require;
 
 final class FactoryGetterTest {
     public static void main(String[] args) {
@@ -23,7 +23,7 @@ final class FactoryGetterTest {
         require(FactoryGetter.bind(LocalService.class, "getGearPStatus", false).read(source, 500).status == Status.UNSUPPORTED_TYPE,
                 "do not reinterpret a boolean as a battery charge or raw gear value");
         handbrake();
-        System.out.println("NDash named factory getter type, denied/missing, and transient failure recovery checks passed.");
+        System.out.println("GenDash named factory getter type, denied/missing, and transient failure recovery checks passed.");
     }
 
     private static void handbrake() {

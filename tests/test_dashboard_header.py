@@ -2,8 +2,8 @@
 from pathlib import Path
 import re
 
-root = Path(__file__).resolve().parents[1] / 'ndash/src/main/java/one/ndash'
-app = (root / 'NDashActivity.java').read_text()
+root = Path(__file__).resolve().parents[1] / 'gendash/src/main/java/one/gendash'
+app = (root / 'GenDashActivity.java').read_text()
 header = app.split('private LinearLayout dashboardHeader(', 1)[1].split('return strip;', 1)[0]
 assert 'engine.followDriveMode(true)' in app, 'mode tracking not permanent'
 assert 'DriveModeLink.BADGE' not in app and 'modeBadgeEnabled' not in app, 'stale saved switch can hide mode'
@@ -30,7 +30,7 @@ assert 'Parking brake applied' in (root / 'HeaderArtwork.java').read_text()
 assert 'car.parkingBrakeApplied(now)' in app, 'the header must use the live display signal'
 assert 'getEPBStatus' not in (root / 'FactoryTelemetryFeed.java').read_text()
 assert 'getEPBStatus' not in (root / 'ParkingBrakeLamp.java').read_text()
-for path in ['NDashActivity.java', 'DashboardTheme.java']:
+for path in ['GenDashActivity.java', 'DashboardTheme.java']:
     assert not re.search(r'"[^"\n]*\bPerformance\b', (root / path).read_text()), path
 print('PASS: six Settings sections, eight customization choices, permanent mode badge, no old wordmark, swipe-first navigation, paired clock by default, separate theme control.')
 

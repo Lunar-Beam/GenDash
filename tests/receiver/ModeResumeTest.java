@@ -1,4 +1,4 @@
-package one.ndash;
+package one.gendash;
 
 import android.os.Handler;
 import com.hkmc.micom.DriveMode;
@@ -10,7 +10,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import static android.os.SystemClock.ms;
 import static com.hkmc.micom.NModeManager.*;
-import static one.ndash.RecoveryTest.*;
+import static one.gendash.RecoveryTest.*;
 
 /** Real registration, profile decoder and worker, with only the factory manager and clock substituted. */
 public final class ModeResumeTest {

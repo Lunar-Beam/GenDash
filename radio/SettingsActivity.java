@@ -1,5 +1,5 @@
 // Copyright (C) 2026 TheStarLordz (MDVibeCode7) and NDash contributors.  SPDX-License-Identifier: GPL-3.0-only
-package one.ndash.settings;
+package one.gendash.settings;
 import android.app.Activity;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -25,8 +25,8 @@ public final class SettingsActivity extends Activity {
         body.setOrientation(LinearLayout.VERTICAL); body.setGravity(Gravity.CENTER_VERTICAL);
         int pad = (int)(24 * getResources().getDisplayMetrics().density);
         body.setPadding(pad, pad / 2, pad, pad / 2);
-        text(body, "NDash  /  Settings backup", 24, 0xfff4f8ff);
-        text(body, "Keep this app installed when updating NDash. Open NDash 0.4.1 or later to save your dashboard settings here. A clean install of NDash restores them on first launch.", 17, 0xffd0deee);
+        text(body, "GenDash  /  Settings backup", 24, 0xfff4f8ff);
+        text(body, "Keep this app installed when updating GenDash. Open GenDash 0.4.1 or later to save your dashboard settings here. A clean install of GenDash restores them on first launch.", 17, 0xffd0deee);
         text(body, "Local to this radio. No drive logs or diagnostic reports. Removing this app erases the backup.", 15, 0xffa9b9ca);
         text(body, "", 18, 0xff89cdff);
         Button close = new Button(this); close.setText("Close"); close.setOnClickListener(v -> finish());
@@ -34,6 +34,6 @@ public final class SettingsActivity extends Activity {
     }
     @Override protected void onResume() {
         super.onResume();
-        status.setText(SettingsProvider.hasBackup(this) ? "Backup file present · check its status in NDash" : "Ready · no backup yet");
+        status.setText(SettingsProvider.hasBackup(this) ? "Backup file present · check its status in GenDash" : "Ready · no backup yet");
     }
 }

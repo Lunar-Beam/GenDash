@@ -1,9 +1,9 @@
-package one.ndash;
+package one.gendash;
 
-import one.ndash.DashboardLayout.Focus;
-import one.ndash.DashboardLayout.Tile;
+import one.gendash.DashboardLayout.Focus;
+import one.gendash.DashboardLayout.Tile;
 
-import static one.ndash.NDashSettingsTest.require;
+import static one.gendash.GenDashSettingsTest.require;
 
 final class DashboardLayoutTest {
     public static void main(String[] args) {
@@ -42,7 +42,7 @@ final class DashboardLayoutTest {
         layout.reset();
         require(layout.save().equals(defaults), "reset restores only the layout");
         verifyOctanePreviewIsOptIn(defaults);
-        System.out.println("NDash selectable dashboard tiles, swaps, persistence, defaults and opt-in octane preview checks passed.");
+        System.out.println("GenDash selectable dashboard tiles, swaps, persistence, defaults and opt-in octane preview checks passed.");
     }
 
     private static void verifyOctanePreviewIsOptIn(String defaults) {

@@ -1,6 +1,6 @@
-package one.ndash;
+package one.gendash;
 
-import static one.ndash.NDashSettingsTest.require;
+import static one.gendash.GenDashSettingsTest.require;
 
 /** Stand-ins exercise declaration visibility, not vehicle support. */
 public final class AdvancedV7Test {
@@ -322,7 +322,7 @@ public final class AdvancedV7Test {
         a.inventory(SignalInventory.collect(Radio.class.getClassLoader()),101);
         g.stop(102,GearFeedback.End.USER);
         String report = g.text();
-        require(report.startsWith("NDash Advanced Log v9\n") && AdvancedLog.complete(report),"one valid V9 report");
+        require(report.startsWith("GenDash Advanced Log v9\n") && AdvancedLog.complete(report),"one valid V9 report");
         require(report.contains("\nfuel_rail_pressure=not_checked\n"),"unfinished discovery isn't a negative");
         System.out.println("PASS: V7 discovery");
     }

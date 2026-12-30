@@ -6,10 +6,10 @@ import subprocess
 import tempfile
 
 root = Path(__file__).resolve().parents[1]
-java = root / 'ndash/src/main/java'
+java = root / 'gendash/src/main/java'
 fixtures = root / 'tests/receiver'
-app = (java / 'one/ndash/NDashActivity.java').read_text(encoding='utf-8')
-feed = (java / 'one/ndash/FactoryTelemetryFeed.java').read_text(encoding='utf-8')
+app = (java / 'one/gendash/GenDashActivity.java').read_text(encoding='utf-8')
+feed = (java / 'one/gendash/FactoryTelemetryFeed.java').read_text(encoding='utf-8')
 status, = re.findall(r'    enum Status \{.*?\n    \}', feed, re.S)
 timeout, = re.findall(r'    private static final long TIMEOUT_MS = \d+;', feed)
 lease, = re.findall(r'    SelectorBatteryDetails selectorBatteryDetails\(long now\) \{.*?\n    \}', feed, re.S)
@@ -17,14 +17,14 @@ observe, = re.findall(r'        if \(status != FactoryTelemetryFeed\.Status\.CHE
 frame, = re.findall(r'    private Frame readFrame\(long now\) \{.*?\}', app, re.S)
 first, = re.findall(r'^\s*(recorder\.offer\(0, [^;]+;)', app, re.M)
 
-harness = '''package one.ndash;
+harness = '''package one.gendash;
 import android.os.*;
 import java.io.File;
 import java.util.Collections;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
-import one.ndash.BatteryRecording.FactoryTelemetryFeed.Status;
-import one.ndash.PerformanceTelemetry.*;
+import one.gendash.BatteryRecording.FactoryTelemetryFeed.Status;
+import one.gendash.PerformanceTelemetry.*;
 
 public final class BatteryRecording {
     static class FactoryTelemetryFeed {
@@ -167,4 +167,4 @@ with tempfile.TemporaryDirectory() as directory:
     subprocess.run(['javac', '--release', '8', '-encoding', 'UTF-8', '-d', directory,
                     '-sourcepath', os.pathsep.join(map(str, (fixtures, java))),
                     str(fixtures / 'BatteryChargeTest.java'), str(probe)], check=True)
-    subprocess.run(['java', '-cp', directory, 'one.ndash.BatteryRecording', directory], check=True)
+    subprocess.run(['java', '-cp', directory, 'one.gendash.BatteryRecording', directory], check=True)

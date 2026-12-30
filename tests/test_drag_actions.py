@@ -6,9 +6,9 @@ import subprocess
 import tempfile
 
 root = Path(__file__).resolve().parents[1]
-java = root / 'ndash/src/main/java'
-src = java / 'one/ndash'
-app = (src / 'NDashActivity.java').read_text(encoding='utf-8')
+java = root / 'gendash/src/main/java'
+src = java / 'one/gendash'
+app = (src / 'GenDashActivity.java').read_text(encoding='utf-8')
 panel = (src / 'AccelerationPanel.java').read_text(encoding='utf-8')
 drag = (src / 'DragDashboard.java').read_text(encoding='utf-8')
 bind, = re.findall(r'drag = new DragDashboard\(.*?accelerationPanel = drag.timer;', app, re.S)
@@ -17,11 +17,11 @@ actions = app[app.index('    private void chooseAcceleration('):app.index('    p
 
 # Keep the actual panel, listeners, Activity actions and timer. Stand-ins retain the clicked
 # object even after removal, as a queued performClick can do; they do not enforce any guards.
-harness = '''package one.ndash;
+harness = '''package one.gendash;
 import android.os.SystemClock;
 import static android.os.SystemClock.ms;
-import one.ndash.AccelerationTimer.*;
-import one.ndash.PerformanceTelemetry.*;
+import one.gendash.AccelerationTimer.*;
+import one.gendash.PerformanceTelemetry.*;
 class Context {}
 class Gravity { static final int CENTER_VERTICAL = 0; }
 class TextUtils { static boolean equals(String a, String b) { return java.util.Objects.equals(a, b); } }
@@ -170,4 +170,4 @@ with tempfile.TemporaryDirectory() as directory:
     probe.write_text(harness, encoding='utf-8')
     subprocess.run(['javac', '--release', '8', '-encoding', 'UTF-8', '-proc:none', '-d', directory,
                     '-sourcepath', os.pathsep.join(map(str, (root / 'tests/receiver', java))), str(probe)], check=True)
-    subprocess.run(['java', '-cp', directory, 'one.ndash.DragActions'], check=True)
+    subprocess.run(['java', '-cp', directory, 'one.gendash.DragActions'], check=True)

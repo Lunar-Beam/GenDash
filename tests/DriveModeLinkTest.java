@@ -1,4 +1,4 @@
-package one.ndash;
+package one.gendash;
 
 public final class DriveModeLinkTest {
     private static void check(boolean ok, String label) { if (!ok) throw new AssertionError(label); }

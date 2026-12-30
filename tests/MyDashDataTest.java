@@ -1,15 +1,15 @@
-package one.ndash;
+package one.gendash;
 
 import java.io.File;
 import java.io.FileOutputStream;
 import java.nio.file.Files;
 import java.util.Collections;
 import java.util.List;
-import one.ndash.ConfirmedDctSelector.Readout;
-import one.ndash.DctSelectorPreview.Sample;
-import one.ndash.PerformanceTelemetry.Frame;
-import one.ndash.PerformanceTelemetry.Metric;
-import static one.ndash.MyDashLayout.Gauge.*;
+import one.gendash.ConfirmedDctSelector.Readout;
+import one.gendash.DctSelectorPreview.Sample;
+import one.gendash.PerformanceTelemetry.Frame;
+import one.gendash.PerformanceTelemetry.Metric;
+import static one.gendash.MyDashLayout.Gauge.*;
 
 public final class MyDashDataTest {
     private static void check(boolean valid, String message) { if (!valid) throw new AssertionError(message); }
@@ -23,7 +23,7 @@ public final class MyDashDataTest {
     private static void qualifierBeforeFold() throws Exception {
         // The Android caller must not erase agreement before the graph-capable views see it.
         String activity = new String(Files.readAllBytes(java.nio.file.Paths.get(
-                "ndash/src/main/java/one/ndash/NDashActivity.java")), java.nio.charset.StandardCharsets.UTF_8);
+                "gendash/src/main/java/one/gendash/GenDashActivity.java")), java.nio.charset.StandardCharsets.UTF_8);
         int sample = activity.indexOf("engine.dctPreview(now, legacy, previewReceipt)");
         int fold = activity.indexOf("selector.label.equals(preview.label)", sample);
         for (String page : new String[]{"live", "track"}) {
@@ -227,6 +227,6 @@ public final class MyDashDataTest {
         }
     }
     private static void save(File directory, String fields) throws Exception {
-        try(FileOutputStream out = new FileOutputStream(new File(directory,"NDash-run-"+fields+"-0123456789abcdef0123456789abcdef.csv"))) { out.write(1); }
+        try(FileOutputStream out = new FileOutputStream(new File(directory,"GenDash-run-"+fields+"-0123456789abcdef0123456789abcdef.csv"))) { out.write(1); }
     }
 }

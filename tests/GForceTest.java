@@ -1,10 +1,10 @@
-package one.ndash;
+package one.gendash;
 
-import one.ndash.PerformanceTelemetry.Frame;
-import one.ndash.PerformanceTelemetry.Metric;
-import one.ndash.PerformanceTelemetry.Unit;
+import one.gendash.PerformanceTelemetry.Frame;
+import one.gendash.PerformanceTelemetry.Metric;
+import one.gendash.PerformanceTelemetry.Unit;
 
-import static one.ndash.NDashSettingsTest.require;
+import static one.gendash.GenDashSettingsTest.require;
 
 final class GForceTest {
     public static void main(String[] args) {
@@ -50,7 +50,7 @@ final class GForceTest {
         DashboardUnits units = new DashboardUnits();
         require(units.set(Metric.G_LONGITUDINAL, "ACCELERATION_SI") && units.get(Metric.G_LATERAL) == Unit.G,
                 "acceleration units can be chosen per axis");
-        System.out.println("NDash G-force packet, freshness, axis units and dot projection checks passed.");
+        System.out.println("GenDash G-force packet, freshness, axis units and dot projection checks passed.");
     }
 
     private static byte[] packet(int lat, int flags, int lon) {

@@ -1,6 +1,6 @@
-package one.ndash;
+package one.gendash;
 
-import static one.ndash.NDashSettingsTest.require;
+import static one.gendash.GenDashSettingsTest.require;
 import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -16,10 +16,10 @@ import java.util.Comparator;
 import java.util.stream.Stream;
 
 final class GearUsbExportTest {
-    private static final String REPORT = "NDash gear feedback v1\nrows=1\n"
+    private static final String REPORT = "GenDash gear feedback v1\nrows=1\n"
             + "# poll,elapsed_ms,hscan_selector_raw,park_raw,speed_kmh_x10,rpm,rpm_age_ms\npoll,200,0,0,480,2400,5\n";
     private static final GearUsbExport.SaveGuard PARKED = () -> {};
-    private static final String STANDARD = "one.ndash", PREVIEW = "one.ndash.octanepreview";
+    private static final String STANDARD = "one.gendash", PREVIEW = "one.gendash.octanepreview";
 
     public static void main(String[] args) throws Exception {
         Path scratch = Files.createTempDirectory(Paths.get("build").toRealPath(), "usb-fixture-");
@@ -28,7 +28,7 @@ final class GearUsbExportTest {
             Path port1 = Files.createDirectory(scratch.resolve("usb1"));
             Path table = scratch.resolve("mountinfo");
             GearUsbExport usb = new GearUsbExport(scratch.toFile(), table.toFile(), STANDARD);
-            for (String invalid : new String[]{null, "../one.ndash", "one.ndash/files", "one..ndash", "one.ndash."}) {
+            for (String invalid : new String[]{null, "../one.gendash", "one.gendash/files", "one..gendash", "one.gendash."}) {
                 try {
                     new GearUsbExport(scratch.toFile(), table.toFile(), invalid);
                     throw new AssertionError("invalid package identifier accepted");
@@ -41,7 +41,7 @@ final class GearUsbExportTest {
             catch (GearUsbExport.Unavailable expected) { require(port0.toFile().list().length == 0, "no unguarded legacy file"); }
             String first = usb.saveReport(REPORT, () -> null, PARKED);
             String second = usb.saveReport(REPORT + "# second\n", () -> null, PARKED);
-            require(first.matches("NDash-gear-feedback-[^/]+\\.txt") && !first.equals(second), "save new USB names, never overwrite");
+            require(first.matches("GenDash-gear-feedback-[^/]+\\.txt") && !first.equals(second), "save new USB names, never overwrite");
             require(Arrays.equals(Files.readAllBytes(port0.resolve(first)), REPORT.getBytes(StandardCharsets.UTF_8)), "read back exact report bytes");
             require(new String(Files.readAllBytes(port0.resolve(second)), StandardCharsets.UTF_8).equals(REPORT + "# second\n"), "full second report");
             require(port0.toFile().list().length == 2 && port1.toFile().list().length == 0, "only the two selected outputs exist");
@@ -52,9 +52,9 @@ final class GearUsbExportTest {
             ByteArrayOutputStream csv = new ByteArrayOutputStream();
             SessionLog.exportCsv(drive, csv);
             require(csv.size() > 8192, "CSV spans readback buffers");
-            String csvA = usb.saveCsv("NDash-drive-1700000000000.csv", drive, () -> null);
-            String csvB = usb.saveCsv("NDash-drive-1700000000000.csv", drive, () -> null);
-            require(csvA.startsWith("NDash-drive-1700000000000-") && csvA.endsWith(".csv") && !csvA.equals(csvB),
+            String csvA = usb.saveCsv("GenDash-drive-1700000000000.csv", drive, () -> null);
+            String csvB = usb.saveCsv("GenDash-drive-1700000000000.csv", drive, () -> null);
+            require(csvA.startsWith("GenDash-drive-1700000000000-") && csvA.endsWith(".csv") && !csvA.equals(csvB),
                     "multiple CSV exports use distinct safe filenames");
             require(Arrays.equals(Files.readAllBytes(port0.resolve(csvA)), csv.toByteArray())
                     && Arrays.equals(Files.readAllBytes(port0.resolve(csvB)), csv.toByteArray()), "full long CSV matches on both exports");
@@ -92,8 +92,8 @@ final class GearUsbExportTest {
                     "match kernel-escaped mount paths; tests also run from a source folder with spaces");
 
             write(table, mount(port1, 91, "rw", "vfat"));
-            Path scoped = Files.createDirectories(port1.resolve("Android/data/one.ndash/files"));
-            Path internal = Files.createDirectories(scratch.resolve("internal/Android/data/one.ndash/files"));
+            Path scoped = Files.createDirectories(port1.resolve("Android/data/one.gendash/files"));
+            Path internal = Files.createDirectories(scratch.resolve("internal/Android/data/one.gendash/files"));
             Files.createDirectories(port1.resolve("Android/data/" + PREVIEW + "/files"));
             Files.setPosixFilePermissions(port1, PosixFilePermissions.fromString("r-x------"));
             try {
@@ -112,7 +112,7 @@ final class GearUsbExportTest {
                         require(expected.getMessage().contains("permission denied"), "USB permission refusal");
                     }
                     String name = usb.saveReport(REPORT, () -> new File[]{null, internal.toFile(), scoped.toFile()}, PARKED);
-                    require(name.startsWith("Android/data/one.ndash/files/NDash-gear-feedback-"), "tell owner where USB file really is");
+                    require(name.startsWith("Android/data/one.gendash/files/GenDash-gear-feedback-"), "tell owner where USB file really is");
                     require(Arrays.equals(Files.readAllBytes(port1.resolve(name)), REPORT.getBytes(StandardCharsets.UTF_8)),
                             "a mounted USB with a protected root supports an app-assigned folder and exact readback");
                     require(internal.toFile().list().length == 0 && port1.toFile().list().length == 1,
@@ -158,13 +158,13 @@ final class GearUsbExportTest {
         } catch (IOException rejected) {
             throw new AssertionError("Preview must export to its own framework-provided folder when the USB root is protected", rejected);
         }
-        require(report.startsWith(folder + "NDash-gear-feedback-")
+        require(report.startsWith(folder + "GenDash-gear-feedback-")
                         && Arrays.equals(Files.readAllBytes(port.resolve(report)), REPORT.getBytes(StandardCharsets.UTF_8)),
                 "report saved under the preview ID with its exact bytes");
         GearUsbExport.AppDirectories candidates = () -> new File[]{stable.toFile(), preview.toFile()};
         for (String kind : new String[]{"drive", "run"}) {
-            String name = exporter.saveCsv("NDash-" + kind + "-1700000000000.csv", trace, candidates);
-            require(name.startsWith(folder + "NDash-" + kind + "-1700000000000-")
+            String name = exporter.saveCsv("GenDash-" + kind + "-1700000000000.csv", trace, candidates);
+            require(name.startsWith(folder + "GenDash-" + kind + "-1700000000000-")
                             && Arrays.equals(Files.readAllBytes(port.resolve(name)), csv),
                     "the shared " + kind + " writer uses the exact preview destination and CSV bytes");
         }

@@ -1,6 +1,6 @@
-package one.ndash;
+package one.gendash;
 
-import one.ndash.ShiftPattern.Cue;
+import one.gendash.ShiftPattern.Cue;
 
 public final class ShiftLabTest {
     private static final String SETTING = "v1,on,5550,6350,STRIP,ONE,DIM,ICE,RED";

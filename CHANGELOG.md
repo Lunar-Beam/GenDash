@@ -1,5 +1,12 @@
 # Changelog
 
+## GenDash · Unreleased
+
+- Renamed the app from NDash to GenDash, with its own app ID, `one.gendash`. It installs beside NDash and does not share its data or settings.
+- `.ndashlook` and `.ndashdash` files keep their names, so presets still work between the two apps.
+
+Everything below is the original NDash changelog.
+
 ## 0.4.12 · Android build 49
 
 - **Settings → RPM & Shift → 6MT gear (beta)** no longer needs a firmware match to opt in. Enable it only while safely parked on a clutch-pedal car with a fresh stopped speed reading.

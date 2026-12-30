@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="one.ndash.settings"
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="one.gendash.settings"
     android:versionCode="1" android:versionName="1.0.0">
     <uses-sdk android:minSdkVersion="19" android:targetSdkVersion="19" />
-    <application android:label="NDash Settings" android:allowBackup="false" android:icon="@drawable/ndash"
+    <application android:label="GenDash Settings" android:allowBackup="false" android:icon="@drawable/gendash"
         android:theme="@android:style/Theme.Holo.NoActionBar.Fullscreen">
         <meta-data android:name="android.max_aspect" android:value="3.0" />
-        <provider android:name=".SettingsProvider" android:authorities="one.ndash.settings.snapshot"
+        <provider android:name=".SettingsProvider" android:authorities="one.gendash.settings.snapshot"
             android:grantUriPermissions="false" android:exported="true" />
         <activity android:name=".SettingsActivity" android:screenOrientation="landscape" android:exported="true">
             <intent-filter>

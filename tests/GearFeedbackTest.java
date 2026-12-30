@@ -1,14 +1,14 @@
-package one.ndash;
+package one.gendash;
 
-import static one.ndash.NDashSettingsTest.require;
+import static one.gendash.GenDashSettingsTest.require;
 
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 
-import one.ndash.ConfirmedDctSelector.ProfileEvent;
-import one.ndash.GearFeedback.End;
-import one.ndash.GearFeedback.ModeScope;
-import one.ndash.GearFeedback.Transmission;
+import one.gendash.ConfirmedDctSelector.ProfileEvent;
+import one.gendash.GearFeedback.End;
+import one.gendash.GearFeedback.ModeScope;
+import one.gendash.GearFeedback.Transmission;
 
 final class GearFeedbackTest {
     private static final String PRODUCT = "wp_daudioplus_cn7npe_ca";
@@ -43,7 +43,7 @@ final class GearFeedbackTest {
         cap.stop(1600, End.USER);
         String report = cap.text();
         require(!cap.active() && report != null, "explicit stop freezes report");
-        require(report.startsWith("NDash gear feedback v1\napp_version=0.4.12\n") && report.contains("transmission=dct\n")
+        require(report.startsWith("GenDash gear feedback v1\napp_version=0.4.12\n") && report.contains("transmission=dct\n")
                 && report.contains("oem_gear_decode=matched\n"), "versioned technical header");
         require(report.contains("duration_ms=600\n") && report.contains("stop=user\n") && report.contains("packets=3\n"), "bounded counts and elapsed time");
         require(report.contains("gear,100,41,8,255,0,1,1,2,4,5,6,7,91,8,1,1\n"), "one allowlisted packet with provenance fields");
@@ -126,7 +126,7 @@ final class GearFeedbackTest {
         cap.stop(start + 4, End.BACKGROUND);
         String report = cap.text();
         require(!cap.active() && cap.manualTestSnapshot(start + 4) == null
-                        && report.startsWith("NDash 6MT test v2\napp_version=0.4.12\napp_build=33\n")
+                        && report.startsWith("GenDash 6MT test v2\napp_version=0.4.12\napp_build=33\n")
                         && report.contains("transmission=manual_owner_confirmed\nscope=candidate_b4_unverified\n")
                         && report.contains("stop=background\ncallbacks=1\nrows=2\n")
                         && report.endsWith(ManualGearCapture.COLUMNS + "gear,1,41,255,,,,\npoll,3,,,0,1,750,2\n"),

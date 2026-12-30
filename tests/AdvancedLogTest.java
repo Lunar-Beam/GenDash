@@ -1,13 +1,13 @@
-package one.ndash;
+package one.gendash;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
-import one.ndash.PerformanceTelemetry.Frame;
-import one.ndash.PerformanceTelemetry.Metric;
-import static one.ndash.NDashSettingsTest.require;
+import one.gendash.PerformanceTelemetry.Frame;
+import one.gendash.PerformanceTelemetry.Metric;
+import static one.gendash.GenDashSettingsTest.require;
 
 final class AdvancedLogTest {
     public static final class Probe {
@@ -213,7 +213,7 @@ final class AdvancedLogTest {
             GearReportStore store=new GearReportStore(p.toFile());store.save(text);
             require(text.equals(new GearReportStore(p.toFile()).load()),"private recovery");
             Files.write(table,("119 15 0:50 / "+usb.toString().replace(" ","\\040")+" rw,nosuid,nodev - vfat /dev/block/vold/8:2 rw\n").getBytes(StandardCharsets.UTF_8));
-            GearUsbExport dest=new GearUsbExport(p.toFile(),table.toFile(),"one.ndash");
+            GearUsbExport dest=new GearUsbExport(p.toFile(),table.toFile(),"one.gendash");
             try { dest.saveReport(text, () -> null, null); throw new AssertionError("no unguarded USB export"); }
             catch (IOException expected) { require(usb.toFile().list().length==0,"no output"); }
             int[] calls={0};
@@ -221,7 +221,7 @@ final class AdvancedLogTest {
                 throw new AssertionError("must abort on lost Park"); }
             catch (GearUsbExport.Unavailable expected) { require(usb.toFile().list().length==0,"remove interrupted file"); }
             String name=dest.saveAdvanced(text,()->null,()->{});
-            require(name.startsWith("NDash-advanced-v9-") && Arrays.equals(Files.readAllBytes(usb.resolve(name)),text.getBytes(StandardCharsets.UTF_8)),"USB name/readback");
+            require(name.startsWith("GenDash-advanced-v9-") && Arrays.equals(Files.readAllBytes(usb.resolve(name)),text.getBytes(StandardCharsets.UTF_8)),"USB name/readback");
             store.discard();
             require(store.load()==null && Files.exists(usb.resolve(name)),"private discard only");
             System.out.println("PASS: 2400 samples, private recovery, lease cancellation and byte-exact advanced USB export.");

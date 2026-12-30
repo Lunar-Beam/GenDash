@@ -1,6 +1,6 @@
-package one.ndash;
+package one.gendash;
 
-import static one.ndash.NDashSettingsTest.require;
+import static one.gendash.GenDashSettingsTest.require;
 
 final class PassengerTest {
     public static void main(String[] args) throws Exception {
@@ -20,7 +20,7 @@ final class PassengerTest {
         g.stop(1420, GearFeedback.End.USER);
         require(g.text().contains("\nmode,11,13,CUSTOM_2\n") && g.text().contains("\nmode_events=5\n"),"full recording unchanged");
         require(g.passengerStatus( 1450).equals("Private report ready  ·  Review when parked"),"no stored event access");
-        g.discard(); g.restore("NDash Advanced Log v2\nprivate-note\n");
+        g.discard(); g.restore("GenDash Advanced Log v2\nprivate-note\n");
         require(!g.passengerStatus(1451).contains("private-note"),"no private contents");
         g.discard(); AdvancedLogTest.start(g,"other",1500);
         require(!g.passengerStatus(1800).contains("Sport"),"latest events do not cross sessions");

@@ -1,8 +1,8 @@
-package one.ndash;
+package one.gendash;
 
 import java.util.ArrayDeque;
 import java.util.concurrent.RejectedExecutionException;
-import static one.ndash.NDashSettingsTest.require;
+import static one.gendash.GenDashSettingsTest.require;
 
 /** Exercise the actual delivery order without a device or a vendor service. */
 public final class ParkingBrakeLampTest {

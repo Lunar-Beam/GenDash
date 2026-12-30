@@ -1,14 +1,14 @@
-package one.ndash;
+package one.gendash;
 
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
-import one.ndash.AccelerationTimer.Target;
-import one.ndash.PerformanceTelemetry.Frame;
-import one.ndash.PerformanceTelemetry.Metric;
-import static one.ndash.NDashSettingsTest.require;
+import one.gendash.AccelerationTimer.Target;
+import one.gendash.PerformanceTelemetry.Frame;
+import one.gendash.PerformanceTelemetry.Metric;
+import static one.gendash.GenDashSettingsTest.require;
 
 public final class SupportAttachmentsTest {
     private static final Frame FRAME = Frame.fromValues(new Metric[]{Metric.SPEED}, new float[]{0});
@@ -18,7 +18,7 @@ public final class SupportAttachmentsTest {
     }
 
     public static void main(String[] args) throws Exception {
-        Path root = Files.createTempDirectory("ndash-unified");
+        Path root = Files.createTempDirectory("gendash-unified");
         try {
             File drives = root.resolve("drives").toFile(), runs = root.resolve("runs").toFile();
             for (long date : new long[]{1700000000123L, 1700000123456L})
@@ -48,7 +48,7 @@ public final class SupportAttachmentsTest {
             File usb = root.resolve("usb0").toFile(); require(usb.mkdir(), "usb fixture");
             String table = "119 15 0:50 / " + usb.getCanonicalPath() + " rw - vfat /dev/block/vold/8:2 rw\n";
             GearUsbExport export = new GearUsbExport(root.toFile().getCanonicalFile(),
-                    () -> new BufferedReader(new StringReader(table)), "one.ndash");
+                    () -> new BufferedReader(new StringReader(table)), "one.gendash");
             String plain = export.saveAdvanced(report, () -> null, () -> {});
             require(report.equals(new String(Files.readAllBytes(usb.toPath().resolve(plain)), StandardCharsets.UTF_8)), "default export is exact capture, no old history");
             List<SupportAttachments.Choice> all = SupportAttachments.list(drives, runs, -1L);
@@ -59,7 +59,7 @@ public final class SupportAttachmentsTest {
             require(contents.startsWith(report) && contents.endsWith("# end selected archive appendix\n"), "one report plus one appendix with end marker");
             require(contents.contains("# archive_kind=run\n# target=KMH_100\n") && contents.contains("# archive_kind=drive\n")
                     && contents.contains("\n250,0.0,"), "archive rows and run metadata in one file");
-            require(!contents.contains("1700000") && !contents.contains("NDash-run-"), "no historical wall clocks or IDs are exported");
+            require(!contents.contains("1700000") && !contents.contains("GenDash-run-"), "no historical wall clocks or IDs are exported");
             require(Arrays.equals(driveBefore, Files.readAllBytes(drives.toPath().resolve(SessionLog.list(drives).get(1).id))), "source untouched");
             final int[] checks = {0};
             try {

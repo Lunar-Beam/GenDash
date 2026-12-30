@@ -1,4 +1,4 @@
-package one.ndash;
+package one.gendash;
 
 public final class GarageProfilesTest {
     private static final String NAME = "Café | A&B 🏁";

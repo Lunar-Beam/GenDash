@@ -1,6 +1,6 @@
-package one.ndash;
+package one.gendash;
 
-import static one.ndash.NDashSettingsTest.require;
+import static one.gendash.GenDashSettingsTest.require;
 
 /** Synthetic callbacks exercise the report. No vehicle captures are test resources. */
 final class VolunteerHealthTest {

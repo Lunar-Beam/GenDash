@@ -1,4 +1,4 @@
-package one.ndash;
+package one.gendash;
 
 import java.io.BufferedReader;
 import java.io.File;
@@ -174,7 +174,7 @@ public final class DashPresetTest {
                     require(source.kind == DashPreset.Kind.LOOK && Arrays.equals(restored.bytes(), ascii(LOOK_FILE)), "look USB round-trip");
                 } else {
                     require(renamed.equals(source.name) && source.kind == DashPreset.Kind.CANVAS && Arrays.equals(restored.bytes(), ascii(CANVAS_FILE)),
-                            "find and read a readable safe rename without an NDash prefix");
+                            "find and read a readable safe rename without a GenDash prefix");
                 }
             }
         }
@@ -322,7 +322,7 @@ public final class DashPresetTest {
         try (Media media = new Media()) {
             String relative = "Android/data/" + Media.PACKAGE + "/files";
             Path scoped = Files.createDirectories(media.port.resolve(relative));
-            Path sibling = Files.createDirectories(media.port.resolve("Android/data/one.ndash.settings/files"));
+            Path sibling = Files.createDirectories(media.port.resolve("Android/data/one.gendash.settings/files"));
             Path internal = Files.createDirectories(media.storage.resolve("emulated/" + relative));
             Files.write(sibling.resolve("Sibling.ndashdash"), ascii(EMPTY_FILE));
             Files.write(internal.resolve("Internal.ndashlook"), ascii(LOOK_FILE));
@@ -338,7 +338,7 @@ public final class DashPresetTest {
                 rejects(() -> media.usb.listPresets(onlyWrong), "folders could not be read");
                 String look = media.usb.savePreset(DashPreset.fromLook(LOOK_FILE), fromFramework, PARKED);
                 String canvas = media.usb.savePreset(DashPreset.fromCanvas(MyDashLayout.parse(CANVAS)), fromFramework, PARKED);
-                require(look.startsWith(relative + '/') && canvas.startsWith(relative + '/'), "return exact NDash-scoped paths");
+                require(look.startsWith(relative + '/') && canvas.startsWith(relative + '/'), "return exact GenDash-scoped paths");
                 require(Arrays.equals(ascii(LOOK_FILE), Files.readAllBytes(media.port.resolve(look)))
                                 && Arrays.equals(ascii(CANVAS_FILE), Files.readAllBytes(media.port.resolve(canvas))),
                         "scoped exports have exact bytes for both kinds");
@@ -387,8 +387,8 @@ public final class DashPresetTest {
                     && found.get(1).name.equals("Malformed.ndashdash") && found.get(2).name.equals("Wrong type.ndashlook"),
                     "skip unsafe names, other suffixes, sizes, directories and symlinks; do not trust contents yet");
             require(Arrays.equals(media.usb.readPreset(found.get(0)).bytes(), ascii(LOOK_FILE)), "valid entry remains readable");
-            rejects(() -> media.usb.readPreset(found.get(1)), "Invalid NDash preset");
-            rejects(() -> media.usb.readPreset(found.get(2)), "Invalid NDash preset");
+            rejects(() -> media.usb.readPreset(found.get(1)), "Invalid GenDash preset");
+            rejects(() -> media.usb.readPreset(found.get(2)), "Invalid GenDash preset");
             media.table(media.initialMount() + Media.mount(valid, 85, "rw", "vfat"));
             rejects(() -> media.usb.listPresets(NO_SCOPED), "separate mount");
         }
@@ -399,7 +399,7 @@ public final class DashPresetTest {
             for (int i = 0; i < 32; i++) Files.write(media.port.resolve(i + ".ndashdash"), ascii(EMPTY_FILE));
             require(media.usb.listPresets(NO_SCOPED).size() == 32, "accept a list at the selection bound");
             Path overflow = Files.write(media.port.resolve("OneMore.ndashdash"), ascii(EMPTY_FILE));
-            rejects(() -> media.usb.listPresets(NO_SCOPED), "Too many NDash presets");
+            rejects(() -> media.usb.listPresets(NO_SCOPED), "Too many GenDash presets");
             Files.delete(overflow);
             for (int i = 32; i <= 4096; i++) Files.createFile(media.port.resolve(i + ".txt"));
             rejects(() -> media.usb.listPresets(NO_SCOPED), "Too many files in a USB folder");
@@ -451,7 +451,7 @@ public final class DashPresetTest {
     }
 
     private static final class Media implements AutoCloseable {
-        private static final String PACKAGE = "one.ndash";
+        private static final String PACKAGE = "one.gendash";
         final Path storage, port, table;
         final GearUsbExport usb;
 

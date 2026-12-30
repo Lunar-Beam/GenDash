@@ -2,8 +2,8 @@
 from pathlib import Path
 import unittest
 
-java = Path(__file__).resolve().parents[1] / 'ndash/src/main/java/one/ndash'
-activity = (java / 'NDashActivity.java').read_text()
+java = Path(__file__).resolve().parents[1] / 'gendash/src/main/java/one/gendash'
+activity = (java / 'GenDashActivity.java').read_text()
 display = activity.split('private void present() {')[1].split('private DriveModeLink.Mode dashboardMode()')[0]
 
 
@@ -53,11 +53,11 @@ class CanvasIntegration(unittest.TestCase):
         for signature in ('private long dctParkFromCurrentPoll(', 'private boolean manualEditCompatible('):
             methods.append(signature + activity.split(signature, 1)[1].split('\n    }', 1)[0] + '\n    }')
         probe = r'''
-package one.ndash;
-import one.ndash.PerformanceTelemetry.Frame;
-import one.ndash.PerformanceTelemetry.Metric;
-import one.ndash.FactoryGetter.Sample;
-import one.ndash.FactoryGetter.Status;
+package one.gendash;
+import one.gendash.PerformanceTelemetry.Frame;
+import one.gendash.PerformanceTelemetry.Metric;
+import one.gendash.FactoryGetter.Sample;
+import one.gendash.FactoryGetter.Status;
 public final class EditCheck {
     static final class FactoryTelemetryFeed {
         enum Status { LIVE, WAITING }
@@ -136,7 +136,7 @@ public final class EditCheck {
             path.write_text(probe)
             subprocess.check_call([str(jdk / 'javac'), '--release', '8', '-proc:none', '-d', directory,
                                    '-sourcepath', str(java.parents[1]), str(path)])
-            subprocess.check_call([str(jdk / 'java'), '-cp', directory, 'one.ndash.EditCheck'])
+            subprocess.check_call([str(jdk / 'java'), '-cp', directory, 'one.gendash.EditCheck'])
 
     def test_park_lapse_suspends_completed_work_before_detaching_editor(self):
         editor = (java / 'MyDashEditor.java').read_text()

@@ -1,9 +1,9 @@
-package one.ndash;
+package one.gendash;
 
 import java.util.ArrayDeque;
 
-import one.ndash.MyDashDraft.Past;
-import one.ndash.MyDashLayout.Preset;
+import one.gendash.MyDashDraft.Past;
+import one.gendash.MyDashLayout.Preset;
 
 /** Host-side replay of the value handed from one parked editor to the next. */
 public final class MyDashDraftTest {

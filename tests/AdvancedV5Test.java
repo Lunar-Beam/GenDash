@@ -1,4 +1,4 @@
-package one.ndash;
+package one.gendash;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -6,10 +6,10 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import one.ndash.FactoryGetter.Status;
-import one.ndash.PerformanceTelemetry.Frame;
-import one.ndash.PerformanceTelemetry.Metric;
-import static one.ndash.NDashSettingsTest.require;
+import one.gendash.FactoryGetter.Status;
+import one.gendash.PerformanceTelemetry.Frame;
+import one.gendash.PerformanceTelemetry.Metric;
+import static one.gendash.GenDashSettingsTest.require;
 
 public final class AdvancedV5Test {
     private static final String PRODUCT = "wp_daudioplus_cn7npe_ca", BUILD = "eng.vmadmin.20260507.105519";
@@ -64,7 +64,7 @@ public final class AdvancedV5Test {
         a.poll(3761, reverse, 3760, 1, Float.NaN);
         feedback.stop(4000, GearFeedback.End.USER);
         String s = feedback.text();
-        require(s.startsWith("NDash Advanced Log v9\n"), "V8 retains V5 evidence");
+        require(s.startsWith("GenDash Advanced Log v9\n"), "V8 retains V5 evidence");
         require(AdvancedLog.complete(s) && !AdvancedLog.complete(s.replace("# selector_check,", "# lost,")), "V5 requires selector diagnostics");
         require(!AdvancedLog.complete(s.replace("# end advanced v9", "# end advanced v4")), "mixed footer");
         has(s, "paddle_candidate_rows=2");
@@ -362,12 +362,12 @@ public final class AdvancedV5Test {
     private static void verifyInventoryAndStorage() throws Exception {
         GearFeedback feedback = new GearFeedback();
         AdvancedLog a = feedback.startAdvanced(OctaneEvidence.Phase.UNMARKED, OctaneEvidence.CalibrationNote.UNKNOWN,
-                PRODUCT, BUILD, 10, "one.ndash", 36);
+                PRODUCT, BUILD, 10, "one.gendash", 36);
         require(a != null,"begin capture");
         a.inventory("", CaptureCandidates.scan(FakeHscan.class.getClassLoader(), FakeHscan.class.getName(), "missing.BCM"), 11);
         feedback.stop(12,GearFeedback.End.USER);
         String current = feedback.text();
-        has(current, "app_package=one.ndash"); has(current, "app_build=36");
+        has(current, "app_package=one.gendash"); has(current, "app_build=36");
         has(current,"candidate,engine_running_time,HSCAN,getEngineRunningTime,():long,declared,not_invoked");
         has(current,"candidate,range_to_empty,HSCAN,getDistanceEmptyInfo,():int,signature_mismatch,not_invoked");
         has(current,"candidate,fuel_level,HSCAN,getFuelLevel,():int,signature_mismatch,not_invoked");
@@ -407,11 +407,11 @@ public final class AdvancedV5Test {
         versions.add(AdvancedLog.V1_HEADER + AdvancedLog.V1_COLUMNS + "\n# end advanced v1\n");
         require(!AdvancedLog.complete(v5.replace("Log v5", "Log v4").replace("end advanced v5", "end advanced v4")),"no V5-as-V4");
         require(!AdvancedLog.complete(v6.replace("Log v6", "Log v5").replace("end advanced v6", "end advanced v5")),"no V6-as-V5");
-        Path temp = Files.createTempDirectory(java.nio.file.Paths.get("build").toRealPath(), "ndash-v5-storage");
+        Path temp = Files.createTempDirectory(java.nio.file.Paths.get("build").toRealPath(), "gendash-v5-storage");
         Path usb = Files.createDirectory(temp.resolve("usb0")), table = temp.resolve("mounts");
         Files.write(table, ("119 15 0:50 / " + usb.toString().replace(" ", "\\040")
                 + " rw,nosuid,nodev - vfat /dev/block/vold/8:2 rw\n").getBytes(StandardCharsets.UTF_8));
-        GearUsbExport export = new GearUsbExport(temp.toFile(), table.toFile(), "one.ndash");
+        GearUsbExport export = new GearUsbExport(temp.toFile(), table.toFile(), "one.gendash");
         GearReportStore store = new GearReportStore(temp.toFile());
         try {
             int version = 9;
@@ -425,7 +425,7 @@ public final class AdvancedV5Test {
                 for (int page = 0; page < preview.size(); page++) reviewed.append(preview.page(page));
                 require(report.contentEquals(reviewed), "exact review V" + version);
                 String name = export.saveAdvanced(store.load(), () -> null, () -> {});
-                String prefix = "NDash-advanced-" + (version >= 6 ? "v" + version + "-" : "");
+                String prefix = "GenDash-advanced-" + (version >= 6 ? "v" + version + "-" : "");
                 require(name.startsWith(prefix) && Character.isDigit(name.charAt(prefix.length()))
                         && Arrays.equals(bytes, Files.readAllBytes(usb.resolve(name))), "exact export and prefix V" + version);
                 Files.delete(usb.resolve(name));

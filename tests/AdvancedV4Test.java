@@ -1,8 +1,8 @@
-package one.ndash;
+package one.gendash;
 
-import one.ndash.PerformanceTelemetry.Frame;
-import one.ndash.PerformanceTelemetry.Metric;
-import static one.ndash.NDashSettingsTest.require;
+import one.gendash.PerformanceTelemetry.Frame;
+import one.gendash.PerformanceTelemetry.Metric;
+import static one.gendash.GenDashSettingsTest.require;
 
 public class AdvancedV4Test {
     static void has(String report, String row) {
@@ -99,7 +99,7 @@ public class AdvancedV4Test {
         a.seal(); a.temperature(13000,empty);
         g.stop(21000,GearFeedback.End.USER);
         String s=g.text();
-        require(s.startsWith("NDash Advanced Log v9\n") && s.endsWith("# end advanced v9\n"),"active schema retains V4 sections");
+        require(s.startsWith("GenDash Advanced Log v9\n") && s.endsWith("# end advanced v9\n"),"active schema retains V4 sections");
         require(AdvancedLog.complete(s) && AdvancedLog.summary(s).contains("V9"),"versioned review");
         has(s,"getter,park,SKIPPED,1"); has(s,"getter,selector,VALUE,1");
         has(s,"getter,charge,DENIED,1"); has(s,"hscan_not_fresh=2");
@@ -115,7 +115,7 @@ public class AdvancedV4Test {
         require(!AdvancedLog.complete(s.replace("# signal,", "# missing,")),"missing signal table");
         require(!AdvancedLog.complete(s.replace("# health,", "# missing,")),"missing health table");
         require(!AdvancedLog.complete(s.replace("end advanced v9", "end advanced v3")),"mixed V9 footer");
-        String old="NDash Advanced Log v3\n"+AdvancedTrace.SHIFT+"# engine,elapsed_ms,rpm,boost_est_psi_x1000,power_page,power_b3_raw,output_b0_raw,reference_code_raw\n"
+        String old="GenDash Advanced Log v3\n"+AdvancedTrace.SHIFT+"# engine,elapsed_ms,rpm,boost_est_psi_x1000,power_page,power_b3_raw,output_b0_raw,reference_code_raw\n"
                 +"# thermal,elapsed_ms,oil_c_x100,coolant_c_x100\n# mode,elapsed_ms,raw,decoded\nmode,1,3,UNKNOWN\n"+AdvancedLog.COLUMNS+"\n# end advanced v3\n";
         require(AdvancedLog.complete(old) && AdvancedLog.summary(old).contains("V3") && AdvancedLog.history(old).contains("Code 3"),"V3 reopens");
         require(!AdvancedLog.complete(old.replace("Log v3","Log v4")),"old report is not V4");

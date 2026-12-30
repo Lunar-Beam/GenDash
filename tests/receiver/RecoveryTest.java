@@ -1,19 +1,19 @@
-package one.ndash;
+package one.gendash;
 
 import android.content.Context;
 import android.os.Handler;
 import com.hkmc.micom.NModeListener;
-import one.ndash.ConfirmedDctSelector.Readout;
-import one.ndash.ConfirmedDctSelector.Receipt;
-import one.ndash.DctSelectorPreview.Sample;
-import one.ndash.FactoryGetter.Status;
-import one.ndash.PerformanceTelemetry.Frame;
+import one.gendash.ConfirmedDctSelector.Readout;
+import one.gendash.ConfirmedDctSelector.Receipt;
+import one.gendash.DctSelectorPreview.Sample;
+import one.gendash.FactoryGetter.Status;
+import one.gendash.PerformanceTelemetry.Frame;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import static android.os.SystemClock.ms;
 import static com.hkmc.micom.NModeManager.*;
-import static one.ndash.PerformanceTelemetry.Metric.*;
-import static one.ndash.SignalHealth.State.*;
+import static one.gendash.PerformanceTelemetry.Metric.*;
+import static one.gendash.SignalHealth.State.*;
 
 /** Replay the real listener and worker on a controlled monotonic clock. */
 public class RecoveryTest {
@@ -262,7 +262,7 @@ public class RecoveryTest {
             begin();
             NModeListener first = current;
             AdvancedLog log = reports.startAdvanced(OctaneEvidence.Phase.UNMARKED,
-                    OctaneEvidence.CalibrationNote.UNKNOWN, "unmatched", "test", ms, "one.ndash", 42);
+                    OctaneEvidence.CalibrationNote.UNKNOWN, "unmatched", "test", ms, "one.gendash", 42);
             feed.noteListener(log);
             if (returns) rpm(); // consent tick on the positive control only; silent fixture has no previous RPM
             byte[] packet = new byte[41];
@@ -298,7 +298,7 @@ public class RecoveryTest {
         }
         begin();
         AdvancedLog log = reports.startAdvanced(OctaneEvidence.Phase.UNMARKED,
-                OctaneEvidence.CalibrationNote.UNKNOWN, "unmatched", "test", ms, "one.ndash", 42);
+                OctaneEvidence.CalibrationNote.UNKNOWN, "unmatched", "test", ms, "one.gendash", 42);
         feed.noteListener(log);
         ms++; current.onPowerTorqueTurboBoostReceived(new byte[7]);
         require(feed.status(feed.readings(ms), ms).equals("N Mode  ·  Boost unavailable (7-byte packet)"),
@@ -508,7 +508,7 @@ public class RecoveryTest {
     private static void delayedManualSelector() throws Exception {
         begin();
         reports.startAdvanced(OctaneEvidence.Phase.UNMARKED, OctaneEvidence.DriveModeNote.UNKNOWN,
-                OctaneEvidence.CalibrationNote.UNKNOWN, "wp_daudioplus_cn7npe_us", BUILD, ms, "one.ndash", 43,
+                OctaneEvidence.CalibrationNote.UNKNOWN, "wp_daudioplus_cn7npe_us", BUILD, ms, "one.gendash", 43,
                 GearFeedback.Transmission.MANUAL, UnifiedEvidence.Device.UNKNOWN);
         byte[] early = selector(12, 2), late = selector(5, 3);
         early[4] = 76; late[4] = 77;
@@ -1615,7 +1615,7 @@ public class RecoveryTest {
     private static String estimateReport(boolean enabled) {
         begin(); feed.setManualGearEnabled(enabled);
         AdvancedLog log = reports.startAdvanced(OctaneEvidence.Phase.UNMARKED,
-                OctaneEvidence.CalibrationNote.UNKNOWN, "unlisted", "same-inputs", ms, "one.ndash", 49);
+                OctaneEvidence.CalibrationNote.UNKNOWN, "unlisted", "same-inputs", ms, "one.gendash", 49);
         require(log != null, "reports still require their own explicit start");
         for (int i = 0; i < 5; i++) {
             float speed = 40 + i;

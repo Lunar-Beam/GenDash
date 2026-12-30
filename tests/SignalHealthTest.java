@@ -1,8 +1,8 @@
-package one.ndash;
+package one.gendash;
 
-import one.ndash.PerformanceTelemetry.Metric;
-import one.ndash.SignalHealth.State;
-import static one.ndash.NDashSettingsTest.require;
+import one.gendash.PerformanceTelemetry.Metric;
+import one.gendash.SignalHealth.State;
+import static one.gendash.GenDashSettingsTest.require;
 
 final class SignalHealthTest {
     public static void main(String[] args) {
@@ -21,6 +21,6 @@ final class SignalHealthTest {
         require(SignalHealth.state(5, health.last(Metric.BOOST), 499, 250) == State.UNSEEN, "future timestamps are not evidence");
         health.clear();
         require(health.last(Metric.BOOST) == -1, "reconnect clears the prior feed state");
-        System.out.println("NDash independent signal age, zero, missing, stale and reconnect checks passed.");
+        System.out.println("GenDash independent signal age, zero, missing, stale and reconnect checks passed.");
     }
 }

@@ -1,5 +1,5 @@
 name: Report a bug
-description: Report an NDash dashboard, installation, or data problem.
+description: Report a GenDash dashboard, installation, or data problem.
 title: "[Bug]: "
 body:
   - type: markdown
@@ -7,17 +7,17 @@ body:
       value: |
         Please describe the problem while parked. Issues are public: do not include your VIN, account details, full system logs, or personal drive traces.
   - type: input
-    id: ndash-version
+    id: gendash-version
     attributes:
-      label: NDash version
-      placeholder: "0.4.6 (build 40)"
+      label: GenDash version
+      placeholder: "0.4.12 (build 49)"
     validations:
       required: true
   - type: input
     id: vehicle
     attributes:
       label: Vehicle year, model, and market
-      placeholder: "2025 Hyundai Elantra N, Canada (or emulator)"
+      placeholder: "2022 Genesis G70, USA (or emulator)"
     validations:
       required: true
   - type: input

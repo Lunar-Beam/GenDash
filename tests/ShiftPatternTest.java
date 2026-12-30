@@ -1,6 +1,6 @@
-package one.ndash;
+package one.gendash;
 
-import static one.ndash.ShiftPattern.Cue.*;
+import static one.gendash.ShiftPattern.Cue.*;
 
 public final class ShiftPatternTest {
     private static final long T = 10000;

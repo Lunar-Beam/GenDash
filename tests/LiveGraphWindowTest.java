@@ -1,9 +1,9 @@
-package one.ndash;
+package one.gendash;
 
 import java.util.Collections;
 
-import one.ndash.PerformanceTelemetry.Frame;
-import one.ndash.PerformanceTelemetry.Metric;
+import one.gendash.PerformanceTelemetry.Frame;
+import one.gendash.PerformanceTelemetry.Metric;
 
 public final class LiveGraphWindowTest {
     public static void main(String[] args) {

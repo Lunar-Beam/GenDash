@@ -1,8 +1,8 @@
-package one.ndash;
+package one.gendash;
 
-import static one.ndash.NDashSettingsTest.require;
-import static one.ndash.ConfirmedDctSelector.Detection.*;
-import one.ndash.ConfirmedDctSelector.Readout;
+import static one.gendash.GenDashSettingsTest.require;
+import static one.gendash.ConfirmedDctSelector.Detection.*;
+import one.gendash.ConfirmedDctSelector.Readout;
 
 /** Exercises the selector and the two factory-backed, session-local eligibility signals. */
 final class ConfirmedSelectorTest {

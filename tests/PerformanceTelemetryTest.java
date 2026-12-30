@@ -1,12 +1,12 @@
-package one.ndash;
+package one.gendash;
 
 import java.util.Collections;
 import java.util.EnumMap;
-import one.ndash.PerformanceTelemetry.FactoryChannel;
-import one.ndash.PerformanceTelemetry.Frame;
-import one.ndash.PerformanceTelemetry.Metric;
-import one.ndash.PerformanceTelemetry.NModeOutput;
-import one.ndash.PerformanceTelemetry.Unit;
+import one.gendash.PerformanceTelemetry.FactoryChannel;
+import one.gendash.PerformanceTelemetry.Frame;
+import one.gendash.PerformanceTelemetry.Metric;
+import one.gendash.PerformanceTelemetry.NModeOutput;
+import one.gendash.PerformanceTelemetry.Unit;
 
 final class PerformanceTelemetryTest {
     public static void main(String[] args) {

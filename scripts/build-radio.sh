@@ -13,7 +13,7 @@ require_jdk "$javac" "$jar"
 jdk_home="${JAVA_HOME:-$("$javac" -J-XshowSettings:properties -version 2>&1 | sed -n 's/^ *java.home = //p')}"
 java_base="$jdk_home/jmods/java.base.jmod"
 if [ ! -r "$java_base" ]; then
-    printf 'Point JAVA_HOME at a full JDK 17 with jmods/ to build NDash.\n' >&2
+    printf 'Point JAVA_HOME at a full JDK 17 with jmods/ to build GenDash.\n' >&2
     exit 1
 fi
 
@@ -25,7 +25,7 @@ manifest=radio/AndroidManifest.xml
 # Only launcher icons belong in the helper, never dashboard art.
 mkdir "$work/icons"
 for dpi in ldpi mdpi hdpi xhdpi xxhdpi xxxhdpi; do
-    cp -R "ndash/src/main/res/drawable-$dpi" "$work/icons/"
+    cp -R "gendash/src/main/res/drawable-$dpi" "$work/icons/"
 done
 "$tools/aapt2" compile --dir "$work/icons" -o "$work/resources.zip"
 "$tools/aapt2" link -I "$platform" --manifest "$manifest" --java "$work/gen" \
@@ -48,6 +48,6 @@ zip -qj "$work/unsigned.apk" "$work/dex/classes.dex"
 "$tools/zipalign" -c 4 "$work/aligned.apk"
 version="$("$tools/aapt" dump badging "$work/aligned.apk" | sed -n "s/^package: .* versionName='\([0-9.]*\)'.*/\1/p")"
 [[ "$version" =~ ^[0-9]+(\.[0-9]+)*$ ]]
-output="build/NDash-Settings-$version-unsigned.apk"
+output="build/GenDash-Settings-$version-unsigned.apk"
 mv "$work/aligned.apk" "$output"
 printf '%s\n' "$output"

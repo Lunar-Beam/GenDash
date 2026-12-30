@@ -1,12 +1,12 @@
-package one.ndash;
+package one.gendash;
 
 import java.util.HashSet;
 import java.util.Map;
 import java.util.HashMap;
 import java.util.Set;
-import one.ndash.DashboardPages.Dashboard;
-import static one.ndash.DashboardPages.Dashboard.*;
-import static one.ndash.NDashSettingsTest.require;
+import one.gendash.DashboardPages.Dashboard;
+import static one.gendash.DashboardPages.Dashboard.*;
+import static one.gendash.GenDashSettingsTest.require;
 
 public final class DashboardPagesTest {
     public static void main(String[] args) throws Exception {

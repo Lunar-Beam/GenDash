@@ -1,8 +1,8 @@
-package one.ndash;
+package one.gendash;
 
-import one.ndash.PerformanceTelemetry.Frame;
-import one.ndash.PerformanceTelemetry.Metric;
-import static one.ndash.NDashSettingsTest.require;
+import one.gendash.PerformanceTelemetry.Frame;
+import one.gendash.PerformanceTelemetry.Metric;
+import static one.gendash.GenDashSettingsTest.require;
 
 public final class AdvancedV6Test {
     private static final String CA = "wp_daudioplus_cn7npe_ca", US = "wp_daudioplus_cn7npe_us";
@@ -18,7 +18,7 @@ public final class AdvancedV6Test {
     private static String capture(String product, String build) {
         GearFeedback feedback = new GearFeedback();
         AdvancedLog log = feedback.startAdvanced(OctaneEvidence.Phase.AFTER_REFUEL, OctaneEvidence.CalibrationNote.STOCK,
-                product, build, 100, "one.ndash", 37);
+                product, build, 100, "one.gendash", 37);
         require(log != null, "capture without opening gear-specific UI");
         log.gear(101, gear(41)); log.power(103, POWER, new byte[8]);
         log.poll(110, FRAME, 108, 0, Float.NaN);
@@ -28,7 +28,7 @@ public final class AdvancedV6Test {
     private static void checkSixSpeed() {
         GearFeedback feedback = new GearFeedback();
         AdvancedLog log = feedback.startAdvanced(OctaneEvidence.Phase.UNMARKED, OctaneEvidence.DriveModeNote.UNKNOWN,
-                OctaneEvidence.CalibrationNote.UNKNOWN, US, BUILD, 100, "one.ndash", 37,
+                OctaneEvidence.CalibrationNote.UNKNOWN, US, BUILD, 100, "one.gendash", 37,
                 GearFeedback.Transmission.MANUAL, UnifiedEvidence.Device.UNKNOWN);
         require(log.manual(), "manual report rule follows one explicit clutch-pedal selection");
         log.gear(100, gear(41)); // Never include an ineligible pre-consent sample.
@@ -45,7 +45,7 @@ public final class AdvancedV6Test {
         require(!text.contains("\nshift,"), "manual B4 does not use DCT decoding");
         feedback.discard();
         log = feedback.startAdvanced(OctaneEvidence.Phase.UNMARKED, OctaneEvidence.DriveModeNote.UNKNOWN,
-                OctaneEvidence.CalibrationNote.UNKNOWN, "other", BUILD, 10, "one.ndash", 37,
+                OctaneEvidence.CalibrationNote.UNKNOWN, "other", BUILD, 10, "one.gendash", 37,
                 GearFeedback.Transmission.MANUAL, UnifiedEvidence.Device.UNKNOWN);
         log.gear(11, gear(41)); feedback.stop(20, GearFeedback.End.USER);
         has(feedback.text(), "manual_b4_scope=length_only"); has(feedback.text(), "manual_b4_rows=0");
@@ -54,7 +54,7 @@ public final class AdvancedV6Test {
     private static void checkOutputAndSoftwareIdentity() {
         GearFeedback feedback = new GearFeedback();
         AdvancedLog log = feedback.startAdvanced(OctaneEvidence.Phase.UNMARKED, OctaneEvidence.DriveModeNote.UNKNOWN,
-                OctaneEvidence.CalibrationNote.UNKNOWN, CA, BUILD, 100, "one.ndash", 37,
+                OctaneEvidence.CalibrationNote.UNKNOWN, CA, BUILD, 100, "one.gendash", 37,
                 GearFeedback.Transmission.DCT, new UnifiedEvidence.Device("Test Gen5W", "malformed\nvin=12345", "4.4.2", 19));
         byte[] ref = {(byte) 180,31,64,0,3,0,11,0};
         byte[] ordinary = {(byte) 180,31,64,0,0,0,0,0};
@@ -92,7 +92,7 @@ public final class AdvancedV6Test {
     private static void checkDelayedManualReceipt() {
         GearFeedback feedback = new GearFeedback();
         AdvancedLog log = feedback.startAdvanced(OctaneEvidence.Phase.UNMARKED, OctaneEvidence.DriveModeNote.UNKNOWN,
-                OctaneEvidence.CalibrationNote.UNKNOWN, US, BUILD, 100, "one.ndash", 37,
+                OctaneEvidence.CalibrationNote.UNKNOWN, US, BUILD, 100, "one.gendash", 37,
                 GearFeedback.Transmission.MANUAL, UnifiedEvidence.Device.UNKNOWN);
         byte[] early = gear(41); early[4] = 76;
         log.gear(111, gear(41)); log.gear(110, early); log.gear(112, gear(41));
@@ -156,7 +156,7 @@ public final class AdvancedV6Test {
             return;
         }
         String ca = capture(CA, BUILD);
-        require(ca.startsWith("NDash Advanced Log v9\n") && ca.endsWith("# end advanced v9\n"), "one versioned V9 report");
+        require(ca.startsWith("GenDash Advanced Log v9\n") && ca.endsWith("# end advanced v9\n"), "one versioned V9 report");
         has(ca, "firmware="+BUILD); has(ca,"product="+CA); has(ca,"app_build=37");
         has(ca,"gear_evidence=matched_legacy_layout");
         require(ca.contains("\ngear_detail,1,41,5,") && ca.contains("\nshift,1,5,3,3,8,1\n"),"expanded gear always records beside core V5 traces");

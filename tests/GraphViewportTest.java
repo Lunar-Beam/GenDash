@@ -1,8 +1,8 @@
-package one.ndash;
+package one.gendash;
 
 import java.util.Collections;
 
-import static one.ndash.NDashSettingsTest.require;
+import static one.gendash.GenDashSettingsTest.require;
 
 /** Scrubbing and navigation must operate on actual time and rows, not on pixel buckets. */
 final class GraphViewportTest {

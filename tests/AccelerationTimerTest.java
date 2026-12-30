@@ -1,9 +1,9 @@
-package one.ndash;
+package one.gendash;
 
-import one.ndash.AccelerationTimer.Fault;
-import one.ndash.AccelerationTimer.Phase;
-import one.ndash.AccelerationTimer.Target;
-import static one.ndash.NDashSettingsTest.require;
+import one.gendash.AccelerationTimer.Fault;
+import one.gendash.AccelerationTimer.Phase;
+import one.gendash.AccelerationTimer.Target;
+import static one.gendash.GenDashSettingsTest.require;
 
 final class AccelerationTimerTest {
     public static void main(String[] args) {
@@ -17,7 +17,7 @@ final class AccelerationTimerTest {
         standingArmInMotion();
         rollingInterval();
         rollingGuards();
-        System.out.println("NDash acceleration targets, interpolation, no-data and cancellation checks passed.");
+        System.out.println("GenDash acceleration targets, interpolation, no-data and cancellation checks passed.");
     }
 
     private static Target rollingTarget() {

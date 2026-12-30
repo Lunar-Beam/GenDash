@@ -1,4 +1,4 @@
-package one.ndash;
+package one.gendash;
 
 /** Display redline is user preference, independent of the existing shift cue. */
 public final class RpmRedlineTest {

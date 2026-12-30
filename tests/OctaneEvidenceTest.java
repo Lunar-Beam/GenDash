@@ -1,4 +1,4 @@
-package one.ndash;
+package one.gendash;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -9,9 +9,9 @@ import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Comparator;
 import java.util.stream.Stream;
 
-import one.ndash.PerformanceTelemetry.Frame;
-import one.ndash.PerformanceTelemetry.Metric;
-import static one.ndash.NDashSettingsTest.require;
+import one.gendash.PerformanceTelemetry.Frame;
+import one.gendash.PerformanceTelemetry.Metric;
+import static one.gendash.GenDashSettingsTest.require;
 
 final class OctaneEvidenceTest {
     private static final Frame HSCAN = Frame.fromValues(new Metric[]{Metric.SPEED, Metric.PEDAL_INPUT, Metric.BATTERY_CHARGE},
@@ -172,7 +172,7 @@ final class OctaneEvidenceTest {
         run.acceptOctaneInventory(token, "HSCAN=getFuelLevel\n", start + 1200);
         run.stop(start + 1230, GearFeedback.End.BACKGROUND);
         String report = run.text();
-        require(report.startsWith("NDash Octane Test v1\napp_version=0.4.12\n"), "distinct report schema and version");
+        require(report.startsWith("GenDash Octane Test v1\napp_version=0.4.12\n"), "distinct report schema and version");
         require(report.contains("\nrefuel_context=after_refuel\ntester_drive_mode=unknown\ntester_calibration=unknown\necu_learning_status=unavailable\n"),
                 "a selected context supplies no mode, calibration, or ECU reading");
         require(report.contains("\nstop=background\nrows=3\napi_inventory=names_only\nHSCAN=getFuelLevel\n"),
@@ -225,13 +225,13 @@ final class OctaneEvidenceTest {
             Path table = scratch.resolve("mountinfo");
             Files.write(table, ("119 15 0:50 / " + usb.toString().replace(" ", "\\040")
                     + " rw,nosuid,nodev - vfat /dev/block/vold/8:2 rw\n").getBytes(StandardCharsets.UTF_8));
-            String app = "one.ndash";
+            String app = "one.gendash";
             GearUsbExport export = new GearUsbExport(scratch.toFile(), table.toFile(), app);
             String name = export.saveReport(recovered, () -> null, () -> {});
-            require(name.startsWith("NDash-octane-test-") && name.endsWith(".txt"), "recognizable report name");
+            require(name.startsWith("GenDash-octane-test-") && name.endsWith(".txt"), "recognizable report name");
             require(report.equals(new String(Files.readAllBytes(usb.resolve(name)), StandardCharsets.UTF_8)), "USB readback must match reviewed text");
             Path own = Files.createDirectories(usb.resolve("Android/data/" + app + "/files"));
-            Path sibling = Files.createDirectories(usb.resolve("Android/data/one.ndash.octanecheck/files"));
+            Path sibling = Files.createDirectories(usb.resolve("Android/data/one.gendash.octanecheck/files"));
             Files.setPosixFilePermissions(usb, PosixFilePermissions.fromString("r-x------"));
             require(!Files.isWritable(usb), "fixture needs an unprivileged UID");
             try {
@@ -241,7 +241,7 @@ final class OctaneEvidenceTest {
                 require(expected.getMessage().contains("permission denied"), "expected root refusal");
             }
             String fallback = export.saveReport(recovered, () -> new java.io.File[]{sibling.toFile(), own.toFile()}, () -> {});
-            require(fallback.startsWith("Android/data/" + app + "/files/NDash-octane-test-")
+            require(fallback.startsWith("Android/data/" + app + "/files/GenDash-octane-test-")
                     && report.equals(new String(Files.readAllBytes(usb.resolve(fallback)), StandardCharsets.UTF_8)), "scoped fallback byte readback");
             store.discard();
             require(new GearReportStore(storage.toFile()).load() == null, "discard survives reopening");

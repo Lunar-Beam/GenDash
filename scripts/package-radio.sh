@@ -1,7 +1,7 @@
 #!/bin/bash
 # Create app-only installer bundles from an explicitly supplied, already signed APK.
 set -euo pipefail
-if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then printf 'Usage: %s path/to/signed-NDash-Settings.apk\n' "$0" >&2; exit 2; fi
+if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then printf 'Usage: %s path/to/signed-GenDash-Settings.apk\n' "$0" >&2; exit 2; fi
 apk="$1"
 case "$apk" in /*) ;; *) apk="$PWD/$apk";; esac
 cd "$(dirname "$0")/.."
@@ -9,9 +9,9 @@ cd "$(dirname "$0")/.."
 require_sdk_tools aapt apksigner
 
 descriptor=radio/NEMESIS.data
-id=one.ndash.settings
+id=one.gendash.settings
 favicon=icon.png
-icon_source="ndash/packaging/$favicon"
+icon_source="gendash/packaging/$favicon"
 version="$(sed -n 's/^package-version=//p' "$descriptor")"
 build_code="$(sed -n 's/.* android:versionCode="\([0-9][0-9]*\)" .*/\1/p' radio/AndroidManifest.xml)"
 if ! [[ "$version" =~ ^[0-9]+(\.[0-9]+)*$ ]] ||
@@ -21,7 +21,7 @@ if ! [[ "$version" =~ ^[0-9]+(\.[0-9]+)*$ ]] ||
    ! grep -Fxq "package=$id" "$descriptor" ||
    ! grep -Fxq "component=$id/.SettingsActivity" "$descriptor" ||
    ! grep -Fxq 'path=app/Settings.apk' "$descriptor"; then
-    printf 'Invalid NDash Settings package descriptor.\n' >&2
+    printf 'Invalid GenDash Settings package descriptor.\n' >&2
     exit 1
 fi
 if [[ ! -s "$icon_source" ]] || ! (( $(wc -c < "$icon_source") <= 256 * 1024 )) ||
@@ -45,7 +45,7 @@ LC_ALL=C awk '
 badging="$("$tools/aapt" dump badging "$apk")"
 if ! [[ "$build_code" =~ ^[0-9]+$ && "$badging" == *"package: name='$id' versionCode='$build_code' versionName='$version'"* ]] ||
    ! [[ "$badging" == *"sdkVersion:'19'"* && "$badging" == *"targetSdkVersion:'19'"* &&
-       "$badging" == *"launchable-activity: name='one.ndash.settings.SettingsActivity'"* ]]; then
+       "$badging" == *"launchable-activity: name='one.gendash.settings.SettingsActivity'"* ]]; then
     printf 'The APK must match %s %s (build %s), API 19, with the Settings launch activity.\n' "$id" "$version" "$build_code" >&2
     exit 1
 fi
@@ -57,7 +57,7 @@ work="$(mktemp -d build/package.XXXXXX)"
 trap 'rm -rf -- "$work"' EXIT
 package="$id-$version-nemesis-package.zip"
 usb="$id-$version-nemesis-usb.zip"
-release_name=NDash-Settings-$version
+release_name=GenDash-Settings-$version
 standalone="$release_name.apk"
 mkdir -p "$work/app" "$work/stick/packages"
 cp "$descriptor" "$work/NEMESIS.data"

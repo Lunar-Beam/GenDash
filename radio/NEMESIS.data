@@ -1,18 +1,18 @@
 [nemesis]
 version=1.2
-id=one.ndash.settings
+id=one.gendash.settings
 favicon=icon.png
-name=NDash Settings
+name=GenDash Settings
 type=application
 package-version=1.0.0
-short-desc=Optional local settings backup for NDash
-detailed-desc=Install once and keep installed during NDash updates. Stores NDash dashboard settings on the radio. No logs or reports. Uninstalling this helper erases the backup.
-changelog=Keep NDash preferences across a clean NDash reinstall
+short-desc=Optional local settings backup for GenDash
+detailed-desc=Install once and keep installed during GenDash updates. Stores GenDash dashboard settings on the radio. No logs or reports. Uninstalling this helper erases the backup.
+changelog=Keep GenDash preferences across a clean GenDash reinstall
 os=any
 models=any
 
 [app.0]
 kind=apk
 path=app/Settings.apk
-package=one.ndash.settings
-component=one.ndash.settings/.SettingsActivity
+package=one.gendash.settings
+component=one.gendash.settings/.SettingsActivity

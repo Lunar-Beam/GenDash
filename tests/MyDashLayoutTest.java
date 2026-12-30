@@ -1,14 +1,14 @@
-package one.ndash;
+package one.gendash;
 
-import one.ndash.MyDashLayout.Accent;
-import one.ndash.MyDashLayout.Digits;
-import one.ndash.MyDashLayout.Face;
-import one.ndash.MyDashLayout.Gauge;
-import one.ndash.MyDashLayout.Grid;
-import one.ndash.MyDashLayout.Mode;
-import one.ndash.MyDashLayout.Preset;
-import one.ndash.MyDashLayout.Slot;
-import one.ndash.MyDashLayout.Tile;
+import one.gendash.MyDashLayout.Accent;
+import one.gendash.MyDashLayout.Digits;
+import one.gendash.MyDashLayout.Face;
+import one.gendash.MyDashLayout.Gauge;
+import one.gendash.MyDashLayout.Grid;
+import one.gendash.MyDashLayout.Mode;
+import one.gendash.MyDashLayout.Preset;
+import one.gendash.MyDashLayout.Slot;
+import one.gendash.MyDashLayout.Tile;
 
 /** Host-side checks for the same lattice and serialization used by the native canvas. */
 public final class MyDashLayoutTest {

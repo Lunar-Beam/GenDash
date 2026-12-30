@@ -1,4 +1,4 @@
-package one.ndash;
+package one.gendash;
 
 import android.os.Handler;
 import android.os.IBinder;
@@ -8,9 +8,9 @@ import com.hkmc.bcm.IBCMService;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.Collections;
-import one.ndash.PerformanceTelemetry.FactoryChannel;
-import one.ndash.PerformanceTelemetry.Frame;
-import static one.ndash.PerformanceTelemetry.Metric.*;
+import one.gendash.PerformanceTelemetry.FactoryChannel;
+import one.gendash.PerformanceTelemetry.Frame;
+import static one.gendash.PerformanceTelemetry.Metric.*;
 
 /** Exercise the real name and descriptor checks using only host-side factory stand-ins. */
 public final class BatteryChargeTest {

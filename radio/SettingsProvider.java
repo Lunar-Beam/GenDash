@@ -1,5 +1,5 @@
 // Copyright (C) 2026 TheStarLordz (MDVibeCode7) and NDash contributors.  SPDX-License-Identifier: GPL-3.0-only
-package one.ndash.settings;
+package one.gendash.settings;
 import android.content.ContentProvider;
 import android.content.ContentValues;
 import android.content.Context;
@@ -19,7 +19,7 @@ import java.util.Arrays;
 
 /** Private storage in a separate, independently installed app. No path, URI or object import. */
 public final class SettingsProvider extends ContentProvider {
-    private static final String CLIENT = "one.ndash";
+    private static final String CLIENT = "one.gendash";
     private static final int MAX = 32768;
     private static final Object LOCK = new Object();
     @Override public boolean onCreate() { return true; }
@@ -30,7 +30,7 @@ public final class SettingsProvider extends ContentProvider {
         String[] packages = pm.getPackagesForUid(uid);
         if (packages == null || packages.length != 1 || !CLIENT.equals(packages[0])
                 || pm.checkSignatures(uid, Process.myUid()) != PackageManager.SIGNATURE_MATCH)
-            throw new SecurityException("Only the paired NDash app can access settings");
+            throw new SecurityException("Only the paired GenDash app can access settings");
     }
 
     private static File location(Context context) { return new File(context.getFilesDir(), "display.v1"); }

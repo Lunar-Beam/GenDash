@@ -1,11 +1,11 @@
-package one.ndash;
+package one.gendash;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 
-import one.ndash.PerformanceTelemetry.Metric;
-import static one.ndash.NDashSettingsTest.require;
+import one.gendash.PerformanceTelemetry.Metric;
+import static one.gendash.GenDashSettingsTest.require;
 
 final class BoostReferenceTest {
     public static void main(String[] args) throws Exception {
@@ -29,7 +29,7 @@ final class BoostReferenceTest {
         reject("elapsed_ms,boost_psi\n0,NaN\n125,Infinity\n");
         reject("elapsed_ms,boost_psi\n125,0\n1,10\n");
         reject("elapsed_ms,boost_psi\n0,0\n125,6\n" + new String(new char[5000]).replace('\0','x'));
-        System.out.println("NDash boost reference import, explicit units, offset and missing-data checks passed.");
+        System.out.println("GenDash boost reference import, explicit units, offset and missing-data checks passed.");
     }
 
     private static SessionLog.Data read(String csv) throws IOException {

@@ -1,7 +1,7 @@
-package one.ndash;
+package one.gendash;
 
-import one.ndash.FeedHealth.Feed;
-import one.ndash.FeedHealth.Snapshot;
+import one.gendash.FeedHealth.Feed;
+import one.gendash.FeedHealth.Snapshot;
 
 final class FeedHealthTest {
     public static void main(String[] args) {
@@ -15,7 +15,7 @@ final class FeedHealthTest {
         modeEvents();
         receiptOrder();
         reconnect();
-        System.out.println("NDash feed rates, receipt age, timeout gaps, events and reconnect checks passed.");
+        System.out.println("GenDash feed rates, receipt age, timeout gaps, events and reconnect checks passed.");
     }
 
     private static void sessionRate() {

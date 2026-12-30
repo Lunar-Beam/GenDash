@@ -1,4 +1,4 @@
-package one.ndash;
+package one.gendash;
 
 /** Exercise the real writer and reader together: no OEM classes or service. */
 public final class AdvancedV8Test {
@@ -31,7 +31,7 @@ public final class AdvancedV8Test {
         AdvancedLogTest.start(recorder, "other", 10);
         recorder.stop(30, GearFeedback.End.USER);
         String report = v8(recorder.text());
-        check(report.startsWith("NDash Advanced Log v8\napp_version=0.4.7\n")
+        check(report.startsWith("GenDash Advanced Log v8\napp_version=0.4.7\n")
                 && report.endsWith("# end advanced v8\n") && GearReportStore.complete(report), "private V8 report");
         check(AdvancedLog.summary(report).contains("V8"), "review identifies V8");
         check(AdvancedLog.summary(report).contains("No power messages received during this log"), "no callback, not zero");

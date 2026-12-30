@@ -1,6 +1,6 @@
-package one.ndash;
+package one.gendash;
 
-import static one.ndash.NDashSettingsTest.require;
+import static one.gendash.GenDashSettingsTest.require;
 
 final class ShiftLightTest {
     public static void main(String[] args) {
@@ -19,6 +19,6 @@ final class ShiftLightTest {
             ShiftLight safe = ShiftLight.restore(invalid);
             require(!safe.enabled && safe.threshold == 6000, "malformed preferences fail closed: " + invalid);
         }
-        System.out.println("NDash shift light opt-in, preference, threshold and freshness checks passed.");
+        System.out.println("GenDash shift light opt-in, preference, threshold and freshness checks passed.");
     }
 }

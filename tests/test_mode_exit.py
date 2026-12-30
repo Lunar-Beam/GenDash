@@ -5,11 +5,11 @@ import subprocess
 import tempfile
 
 root = Path(__file__).resolve().parents[1]
-app = (root / 'ndash/src/main/java/one/ndash/NDashActivity.java').read_text()
+app = (root / 'gendash/src/main/java/one/gendash/GenDashActivity.java').read_text()
 click, = re.findall(r'brand\.setOnClickListener\(v -> (\w+\(\))\);', app)
 method = re.findall(r'    @Override public void finish\(\) \{.*?\n    \}', app, re.S)
 assert len(method) <= 1
-assert 'GET_TASKS' not in (root / 'ndash/src/main/AndroidManifest.xml').read_text()
+assert 'GET_TASKS' not in (root / 'gendash/src/main/AndroidManifest.xml').read_text()
 
 # The denial happens inside Android finishActivity, before normal pause handling.
 # Back on KitKat and a tap on the logo both reach the same finish() method.

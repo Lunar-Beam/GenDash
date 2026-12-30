@@ -1,8 +1,8 @@
-package one.ndash;
+package one.gendash;
 
-import one.ndash.PerformanceTelemetry.Frame;
-import one.ndash.PerformanceTelemetry.Metric;
-import static one.ndash.NDashSettingsTest.require;
+import one.gendash.PerformanceTelemetry.Frame;
+import one.gendash.PerformanceTelemetry.Metric;
+import static one.gendash.GenDashSettingsTest.require;
 
 final class AdvancedV3Test {
     private static final String MODEL = "wp_daudioplus_cn7npe_ca";
@@ -101,8 +101,8 @@ final class AdvancedV3Test {
         String s=g.text();
         require(s.contains("\nshift,100,12,3,3,8,1\nshift,101,12,3,2,8,1\nshift,110,12,2,2,8,1\nshift,120,12,2,2,8,0\nshift,130,5,2,2,8,1\n"), "sub-poll selector transitions and both DCT flags missing");
         require(s.contains("\nshift_rows=6\n") && s.contains("\nselector12_callbacks=4\n") && !s.contains(",M2,"), "unknown isn't a display label");
-        require(s.startsWith("NDash Advanced Log v9\n") && AdvancedLog.complete(s) && AdvancedLog.summary(s).contains("Code 12: 4"),"v3 summary");
-        String old="NDash Advanced Log v2\n# mode,elapsed_ms,raw,decoded\nmode,3,6,N\n"+AdvancedLog.COLUMNS+"\n# end advanced v2\n";
+        require(s.startsWith("GenDash Advanced Log v9\n") && AdvancedLog.complete(s) && AdvancedLog.summary(s).contains("Code 12: 4"),"v3 summary");
+        String old="GenDash Advanced Log v2\n# mode,elapsed_ms,raw,decoded\nmode,3,6,N\n"+AdvancedLog.COLUMNS+"\n# end advanced v2\n";
         require(AdvancedLog.complete(old) && AdvancedLog.history(old).contains("Code 6") && !AdvancedLog.complete(old.replace("Log v2","Log v3")),"exact V2 recovery");
         require(!AdvancedLog.complete(s.replace("end advanced v9", "end advanced v2")),"mixed footer");
         g.discard(); AdvancedLog foreign=AdvancedLogTest.start(g,"other",2000);

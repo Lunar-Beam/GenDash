@@ -1,4 +1,4 @@
-package one.ndash;
+package one.gendash;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -7,14 +7,14 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.List;
 
-import one.ndash.AccelerationTimer.Target;
-import one.ndash.PerformanceTelemetry.Frame;
-import one.ndash.PerformanceTelemetry.Metric;
-import static one.ndash.NDashSettingsTest.require;
+import one.gendash.AccelerationTimer.Target;
+import one.gendash.PerformanceTelemetry.Frame;
+import one.gendash.PerformanceTelemetry.Metric;
+import static one.gendash.GenDashSettingsTest.require;
 
 final class RunReviewTest {
     public static void main(String[] args) throws Exception {
-        File dir = Files.createTempDirectory("ndash-runs").toFile();
+        File dir = Files.createTempDirectory("gendash-runs").toFile();
         try {
             RunHistory.Entry first = completed(dir, Target.MPH_60, 1700000001000L);
             RunHistory.Entry second = completed(dir, Target.KMH_100, 1700000002000L);
@@ -52,7 +52,7 @@ final class RunReviewTest {
             crawlingFinishReopens(dir);
             rollingRunReopens(dir);
             movingArmReopens(dir);
-            System.out.println("NDash completed run capture, durable history, missing values and spreadsheet CSV checks passed.");
+            System.out.println("GenDash completed run capture, durable history, missing values and spreadsheet CSV checks passed.");
         } finally {
             for (File f : dir.listFiles()) f.delete();
             dir.delete();

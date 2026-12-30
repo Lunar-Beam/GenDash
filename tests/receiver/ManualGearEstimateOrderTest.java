@@ -1,14 +1,14 @@
-package one.ndash;
+package one.gendash;
 
 import static android.os.SystemClock.ms;
 import static com.hkmc.micom.NModeManager.current;
-import static one.ndash.RecoveryTest.*;
-import one.ndash.ConfirmedDctSelector.Receipt;
-import one.ndash.ConfirmedDctSelector.Readout;
-import one.ndash.DctSelectorPreview.Sample;
-import one.ndash.PerformanceTelemetry.FactoryChannel;
-import one.ndash.PerformanceTelemetry.Frame;
-import one.ndash.PerformanceTelemetry.Metric;
+import static one.gendash.RecoveryTest.*;
+import one.gendash.ConfirmedDctSelector.Receipt;
+import one.gendash.ConfirmedDctSelector.Readout;
+import one.gendash.DctSelectorPreview.Sample;
+import one.gendash.PerformanceTelemetry.FactoryChannel;
+import one.gendash.PerformanceTelemetry.Frame;
+import one.gendash.PerformanceTelemetry.Metric;
 
 /** Mixed-speed-poll and RPM receipt order on the actual receiver and estimator. */
 final class ManualGearEstimateOrderTest {
