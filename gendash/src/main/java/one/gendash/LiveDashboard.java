@@ -89,8 +89,10 @@ final class LiveDashboard extends LinearLayout {
         View centre = focus(layout.focus(false), false);
         View featured = focus(layout.focus(true), true);
         for (int i = 4; i < DashboardLayout.SLOTS; i++) {
-            if (i == 6 && wide) style.share(lowerTiles, centre, 32, 6, -1);
-            style.share(lowerTiles, compact(layout.tile(i), true), inputWeight, i == 4 ? 0 : 6, -1);
+            if (i == 6 && wide) style.share(lowerTiles, centre, 34, lowerTiles.getChildCount() == 0 ? 0 : 6, -1);
+            // The other tiles take the width of an empty one.
+            if (layout.tile(i) == DashboardLayout.Tile.EMPTY) continue;
+            style.share(lowerTiles, compact(layout.tile(i), true), inputWeight, lowerTiles.getChildCount() == 0 ? 0 : 6, -1);
         }
         int lowerHeight = wide ? forceHeight : inputHeight;
         style.below(main, lowerTiles, 6, lowerHeight);

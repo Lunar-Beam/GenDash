@@ -230,7 +230,7 @@ final class LookSharePanel extends LinearLayout {
         if (!park.allowed()) return;
         candidate = preset;
         LookCode.Look look = preset.look;
-        MyDashLayout canvas = preset.canvas;
+        MyDashLayout canvas = preset.canvas.shown();
         DashboardPalette colors = look == null ? style.theme : look.custom == null ? DashboardPalette.preset(look.theme) : look.custom.palette();
         DashStyle next = new DashStyle(getContext(), colors, redline);
         LinearLayout swatch = next.panel(12);

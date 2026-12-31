@@ -1,5 +1,6 @@
 // Copyright (C) 2026 TheStarLordz (MDVibeCode7) and NDash contributors.  SPDX-License-Identifier: GPL-3.0-only
 package one.gendash;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.Map;
@@ -83,6 +84,15 @@ final class PerformanceTelemetry {
         Unit defaultUnit() { return units[0]; }
         Unit[] units() { return units.clone(); }
         boolean numeric() { return this != GEAR_SELECTOR; }
+
+        /** The G70 sends torque only as a percentage. Return true here once its scale is known. */
+        boolean onScreen() { return this != POWER && this != TORQUE; }
+
+        static Metric[] shown() {
+            ArrayList<Metric> shown = new ArrayList<>();
+            for (Metric metric : values()) if (metric.onScreen()) shown.add(metric);
+            return shown.toArray(new Metric[0]);
+        }
     }
 
     enum FactoryChannel {

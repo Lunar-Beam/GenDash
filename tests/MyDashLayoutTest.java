@@ -528,8 +528,8 @@ public final class MyDashLayoutTest {
                 "BOOST,TOWER,8,0,4,5,BOTH,MEDIUM,RED,1,1",
                 "OIL,TRACE,0,5,3,3,BOTH,MEDIUM,RED,1,1",
                 "COOLANT,TRACE,3,5,3,3,BOTH,MEDIUM,RED,1,1",
-                "POWER,SEGMENTS,6,5,3,3,BOTH,MEDIUM,RED,1,1",
-                "TORQUE,PEAK_BAR,9,5,3,3,BOTH,MEDIUM,RED,1,1"});
+                "LAT_G,BALANCE,6,5,3,3,BOTH,MEDIUM,RED,1,1",
+                "LONG_G,BALANCE,9,5,3,3,BOTH,MEDIUM,RED,1,1"});
         assertPreset(Preset.TRACK, "Track", new String[]{
                 "RPM,RACE_TACH,0,0,12,2,BOTH,MEDIUM,RED,1,1",
                 "COMBINED_G,G_TRACE,0,2,3,6,BOTH,MEDIUM,RED,1,1",
@@ -538,14 +538,14 @@ public final class MyDashLayoutTest {
                 "BOOST,TRACE,9,2,3,4,BOTH,MEDIUM,RED,1,1",
                 "OIL,PEAK_BAR,3,6,3,2,BOTH,MEDIUM,RED,1,1",
                 "COOLANT,SEGMENTS,6,6,3,2,BOTH,MEDIUM,RED,1,1",
-                "POWER,PEAK_BAR,9,6,3,2,BOTH,MEDIUM,RED,1,1"});
+                "STEERING,BALANCE,9,6,3,2,BOTH,MEDIUM,RED,1,1"});
         assertPreset(Preset.PIT_WALL, "Pit wall", new String[]{
                 "SPEED,DIGITAL,0,0,3,2,BOTH,MEDIUM,RED,1,1",
                 "RPM,SEGMENTS,3,0,4,2,BOTH,MEDIUM,RED,1,1",
                 "BOOST,PEAK_BAR,7,0,3,2,BOTH,MEDIUM,RED,1,1",
                 "DCT,DIGITAL,10,0,2,2,LIVE,MEDIUM,RED,1,0",
-                "POWER,TRACE,0,2,3,2,BOTH,MEDIUM,RED,1,1",
-                "TORQUE,TRACE,3,2,3,2,BOTH,MEDIUM,RED,1,1",
+                "COMBINED_G,TRACE,0,2,3,2,BOTH,MEDIUM,RED,1,1",
+                "TEMP_DELTA,BALANCE,3,2,3,2,BOTH,MEDIUM,RED,1,1",
                 "OIL,PEAK_BAR,6,2,3,2,BOTH,MEDIUM,RED,1,1",
                 "COOLANT,PEAK_BAR,9,2,3,2,BOTH,MEDIUM,RED,1,1",
                 "LAT_G,BALANCE,0,4,3,2,RANGE,MEDIUM,ICE,1,1",
@@ -557,6 +557,12 @@ public final class MyDashLayoutTest {
                 "LAST_100,DIGITAL,6,6,3,2,LIVE,MEDIUM,WHITE,1,0",
                 "BEST_100,DIGITAL,9,6,3,2,LIVE,MEDIUM,AMBER,1,0"});
         require(MyDashLayout.EMPTY.size() == 0, "presets do not change the blank default");
+        MyDashLayout old = MyDashLayout.parse("v1;SPEED,DIGITAL,0,0,2,1;POWER,DIGITAL,2,0,2,1;OIL,DIGITAL,4,0,2,1;TORQUE,DIGITAL,0,1,2,1");
+        require(old.shown().encode().equals("v1;SPEED,DIGITAL,0,0,2,1;OIL,DIGITAL,4,0,2,1"), "a saved layout drops only the hidden gauges");
+        for (Preset preset : Preset.values()) {
+            MyDashLayout layout = MyDashLayout.preset(preset);
+            require(layout.shown() == layout, "no preset uses a hidden gauge");
+        }
     }
 
     private static void assertPreset(Preset preset, String title, String[] tiles) {

@@ -32,7 +32,7 @@ final class MyDashEditor extends LinearLayout {
     private static final String DRAFT = "Not saved";
     private static final String BLOCKED = "Park to edit My Dash. Draft not saved.";
     private static final String NO_MOVE = "No room there. Try a different spot or swap gauges.";
-    private static final Gauge[] GAUGES = Gauge.values();
+    private static final Gauge[] GAUGES = Gauge.shown();
     private static final Adjust[] STEPS = Adjust.values();
 
     private final DashStyle style;

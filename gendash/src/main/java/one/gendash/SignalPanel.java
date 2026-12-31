@@ -22,7 +22,7 @@ final class SignalPanel extends LinearLayout {
     private static final Metric[] POLLED = {Metric.SPEED, Metric.RPM, Metric.GEAR_SELECTOR, Metric.PEDAL_INPUT, Metric.BRAKE_INPUT,
             Metric.STEERING_ANGLE, Metric.BOOST, Metric.G_LONGITUDINAL, Metric.G_LATERAL, Metric.BATTERY_CHARGE};
     private static final Metric[] ENGINE = {Metric.RPM, Metric.BOOST, Metric.OIL_TEMP, Metric.COOLANT_TEMP,
-            Metric.G_LONGITUDINAL, Metric.G_LATERAL, Metric.POWER, Metric.TORQUE};
+            Metric.G_LONGITUDINAL, Metric.G_LATERAL};
     private final List<Reading> readings = new ArrayList<>();
     private final List<FeedRow> feedRows = new ArrayList<>();
     private final TextView feed;
@@ -129,7 +129,7 @@ final class SignalPanel extends LinearLayout {
     private LinearLayout unavailable(DashStyle style) {
         LinearLayout unavailable = style.panel(9);
         unavailable.addView(style.title("No verified source on this firmware", 16));
-        style.below(unavailable, style.label("Actual engaged gear · DCT fluid temperature · Individual tire pressures",
+        style.below(unavailable, style.label("DCT fluid temperature · Individual tire pressures",
                 15, style.theme.dim), 4, -2);
         return unavailable;
     }

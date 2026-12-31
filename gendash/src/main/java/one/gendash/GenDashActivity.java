@@ -36,6 +36,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.text.DateFormat;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.Date;
 import java.util.List;
@@ -322,7 +323,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         steeringDirection = Math.abs(savedDirection) == 1 ? savedDirection : 0;
         MyDashLayout restored = MyDashLayout.parse(preferences.getString(MY_DASH_LAYOUT, null));
         clearMyDashDraft();
-        myCanvas = restored == null ? MyDashLayout.EMPTY : restored;
+        myCanvas = restored == null ? MyDashLayout.EMPTY : restored.shown();
         liveGraphWindow = LiveGraphWindow.restore(preferences.getString(LIVE_GRAPH_WINDOW, null));
         for (Metric metric : Metric.values()) units.set(metric, preferences.getString(unitKey(metric), ""));
         clockBesideMode = preferences.getBoolean(MODE_CLOCK, true);
@@ -2024,7 +2025,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
 
     private void showUnitsAndGraphs(LinearLayout body) {
         style.below(body, layoutChoice("Live graph window", liveGraphWindow.label, this::chooseLiveGraphWindow), 7, -2);
-        Metric[] metrics = Metric.values();
+        Metric[] metrics = Metric.shown();
         int columns = getResources().getConfiguration().screenWidthDp < 460 ? 1 : 2;
         for (int i = 0; i < metrics.length; i += columns) {
             LinearLayout pair = style.row();
@@ -2653,7 +2654,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     private void applySharedPreset(DashPreset preset) {
         if (!lookParked() || documentBusy) return;
         clearMyDashDraft();
-        myCanvas = preset.canvas;
+        myCanvas = preset.canvas.shown();
         SharedPreferences.Editor editor = preferences.edit().putString(MY_DASH_LAYOUT, myCanvas.encode());
         LookCode.Look look = preset.look;
         if (look != null) {
@@ -2722,12 +2723,12 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
                 String name = "Tile " + (slot + 1);
                 DashboardLayout.Tile current = homeLayout.tile(slot);
                 style.share(row, layoutChoice(name, current.label, () -> {
-                    DashboardLayout.Tile[] choices = DashboardLayout.Tile.values();
+                    DashboardLayout.Tile[] choices = DashboardLayout.Tile.shown();
                     String[] labels = new String[choices.length];
                     for (int k = 0; k < choices.length; k++) {
                         labels[k] = choices[k].label + (choices[k] == DashboardLayout.Tile.OCTANE_LEARNING ? " (preview)" : "");
                     }
-                    showDialog(dialogBuilder().setTitle(name).setSingleChoiceItems(labels, current.ordinal(), (window, which) -> {
+                    showDialog(dialogBuilder().setTitle(name).setSingleChoiceItems(labels, Arrays.asList(choices).indexOf(current), (window, which) -> {
                         homeLayout.choose(slot, choices[which]);
                         window.dismiss();
                         saveLayout();
@@ -3656,7 +3657,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     private void showPeakTable(LinearLayout body, boolean narrow) {
         style.below(body, style.label(review.saved() ? date(review.entry) + "  ·  " + DashTime.elapsed(review.to) + "  ·  "
                 + review.series.size() + " samples" : "Since GenDash opened", 18, palette.dim), 0, -2);
-        Metric[] metrics = Metric.values();
+        Metric[] metrics = Metric.shown();
         int columns = narrow ? 2 : 5;
         LinearLayout row = null;
         for (int i = 0; i < metrics.length; i++) {

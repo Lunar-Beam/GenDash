@@ -176,7 +176,7 @@ final class MyDashEditPanel extends LinearLayout {
         for (boolean saved : new boolean[]{false, true}) {
             style.below(list, style.title(saved ? "Saved runs" : "Live readings", 16), 6, -2);
             LinearLayout row = null;
-            for (Gauge g : Gauge.values()) {
+            for (Gauge g : Gauge.shown()) {
                 if (g.saved() != saved) continue;
                 if (row == null || row.getChildCount() == 2) {
                     row = style.row();

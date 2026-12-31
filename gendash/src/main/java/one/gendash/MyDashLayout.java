@@ -1,6 +1,8 @@
 // Copyright (C) 2026 TheStarLordz (MDVibeCode7) and NDash contributors.  SPDX-License-Identifier: GPL-3.0-only
 package one.gendash;
+import java.util.ArrayList;
 import java.util.Arrays;
+import one.gendash.PerformanceTelemetry.Metric;
 
 /** Immutable, ordered dashboard layout; no Android or telemetry dependency. */
 final class MyDashLayout {
@@ -28,6 +30,16 @@ final class MyDashLayout {
 
         boolean saved() { return ordinal() >= LAST_100.ordinal() && ordinal() <= FINISH_QUARTER.ordinal(); }
         boolean numeric() { return this != DCT && !saved(); }
+
+        private boolean onScreen() {
+            return this == POWER ? Metric.POWER.onScreen() : this != TORQUE || Metric.TORQUE.onScreen();
+        }
+
+        static Gauge[] shown() {
+            ArrayList<Gauge> shown = new ArrayList<>();
+            for (Gauge gauge : values()) if (gauge.onScreen()) shown.add(gauge);
+            return shown.toArray(new Gauge[0]);
+        }
     }
 
     enum Face {
@@ -98,8 +110,8 @@ final class MyDashLayout {
                         .put(Gauge.BOOST, Face.TOWER, 8, 0, 4, 5)
                         .put(Gauge.OIL, Face.TRACE, 0, 5, 3, 3)
                         .put(Gauge.COOLANT, Face.TRACE, 3, 5, 3, 3)
-                        .put(Gauge.POWER, Face.SEGMENTS, 6, 5, 3, 3)
-                        .put(Gauge.TORQUE, Face.PEAK_BAR, 9, 5, 3, 3);
+                        .put(Gauge.LAT_G, Face.BALANCE, 6, 5, 3, 3)
+                        .put(Gauge.LONG_G, Face.BALANCE, 9, 5, 3, 3);
             case TRACK:
                 return EMPTY
                         .put(Gauge.RPM, Face.RACE_TACH, 0, 0, 12, 2)
@@ -109,15 +121,15 @@ final class MyDashLayout {
                         .put(Gauge.BOOST, Face.TRACE, 9, 2, 3, 4)
                         .put(Gauge.OIL, Face.PEAK_BAR, 3, 6, 3, 2)
                         .put(Gauge.COOLANT, Face.SEGMENTS, 6, 6, 3, 2)
-                        .put(Gauge.POWER, Face.PEAK_BAR, 9, 6, 3, 2);
+                        .put(Gauge.STEERING, Face.BALANCE, 9, 6, 3, 2);
             case PIT_WALL:
                 return EMPTY
                         .put(Gauge.SPEED, Face.DIGITAL, 0, 0, 3, 2)
                         .put(Gauge.RPM, Face.SEGMENTS, 3, 0, 4, 2)
                         .put(Gauge.BOOST, Face.PEAK_BAR, 7, 0, 3, 2)
                         .put(Gauge.DCT, Face.DIGITAL, 10, 0, 2, 2, Mode.LIVE, Accent.RED, Digits.MEDIUM)
-                        .put(Gauge.POWER, Face.TRACE, 0, 2, 3, 2)
-                        .put(Gauge.TORQUE, Face.TRACE, 3, 2, 3, 2)
+                        .put(Gauge.COMBINED_G, Face.TRACE, 0, 2, 3, 2)
+                        .put(Gauge.TEMP_DELTA, Face.BALANCE, 3, 2, 3, 2)
                         .put(Gauge.OIL, Face.PEAK_BAR, 6, 2, 3, 2)
                         .put(Gauge.COOLANT, Face.PEAK_BAR, 9, 2, 3, 2)
                         .put(Gauge.LAT_G, Face.BALANCE, 0, 4, 3, 2, Mode.RANGE, Accent.ICE, Digits.MEDIUM)
@@ -562,13 +574,20 @@ final class MyDashLayout {
     }
 
     private Gauge otherReading(Gauge current) {
-        for (Gauge gauge : Gauge.values()) {
+        for (Gauge gauge : Gauge.shown()) {
             if (!gauge.numeric()) continue;
             boolean used = false;
             for (Tile tile : tiles) if (tile.gauge == gauge) { used = true; break; }
             if (!used) return gauge;
         }
         return current == Gauge.RPM ? Gauge.SPEED : Gauge.RPM;
+    }
+
+    /** This layout without the gauges that are hidden for now. */
+    MyDashLayout shown() {
+        MyDashLayout result = this;
+        for (int i = size() - 1; i >= 0; i--) if (!tiles[i].gauge.onScreen()) result = result.remove(i);
+        return result;
     }
 
     MyDashLayout remove(int index) {

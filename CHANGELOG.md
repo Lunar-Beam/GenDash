@@ -1,5 +1,12 @@
 # Changelog
 
+## GenDash 0.5.5 · Android build 55
+
+- Power and torque are hidden for now. The G70 sends torque only as a percentage, so they had no real values to show. They are gone from Street, My Dash, Live peaks, units and Signal check.
+- Saved Street layouts keep the place of both tiles for when they return. A saved My Dash page loses them.
+- The other tiles in the bottom row of Street take the space of an empty one.
+- The My Dash presets show G-force, steering or oil and coolant difference instead.
+
 ## GenDash 0.5.4 · Android build 54
 
 - Turbo boost now works on the G70. It comes from the car's own messages, found in a recording from a 2022+ G70.

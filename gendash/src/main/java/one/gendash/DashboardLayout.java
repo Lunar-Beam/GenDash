@@ -1,5 +1,6 @@
 // Copyright (C) 2026 TheStarLordz (MDVibeCode7) and NDash contributors.  SPDX-License-Identifier: GPL-3.0-only
 package one.gendash;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import one.gendash.PerformanceTelemetry.Metric;
 
@@ -17,6 +18,14 @@ final class DashboardLayout {
         final Metric metric;
         final String label;
         Tile(Metric metric, String label) { this.metric = metric; this.label = label; }
+
+        private boolean onScreen() { return metric == null || metric.onScreen(); }
+
+        static Tile[] shown() {
+            ArrayList<Tile> shown = new ArrayList<>();
+            for (Tile tile : values()) if (tile.onScreen()) shown.add(tile);
+            return shown.toArray(new Tile[0]);
+        }
     }
 
     enum Focus {
@@ -55,7 +64,8 @@ final class DashboardLayout {
         return result;
     }
 
-    Tile tile(int index) { return tiles[index]; }
+    /** A hidden tile reads as empty but stays saved, so it returns to its place when it is shown again. */
+    Tile tile(int index) { return tiles[index].onScreen() ? tiles[index] : Tile.EMPTY; }
     Focus focus(boolean large) { return large ? featured : centre; }
 
     void choose(int index, Tile choice) {
