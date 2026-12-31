@@ -3,7 +3,7 @@ package one.gendash;
 /** Display redline is user preference, independent of the existing shift cue. */
 public final class RpmRedlineTest {
     public static void main(String[] args) {
-        require(RpmRedline.DEFAULT_RPM == 6000, "default display marking is 6000");
+        require(RpmRedline.DEFAULT_RPM == 6200, "default display marking is 6200");
         require(RpmRedline.restore(7200) == 7200 && RpmRedline.restore(6700) == 6700, "store exact valid user values");
         for (int invalid : new int[]{-1, 0, 6799, 8000, Integer.MAX_VALUE}) {
             require(RpmRedline.restore(invalid) == RpmRedline.DEFAULT_RPM, "recover an invalid preference safely");
