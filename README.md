@@ -21,7 +21,7 @@ GenDash needs a Standard Gen5W head unit that already runs NEMESIS 1.17 or newer
 
 ## Screenshots
 
-These use a simulated car on a PC, without the Genesis factory pictures or font.
+Screenshots are simulated values using Android SDK
 
 | | |
 | --- | --- |
