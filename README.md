@@ -1,5 +1,8 @@
 # GenDash
 
+[![Downloads](https://img.shields.io/github/downloads/christian45410/GenDash/total)](https://github.com/christian45410/GenDash/releases)
+[![Latest release](https://img.shields.io/github/v/release/christian45410/GenDash)](https://github.com/christian45410/GenDash/releases/latest)
+
 <img src="gendash/packaging/icon.png" width="96" alt="GenDash icon">
 
 Dash gauges for the Genesis G70.
