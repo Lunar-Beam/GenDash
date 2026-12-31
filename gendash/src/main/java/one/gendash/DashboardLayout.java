@@ -13,7 +13,7 @@ final class DashboardLayout {
         POWER(Metric.POWER, "Power est."), TORQUE(Metric.TORQUE, "Torque est."),
         BOOST(Metric.BOOST, "Turbo boost"), LONG_G(Metric.G_LONGITUDINAL, "Long. G"),
         LAT_G(Metric.G_LATERAL, "Lateral G"), PEAK_RPM(Metric.RPM, "Peak RPM"),
-        OCTANE_LEARNING(null, "Octane Learning"), EMPTY(null, "Empty");
+        EMPTY(null, "Empty");
 
         final Metric metric;
         final String label;
@@ -52,7 +52,8 @@ final class DashboardLayout {
         try {
             EnumSet<Tile> used = EnumSet.noneOf(Tile.class);
             for (int i = 0; i < SLOTS; i++) {
-                Tile item = Tile.valueOf(parts[i + 1]);
+                // A tile that GenDash no longer has. Keep the rest of the layout.
+                Tile item = "OCTANE_LEARNING".equals(parts[i + 1]) ? Tile.EMPTY : Tile.valueOf(parts[i + 1]);
                 if (legacy && item == Tile.PEAK_RPM) throw new IllegalArgumentException("Unknown legacy tile");
                 if (item != Tile.EMPTY && !used.add(item)) throw new IllegalArgumentException("Duplicate tile");
                 result.tiles[i] = legacy && i == OLD_CHARGE_SLOT && item == Tile.CHARGE ? Tile.PEAK_RPM : item;

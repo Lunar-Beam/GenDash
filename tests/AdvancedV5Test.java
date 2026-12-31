@@ -88,7 +88,7 @@ public final class AdvancedV5Test {
         for (int i=5; i<=9; i++) require(check[i].isEmpty(), "unsupported firmware may not leak fields");
     }
     private static void thermal(AdvancedLog a, long time, int oil, int coolant) {
-        a.temperature(time, PerformanceTelemetry.nModeTemperatures(new byte[]{(byte) oil,(byte) coolant}));
+        a.temperature(time, PerformanceTelemetry.engineTemperatures(new byte[]{(byte) oil,(byte) coolant}));
     }
     private static void verifyConflictingRangeRetiresDriveContext() {
         for (int range = 0; range <= 2; range++) {
@@ -226,13 +226,13 @@ public final class AdvancedV5Test {
     private static void verifyVisiblePaddle() {
         GearFeedback feedback = new GearFeedback();
         AdvancedLog log = AdvancedLogTest.start(feedback, PRODUCT, 0);
-        DctSelectorPreview preview = new DctSelectorPreview();
-        ConfirmedDctSelector.Receipt main = new ConfirmedDctSelector.Receipt();
-        ConfirmedDctSelector.Receipt receipt = new ConfirmedDctSelector.Receipt();
+        SelectorPreview preview = new SelectorPreview();
+        ConfirmedSelector.Receipt main = new ConfirmedSelector.Receipt();
+        ConfirmedSelector.Receipt receipt = new ConfirmedSelector.Receipt();
         byte[] drive = gear(5, 4, 4, 8, 1), paddle = gear(12, 3, 3, 8, 1);
         preview.accept(drive, 10, preview.parkSnapshot(), 10); log.gear(10, drive);
         preview.accept(paddle, 20, preview.parkSnapshot(), 20); log.gear(20, paddle);
-        log.display(21, ConfirmedDctSelector.Readout.UNAVAILABLE, preview.sample(21, 3, receipt), -1, main, receipt);
+        log.display(21, ConfirmedSelector.Readout.UNAVAILABLE, preview.sample(21, 3, receipt), -1, main, receipt);
         poll(log, 25);
         Frame neutral = Frame.fromValues(new Metric[]{Metric.GEAR_SELECTOR}, new float[]{2});
         log.poll(275, neutral, 275, 2, Float.NaN);
@@ -308,7 +308,7 @@ public final class AdvancedV5Test {
             log.gear(200, gear(5, 1, 1, 8, 1));
             log.gear(201, gear(12, 3, 3, 8, 1));
             // Later by receiver entry, but the preceding callback sampled its clock last.
-            log.gear(200, gear(code, 4, 4, 8, 1), true, DctSelectorPreview.Veto.SUPERSEDED, true);
+            log.gear(200, gear(code, 4, 4, 8, 1), true, SelectorPreview.Veto.SUPERSEDED, true);
             poll(log, 210);
             log.gear(220, gear(12, 6, 6, 8, 1)); poll(log, 460);
             log.gear(470, gear(5, 1, 1, 8, 1)); log.gear(480, gear(12, 2, 2, 8, 1)); poll(log, 710);
@@ -361,7 +361,7 @@ public final class AdvancedV5Test {
     }
     private static void verifyInventoryAndStorage() throws Exception {
         GearFeedback feedback = new GearFeedback();
-        AdvancedLog a = feedback.startAdvanced(OctaneEvidence.Phase.UNMARKED, OctaneEvidence.CalibrationNote.UNKNOWN,
+        AdvancedLog a = feedback.startAdvanced(LogNotes.Phase.UNMARKED, LogNotes.CalibrationNote.UNKNOWN,
                 PRODUCT, BUILD, 10, "one.gendash", 36);
         require(a != null,"begin capture");
         a.inventory("", CaptureCandidates.scan(FakeHscan.class.getClassLoader(), FakeHscan.class.getName(), "missing.BCM"), 11);
@@ -456,7 +456,7 @@ public final class AdvancedV5Test {
             AdvancedLog log = AdvancedLogTest.start(feedback, PRODUCT, 0);
             log.gear(100, gear(5, 1, 1, 8, 1));
             log.gear(201, gear(12, 2, 2, 8, 1));
-            log.gear(200, gear(code, 4, 4, 8, 1), true, DctSelectorPreview.Veto.NONE, false);
+            log.gear(200, gear(code, 4, 4, 8, 1), true, SelectorPreview.Veto.NONE, false);
             log.gear(199, gear(8, 7, 7, 8, 1)); // A timestamp-only client still cannot roll back.
             poll(log, 210);
             log.gear(700, gear(12, 6, 6, 8, 1)); poll(log, 710);
@@ -474,15 +474,15 @@ public final class AdvancedV5Test {
 
     private static void receiptBoundaries() {
         CaptureEvidence direct = new CaptureEvidence(true);
-        direct.gear(5, 41, 5, 1, 1, 8, 1, DctSelectorPreview.Veto.NONE, false);
-        direct.gear(4, 41, 6, 1, 1, 8, 1, DctSelectorPreview.Veto.NONE, false);
-        direct.gear(6, 41, 12, 3, 3, 8, 1, DctSelectorPreview.Veto.NONE, false);
+        direct.gear(5, 41, 5, 1, 1, 8, 1, SelectorPreview.Veto.NONE, false);
+        direct.gear(4, 41, 6, 1, 1, 8, 1, SelectorPreview.Veto.NONE, false);
+        direct.gear(6, 41, 12, 3, 3, 8, 1, SelectorPreview.Veto.NONE, false);
         direct.poll(10, false, Float.NaN, null, "LIVE", false, -1, false);
         require(direct.counts().contains("paddle_candidate_rows=1\n"), "timestamp-only classification must not rewind");
         GearFeedback feedback = new GearFeedback();
         AdvancedLog log = AdvancedLogTest.start(feedback, PRODUCT, 100);
         log.gear(101, gear(5, 1, 1, 8, 1));
-        log.gear(100, gear(8, 2, 2, 8, 1), true, DctSelectorPreview.Veto.NONE, true);
+        log.gear(100, gear(8, 2, 2, 8, 1), true, SelectorPreview.Veto.NONE, true);
         log.gear(102, gear(12, 6, 6, 8, 1)); poll(log, 103);
         feedback.stop(110, GearFeedback.End.USER);
         selector(feedback.text(), 3, "PADDLE_CONTEXT_UNCONFIRMED", "");
@@ -493,12 +493,12 @@ public final class AdvancedV5Test {
     private static void expiredReturnAtConsent() {
         GearFeedback feedback = new GearFeedback();
         AdvancedLog log = AdvancedLogTest.start(feedback, PRODUCT, 100);
-        DctSelectorPreview preview = new DctSelectorPreview();
+        SelectorPreview preview = new SelectorPreview();
         byte[] drive = gear(5, 1, 1, 8, 1), later = gear(5, 4, 4, 8, 1);
         preview.receive(drive, 150, preview.parkSnapshot(), 150, false, log.receiptOwner);
         log.gear(150, drive);
         // The newest entry sampled on the consent tick. Only its refusal may reach this capture.
-        DctSelectorPreview.Decision decision = preview.receive(later, 100, preview.parkSnapshot(), 600, false, log.receiptOwner);
+        SelectorPreview.Decision decision = preview.receive(later, 100, preview.parkSnapshot(), 600, false, log.receiptOwner);
         log.gear(100, later, true, decision.veto, false);
         log.gear(601, gear(12, 6, 6, 8, 1)); poll(log, 602);
         feedback.stop(603, GearFeedback.End.USER);
@@ -512,16 +512,16 @@ public final class AdvancedV5Test {
             GearFeedback feedback = new GearFeedback();
             AdvancedLog log = AdvancedLogTest.start(feedback, PRODUCT, 0);
             Frame drive = Frame.fromValues(new Metric[]{Metric.GEAR_SELECTOR}, new float[]{3});
-            ConfirmedDctSelector.Receipt auto = new ConfirmedDctSelector.Receipt();
+            ConfirmedSelector.Receipt auto = new ConfirmedSelector.Receipt();
             log.poll(120, drive, 120, 5, Float.NaN);
             if (callback) {
-                DctSelectorPreview p = new DctSelectorPreview();
+                SelectorPreview p = new SelectorPreview();
                 p.accept(gear(5, 1, 1, 8, 1), 120, p.parkSnapshot(), 120);
-                require(p.sample(120, 3, auto) == DctSelectorPreview.Sample.DRIVE, "folded D");
+                require(p.sample(120, 3, auto) == SelectorPreview.Sample.DRIVE, "folded D");
                 p.accept(gear(change ? 8 : 5, 3, 3, 8, 1), 120, p.parkSnapshot(), 120);
             }
-            log.display(120, ConfirmedDctSelector.Readout.DRIVE, DctSelectorPreview.Sample.OFF,
-                    120, new ConfirmedDctSelector.Receipt(), auto);
+            log.display(120, ConfirmedSelector.Readout.DRIVE, SelectorPreview.Sample.OFF,
+                    120, new ConfirmedSelector.Receipt(), auto);
             if (!callback) log.poll(120, change ? Frame.fromValues(new Metric[]{Metric.GEAR_SELECTOR}, new float[]{2}) : drive,
                     120, change ? 6 : 5, Float.NaN);
             log.poll(370, MOVING, 370, 0, Float.NaN);
@@ -556,15 +556,15 @@ public final class AdvancedV5Test {
         for (boolean previewOnly : new boolean[]{true, false}) for (boolean change : new boolean[]{true, false}) {
             GearFeedback feedback = new GearFeedback();
             AdvancedLog log = AdvancedLogTest.start(feedback, previewOnly ? "other" : PRODUCT, 0);
-            ConfirmedDctSelector selector = new ConfirmedDctSelector(!previewOnly);
-            DctSelectorPreview preview = new DctSelectorPreview();
-            ConfirmedDctSelector.Receipt main = new ConfirmedDctSelector.Receipt(), auto = new ConfirmedDctSelector.Receipt();
+            ConfirmedSelector selector = new ConfirmedSelector(!previewOnly);
+            SelectorPreview preview = new SelectorPreview();
+            ConfirmedSelector.Receipt main = new ConfirmedSelector.Receipt(), auto = new ConfirmedSelector.Receipt();
             byte[] mask = new byte[16]; Arrays.fill(mask, 12, 16, (byte) 1);
             selector.acceptProfile(1, mask, 1);
             byte[] m = gear(8, 3, 3, 8, 1), next = change ? gear(6, 0, 0, 8, 1) : m;
             selector.accept(m, 10); preview.accept(m, 10, preview.parkSnapshot(), 10); log.gear(10, m);
             log.display(11, selector.dashboardReadout(11, Float.NaN, false, false, main),
-                    previewOnly ? preview.sample(11, Float.NaN, auto) : DctSelectorPreview.Sample.OFF, -1, main, auto);
+                    previewOnly ? preview.sample(11, Float.NaN, auto) : SelectorPreview.Sample.OFF, -1, main, auto);
             selector.accept(next, 12); preview.accept(next, 12, preview.parkSnapshot(), 12); log.gear(12, next);
             selector.accept(m, 13); preview.accept(m, 13, preview.parkSnapshot(), 13); log.gear(13, m);
             poll(log, 20); feedback.stop(21, GearFeedback.End.USER);
@@ -581,8 +581,8 @@ public final class AdvancedV5Test {
                 for (int range : new int[]{1, 2, 0, 3}) for (boolean sample : new boolean[]{false, true}) {
             GearFeedback feedback = new GearFeedback();
             AdvancedLog log = AdvancedLogTest.start(feedback, matched ? PRODUCT : "other", 0);
-            DctSelectorPreview preview = new DctSelectorPreview();
-            ConfirmedDctSelector.Receipt main = new ConfirmedDctSelector.Receipt(), auto = new ConfirmedDctSelector.Receipt();
+            SelectorPreview preview = new SelectorPreview();
+            ConfirmedSelector.Receipt main = new ConfirmedSelector.Receipt(), auto = new ConfirmedSelector.Receipt();
             if (code == 0) preview.updatePark(90);
             if (code == 12) {
                 byte[] drive = gear(5, 1, 1, 8, 1);
@@ -590,9 +590,9 @@ public final class AdvancedV5Test {
             }
             byte[] packet = gear(code, 3, 3, 8, 1);
             preview.accept(packet, 100, preview.parkSnapshot(), 100); log.gear(100, packet);
-            DctSelectorPreview.Sample shown = preview.sample(101, Float.NaN, auto);
-            require(shown != DctSelectorPreview.Sample.UNAVAILABLE && shown != DctSelectorPreview.Sample.OFF, "visible control");
-            log.display(101, ConfirmedDctSelector.Readout.UNAVAILABLE, shown, -1, main, auto);
+            SelectorPreview.Sample shown = preview.sample(101, Float.NaN, auto);
+            require(shown != SelectorPreview.Sample.UNAVAILABLE && shown != SelectorPreview.Sample.OFF, "visible control");
+            log.display(101, ConfirmedSelector.Readout.UNAVAILABLE, shown, -1, main, auto);
             int matching = code == 0 ? 0 : code == 6 ? 2 : code == 7 ? 1 : 3;
             float parked = range == 0 ? 1 : Float.NaN;
             Frame frame = Frame.fromValues(new Metric[]{Metric.SPEED, Metric.GEAR_SELECTOR}, new float[]{0, range});

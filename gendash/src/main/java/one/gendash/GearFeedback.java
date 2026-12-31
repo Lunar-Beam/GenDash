@@ -9,7 +9,7 @@ import one.gendash.PerformanceTelemetry.Metric;
 /** A bounded, local, opt-in drive report. No I/O, wall clock, or raw frame storage. */
 final class GearFeedback {
     static final String HEADER = "GenDash gear feedback v1\n";
-    static final String APP_VERSION = "0.5.6";
+    static final String APP_VERSION = "0.5.7";
     static final int DURATION_MINUTES = 20;
     static final long DURATION_MS = 60_000L * DURATION_MINUTES;
     private static final long GEAR_STEP_MS = 125;
@@ -24,7 +24,7 @@ final class GearFeedback {
             + "g_long_x1000,g_lat_x1000,power_hp_x1000,torque_lbft_x1000,battery_soc_pct_x1000,"
             + "drive_mode_raw,drive_profile_mask,drive_profile_age_ms,gear_callback_age_ms,dct_qualification,dct_readout";
     enum Transmission {
-        DCT("dct", "DCT"), MANUAL("manual", "6MT (clutch pedal)"), UNSPECIFIED("unspecified", "Automatic / not sure");
+        AUTOMATIC("automatic", "Automatic"), UNSPECIFIED("unspecified", "Not sure");
         final String id, label;
         Transmission(String id, String label) { this.id = id; this.label = label; }
         @Override public String toString() { return label; }
@@ -41,13 +41,11 @@ final class GearFeedback {
     // has its own scope too; null always means no selector consumer at entry.
     static final class SelectorScope {
         final AdvancedLog log;
-        final ConfirmedDctSelector.Receipt.Owner receiptOwner;
-        private final ManualGearCapture manual;
+        final ConfirmedSelector.Receipt.Owner receiptOwner;
 
-        private SelectorScope(AdvancedLog log, ManualGearCapture manual) {
+        private SelectorScope(AdvancedLog log) {
             this.log = log;
-            this.manual = manual;
-            receiptOwner = log == null ? new ConfirmedDctSelector.Receipt.Owner() : log.receiptOwner;
+            receiptOwner = log == null ? new ConfirmedSelector.Receipt.Owner() : log.receiptOwner;
         }
     }
 
@@ -62,11 +60,9 @@ final class GearFeedback {
     private boolean decodeGear;
     private boolean expanded;
     private ModeScope modeScope;
-    private ConfirmedDctSelector.ProfileEvent modeProfile;
+    private ConfirmedSelector.ProfileEvent modeProfile;
     private int modeRaw = -1;
     private StringBuilder body;
-    private volatile ManualGearCapture manualTest;
-    private OctaneEvidence octane;
     private volatile AdvancedLog advanced;
 
     // Input to the foreground selector, not capture state. The factory observation and
@@ -82,7 +78,7 @@ final class GearFeedback {
         @Override public synchronized void begin(long at, Frame frame) {
             observation = at;
             range = frame.get(Metric.GEAR_SELECTOR);
-            awaitingRange = DctSelectorPreview.knownRange(range);
+            awaitingRange = SelectorPreview.knownRange(range);
         }
 
         synchronized boolean deferToRange() {
@@ -109,25 +105,25 @@ final class GearFeedback {
 
     AdvancedLog advancedScope() { return advanced; }
 
-    AdvancedLog startAdvanced(OctaneEvidence.Phase phase, OctaneEvidence.CalibrationNote calibration,
+    AdvancedLog startAdvanced(LogNotes.Phase phase, LogNotes.CalibrationNote calibration,
                              String product, String build, long now) {
         return startAdvanced(phase, calibration, product, build, now, null, -1);
     }
-    synchronized AdvancedLog startAdvanced(OctaneEvidence.Phase phase, OctaneEvidence.CalibrationNote calibration,
+    synchronized AdvancedLog startAdvanced(LogNotes.Phase phase, LogNotes.CalibrationNote calibration,
                                            String product, String build, long now, String appPackage, int appBuild) {
-        return startAdvanced(phase, OctaneEvidence.DriveModeNote.UNKNOWN, calibration, product, build, now,
+        return startAdvanced(phase, LogNotes.DriveModeNote.UNKNOWN, calibration, product, build, now,
                 appPackage, appBuild, Transmission.UNSPECIFIED, UnifiedEvidence.Device.UNKNOWN);
     }
 
-    synchronized AdvancedLog startAdvanced(OctaneEvidence.Phase phase, OctaneEvidence.DriveModeNote mode,
-                                           OctaneEvidence.CalibrationNote calibration, String product, String build,
+    synchronized AdvancedLog startAdvanced(LogNotes.Phase phase, LogNotes.DriveModeNote mode,
+                                           LogNotes.CalibrationNote calibration, String product, String build,
                                            long now, String appPackage, int appBuild, Transmission choice, UnifiedEvidence.Device device) {
         if (phase == null || mode == null || calibration == null || choice == null || device == null
                 || !begin(choice, product, build, now, false)) return null;
         modeScope = new ModeScope(); // Named factory mode field is independent of raw gearbox layout.
-        advanced = new AdvancedLog(now, decodeGear && choice != Transmission.MANUAL,
+        advanced = new AdvancedLog(now, decodeGear,
                 phase, mode, calibration, appPackage, appBuild, choice, this.product, this.build, device, factoryObservation);
-        selectorScope = new SelectorScope(advanced, null);
+        selectorScope = new SelectorScope(advanced);
         return advanced;
     }
 
@@ -148,34 +144,26 @@ final class GearFeedback {
 
     synchronized void pollAdvanced(long now, Frame frame, long at, float rawSelector, float park,
                                    FactoryGetter.Status selectorStatus, FactoryGetter.Status parkStatus,
-                                   FactoryGetter.Status batteryStatus, String hscanStatus, ConfirmedDctSelector.Detection detection) {
+                                   FactoryGetter.Status batteryStatus, String hscanStatus, ConfirmedSelector.Detection detection) {
         if (advanced != null && advanced.full()) stop(now, End.ROW_LIMIT);
         else if (advanced != null && inside(now)) advanced.poll(now, frame, at, rawSelector, park,
                 selectorStatus, parkStatus, batteryStatus, hscanStatus, detection);
     }
 
     boolean active() { return capturing; }
-    synchronized boolean legacyActive() { return capturing && manualTest == null && octane == null && advanced == null; }
-    synchronized boolean manualTestActive() { return manualTest != null; }
-    synchronized boolean octaneActive() { return octane != null; }
+    synchronized boolean legacyActive() { return capturing && advanced == null; }
     synchronized boolean expanded() { return legacyActive() && expanded; }
     synchronized String text() { return finished; }
-    ManualGearCapture manualTestScope() { return manualTest; }
-
-    void sealManualTest(long now) {
-        ManualGearCapture scope = manualTest;
-        if (scope != null) scope.seal(now);
-    }
 
     synchronized ModeScope modeScope(long now) {
         return modeScope != null && inside(now) ? modeScope : null;
     }
 
-    void recordMode(ModeScope scope, ConfirmedDctSelector.ProfileEvent profile, int raw) {
+    void recordMode(ModeScope scope, ConfirmedSelector.ProfileEvent profile, int raw) {
         if (profile != null) recordMode(scope, profile, raw, profile.observedAt);
     }
 
-    void recordMode(ModeScope scope, ConfirmedDctSelector.ProfileEvent profile, int raw, long receivedAt) {
+    void recordMode(ModeScope scope, ConfirmedSelector.ProfileEvent profile, int raw, long receivedAt) {
         recordMode(scope, profile, raw, receivedAt, false);
     }
 
@@ -183,11 +171,11 @@ final class GearFeedback {
         if (scope != null && scope == modeScope && advanced != null) advanced.rejectedProfile(at);
     }
 
-    void recordModeNs(ModeScope scope, ConfirmedDctSelector.ProfileEvent profile, int raw, long receivedNs) {
+    void recordModeNs(ModeScope scope, ConfirmedSelector.ProfileEvent profile, int raw, long receivedNs) {
         recordMode(scope, profile, raw, receivedNs, true);
     }
 
-    private synchronized void recordMode(ModeScope scope, ConfirmedDctSelector.ProfileEvent profile, int raw,
+    private synchronized void recordMode(ModeScope scope, ConfirmedSelector.ProfileEvent profile, int raw,
                                          long receivedAt, boolean nanos) {
         if (scope == null || scope != modeScope || profile == null || !inside(profile.observedAt)) return;
         if (advanced != null) {
@@ -244,7 +232,7 @@ final class GearFeedback {
 
     synchronized boolean start(Transmission type, String product, String build, long now, boolean includeExpanded) {
         if (!begin(type, product, build, now, includeExpanded)) return false;
-        selectorScope = new SelectorScope(null, null);
+        selectorScope = new SelectorScope(null);
         return true;
     }
 
@@ -257,7 +245,7 @@ final class GearFeedback {
         expanded = includeExpanded;
         this.product = firmwareToken(product);
         this.build = firmwareToken(build);
-        decodeGear = ConfirmedDctSelector.matchesFirmware(this.product, this.build);
+        decodeGear = ConfirmedSelector.matchesFirmware(this.product, this.build);
         modeScope = expanded && decodeGear ? new ModeScope() : null;
         finished = lastGear = null;
         body = new StringBuilder(2048);
@@ -265,46 +253,13 @@ final class GearFeedback {
         return true;
     }
 
-    synchronized boolean startManualTest(String product, String build, long now, int appBuild) {
-        if (capturing || finished != null || now < 0) return false;
-        manualTest = new ManualGearCapture(now, product, build, appBuild);
-        selectorScope = new SelectorScope(null, manualTest);
-        capturing = true;
-        return true;
-    }
-
-    synchronized ManualGearCapture.Snapshot manualTestSnapshot(long now) {
-        if (manualTest == null) return null;
-        ManualGearCapture.Snapshot snapshot = manualTest.snapshot(now);
-        return snapshot.feed == ManualGearCapture.Feed.ENDED ? null : snapshot;
-    }
-
-    synchronized int manualElapsedSeconds(long now) {
-        return manualTest == null ? -1 : manualTest.elapsedSeconds(now);
-    }
-
-    synchronized void pollManual(long now, float kmh, long speedAt, float rpm, long rpmAt) {
-        if (manualTest == null) return;
-        manualTest.poll(now, kmh, speedAt, rpm, rpmAt);
-    }
-
     synchronized void selectorPacket(SelectorScope owner, long now, long receivedAt, byte[] packet) {
         if (owner == null || owner != selectorScope || owner.log != null || receivedAt > now) return;
-        if (owner.manual == null && receivedAt <= started) return;
-        packet(owner.manual == null ? receivedAt : now, receivedAt, packet, owner.manual);
+        if (receivedAt > started) packet(receivedAt, packet);
     }
 
-    void packet(long now, byte[] packet) { packet(now, now, packet); }
-
-    void packet(long now, long receivedAt, byte[] packet) { packet(now, receivedAt, packet, manualTestScope()); }
-
-    synchronized void packet(long now, long receivedAt, byte[] packet, ManualGearCapture scope) {
-        if (octane != null || advanced != null) return;
-        if (scope != null || manualTest != null) {
-            if (scope != null && scope == manualTest && receivedAt <= now) scope.accept(packet, receivedAt);
-            return;
-        }
-        if (now < lastPacket || !inside(now)) return;
+    synchronized void packet(long now, byte[] packet) {
+        if (advanced != null || now < lastPacket || !inside(now)) return;
         lastPacket = now;
         if (packets < Integer.MAX_VALUE) packets++;
         if (lastGearAt >= 0 && now - lastGearAt < GEAR_STEP_MS) return;
@@ -341,8 +296,8 @@ final class GearFeedback {
     }
 
     synchronized void poll(long now, float rawSelector, float rawPark, float kmh, float rpm, long rpmAge, Frame extra,
-                           ConfirmedDctSelector.Diagnostic diagnostic) {
-        if (octane != null || advanced != null || !inside(now) || (lastPoll >= 0 && now - lastPoll < POLL_STEP_MS)) return;
+                           ConfirmedSelector.Diagnostic diagnostic) {
+        if (advanced != null || !inside(now) || (lastPoll >= 0 && now - lastPoll < POLL_STEP_MS)) return;
         lastPoll = now;
         if (!reserve(now)) return;
         body.append("poll,").append(now - started).append(',');
@@ -378,46 +333,19 @@ final class GearFeedback {
         body.append('\n');
     }
 
-    synchronized OctaneEvidence startOctane(OctaneEvidence.Phase phase, OctaneEvidence.DriveModeNote driveMode,
-                                            OctaneEvidence.CalibrationNote calibration, String product, String build, long now) {
-        if (phase == null || driveMode == null || calibration == null
-                || !begin(Transmission.UNSPECIFIED, product, build, now, false)) return null;
-        return octane = new OctaneEvidence(phase, driveMode, calibration);
-    }
-
-    synchronized void acceptOctaneInventory(OctaneEvidence scope, String inventory, long now) {
-        if (scope != null && scope == octane && inside(now) && scope.inventory == null) scope.inventory = inventory;
-    }
-
-    synchronized void pollOctane(long now, Frame hscan, long hscanAt, Frame power, long powerAt) {
-        if (octane == null || !inside(now) || (lastPoll >= 0 && now - lastPoll < OctaneEvidence.CADENCE_MS) || !reserve(now)) return;
-        lastPoll = now;
-        OctaneEvidence.appendPoll(body, started, now, hscan, hscanAt, power, powerAt);
-    }
-
     synchronized void tick(long now) {
         if (advanced != null && advanced.full()) stop(now, End.ROW_LIMIT);
-        else if (manualTest == null) inside(now);
-        else {
-            manualTest.tick(now);
-            finishClosedManualTest();
-        }
+        else inside(now);
     }
 
     synchronized void stop(long now, End reason) {
         if (!capturing) return;
-        if (manualTest != null) {
-            manualTest.finish(reason, now);
-            finishClosedManualTest();
-            return;
-        }
         selectorScope = null;
         long elapsed = Math.max(0, Math.min(DURATION_MS, now - started));
         if (advanced != null) {
             finished = advanced.report(product, build, now, advanced.full() ? End.ROW_LIMIT : advanced.expired(now) ? End.TIME_LIMIT : reason);
             advanced = null;
-        } else if (octane != null) finished = octane.report(product, build, elapsed, reason, rows, body);
-        else finished = HEADER + "app_version=" + APP_VERSION + "\nproduct=" + product + "\nfirmware=" + build
+        } else finished = HEADER + "app_version=" + APP_VERSION + "\nproduct=" + product + "\nfirmware=" + build
                 + "\ntransmission=" + transmission.id + "\nscope=" + (expanded ? "expanded" : "gear")
                 + "\noem_gear_decode=" + (decodeGear ? "matched" : "length_only")
                 + "\nduration_ms=" + elapsed + "\nstop=" + reason.id + "\npackets=" + packets + "\nrows=" + rows
@@ -430,16 +358,7 @@ final class GearFeedback {
                 + body;
         body = null;
         lastGear = null;
-        octane = null;
         clearMode();
-        capturing = false;
-    }
-
-    private void finishClosedManualTest() {
-        if (manualTest.isOpen()) return;
-        selectorScope = null;
-        finished = manualTest.report();
-        manualTest = null;
         capturing = false;
     }
 
@@ -453,8 +372,6 @@ final class GearFeedback {
         if (advanced != null) advanced.seal();
         advanced = null;
         capturing = false;
-        manualTest = null;
-        octane = null;
         body = null;
         lastGear = null;
         clearMode();
@@ -462,7 +379,7 @@ final class GearFeedback {
     }
 
     private boolean inside(long now) {
-        if (!capturing || manualTest != null || now < started) return false;
+        if (!capturing || now < started) return false;
         if (advanced != null ? !advanced.expired(now) : now - started < DURATION_MS) return true;
         stop(now, End.TIME_LIMIT);
         return false;

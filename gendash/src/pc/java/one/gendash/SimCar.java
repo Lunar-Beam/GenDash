@@ -21,7 +21,7 @@ public final class SimCar {
 
     private SimCar(Scene scene, double t) {
         signal = scene != Scene.LOST || t % 25 < 12;
-        performance = scene != Scene.G70; // A real G70 sent temperatures but no other N Mode packets.
+        performance = scene != Scene.G70; // A real G70 sent temperatures but no other engine packets.
         park = handbrake = scene == Scene.PARKED;
         manual = scene == Scene.G70 && t % 40 > 20; // Half the time with the paddles.
         mode = scene == Scene.G70 && t < 10 ? -1 : scene == Scene.PULL || scene == Scene.G70 ? 1 : 0; // Not announced yet, Sport, Normal.
@@ -68,7 +68,7 @@ public final class SimCar {
     public int pedal() { return (int) Math.round(load * 200); }
     public int brake() { return longitudinal < -0.05 ? (int) Math.round(-longitudinal * 100) : 0; }
 
-    /** The inverse of PerformanceTelemetry.nModePower and NModeOutput.acceptPower. */
+    /** The inverse of PerformanceTelemetry.enginePower and EngineOutput.acceptPower. */
     public byte[] powerPacket() {
         int engine = (int) Math.round(rpm * 4);
         int pressure = (int) Math.round((boost * 68.94757 + AMBIENT_MBAR) / 1.322);
@@ -104,7 +104,7 @@ public final class SimCar {
         return bundle;
     }
 
-    /** The inverse of PerformanceTelemetry.nModeTemperatures. */
+    /** The inverse of PerformanceTelemetry.engineTemperatures. */
     public byte[] temperaturePacket() {
         return new byte[] {(byte) Math.round((oil + 40) / 0.75), (byte) Math.round((coolant + 48) / 0.75)};
     }

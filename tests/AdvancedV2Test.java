@@ -14,26 +14,26 @@ final class AdvancedV2Test {
     private static void rejectedCallback() {
         GearFeedback g = new GearFeedback();
         AdvancedLog a = AdvancedLogTest.start(g, "other", 0);
-        ConfirmedDctSelector main = new ConfirmedDctSelector(false);
-        DctSelectorPreview preview = new DctSelectorPreview();
+        ConfirmedSelector main = new ConfirmedSelector(false);
+        SelectorPreview preview = new SelectorPreview();
         byte[] drive = packet(5);
         main.accept(drive, 1000);
         preview.accept(drive, 1000, preview.parkSnapshot(), 1000);
         a.gear(1000, drive);
         byte[] reverse = packet(7);
-        DctSelectorPreview.ParkSnapshot queued = preview.parkSnapshot();
+        SelectorPreview.ParkSnapshot queued = preview.parkSnapshot();
         preview.retireConflict(3); // Agreeing HSCAN D stamped 980 arrives while R is queued.
         main.accept(reverse, 1015);
         require(!preview.accept(reverse, 1015, queued, 1040), "queued R must be rejected");
         a.gear(1015, reverse);
-        ConfirmedDctSelector.Receipt mainReceipt = new ConfirmedDctSelector.Receipt();
-        ConfirmedDctSelector.Receipt previewReceipt = new ConfirmedDctSelector.Receipt();
-        ConfirmedDctSelector.Readout shown = main.dashboardReadout(1490, 3, true, false, mainReceipt);
-        require(shown == ConfirmedDctSelector.Readout.DRIVE && preview.sample(1490, 3, previewReceipt) == DctSelectorPreview.Sample.DRIVE,
+        ConfirmedSelector.Receipt mainReceipt = new ConfirmedSelector.Receipt();
+        ConfirmedSelector.Receipt previewReceipt = new ConfirmedSelector.Receipt();
+        ConfirmedSelector.Readout shown = main.dashboardReadout(1490, 3, true, false, mainReceipt);
+        require(shown == ConfirmedSelector.Readout.DRIVE && preview.sample(1490, 3, previewReceipt) == SelectorPreview.Sample.DRIVE,
                 "both displayed sources still agree at render");
         require(mainReceipt.forLabel("D") == -1 && previewReceipt.forLabel("D") == 1000,
                 "only the original automatic D supplied a qualifying callback");
-        a.display(1490, shown, DctSelectorPreview.Sample.OFF, 980, mainReceipt, previewReceipt);
+        a.display(1490, shown, SelectorPreview.Sample.OFF, 980, mainReceipt, previewReceipt);
         a.poll(1500, PerformanceTelemetry.vehicleUnavailable(), 980, 3, 0);
         g.stop(1501, GearFeedback.End.USER);
         String row = g.text().split("\npoll,")[1].split("\n")[0];
@@ -47,21 +47,21 @@ final class AdvancedV2Test {
         PerformanceTelemetry.Frame hscan = PerformanceTelemetry.Frame.fromValues(
                 new PerformanceTelemetry.Metric[]{PerformanceTelemetry.Metric.GEAR_SELECTOR}, new float[]{3});
         float legacy = hscan.get(PerformanceTelemetry.Metric.GEAR_SELECTOR);
-        ConfirmedDctSelector main = new ConfirmedDctSelector(false);
-        ConfirmedDctSelector.Receipt mainReceipt = new ConfirmedDctSelector.Receipt();
-        ConfirmedDctSelector.Receipt previewReceipt = new ConfirmedDctSelector.Receipt();
-        ConfirmedDctSelector.Readout drive = main.dashboardReadout(685, legacy, true, false, mainReceipt);
-        DctSelectorPreview.Sample off = DctSelectorPreview.Sample.OFF;
+        ConfirmedSelector main = new ConfirmedSelector(false);
+        ConfirmedSelector.Receipt mainReceipt = new ConfirmedSelector.Receipt();
+        ConfirmedSelector.Receipt previewReceipt = new ConfirmedSelector.Receipt();
+        ConfirmedSelector.Readout drive = main.dashboardReadout(685, legacy, true, false, mainReceipt);
+        SelectorPreview.Sample off = SelectorPreview.Sample.OFF;
         byte[] packet = packet(5);
-        DctSelectorPreview preview = new DctSelectorPreview();
+        SelectorPreview preview = new SelectorPreview();
         preview.accept(packet, 674, preview.parkSnapshot(), 674);
-        require(drive == ConfirmedDctSelector.Readout.DRIVE && preview.sample(685, legacy, previewReceipt) == DctSelectorPreview.Sample.DRIVE,
+        require(drive == ConfirmedSelector.Readout.DRIVE && preview.sample(685, legacy, previewReceipt) == SelectorPreview.Sample.DRIVE,
                 "fixture must supply two agreeing Drive readings");
         a.gear(674, packet);
         // The agreeing automatic D was merged into the main label; HSCAN alone is too old.
         a.display(685, drive, off, 100, mainReceipt, previewReceipt);
         a.poll(700, hscan, 100, 3, 0);
-        require(preview.sample(1160, legacy, previewReceipt) == DctSelectorPreview.Sample.DRIVE, "D before expiry");
+        require(preview.sample(1160, legacy, previewReceipt) == SelectorPreview.Sample.DRIVE, "D before expiry");
         a.display(1160, drive, off, 100, mainReceipt, previewReceipt);
         a.poll(1174, hscan, 100, 3, 0); // A redraw cannot renew the original 674 ms receipt.
         preview.stop();
@@ -73,7 +73,7 @@ final class AdvancedV2Test {
         a.poll(1430, hscan, 100, 3, 0); // An unrelated packet cannot refresh a stale HSCAN label.
         preview.accept(packet, 1510, preview.parkSnapshot(), 1510);
         a.gear(1510, packet);
-        require(preview.sample(1990, legacy, previewReceipt) == DctSelectorPreview.Sample.DRIVE, "second D");
+        require(preview.sample(1990, legacy, previewReceipt) == SelectorPreview.Sample.DRIVE, "second D");
         a.display(1990, drive, off, 1980, mainReceipt, previewReceipt);
         a.poll(2010, hscan, 1980, 3, 0); // HSCAN is now the newer of two agreeing sources.
         g.stop(2020, GearFeedback.End.USER);
@@ -87,11 +87,11 @@ final class AdvancedV2Test {
     private static void confirmedDisplay() {
         GearFeedback g = new GearFeedback();
         AdvancedLog a = AdvancedLogTest.start(g, "wp_daudioplus_cn7npe_ca", 0);
-        ConfirmedDctSelector main = new ConfirmedDctSelector(true);
-        ConfirmedDctSelector.Receipt mainReceipt = new ConfirmedDctSelector.Receipt();
-        ConfirmedDctSelector.Receipt previewReceipt = new ConfirmedDctSelector.Receipt();
-        DctSelectorPreview preview = new DctSelectorPreview();
-        DctSelectorPreview.Sample off = DctSelectorPreview.Sample.OFF;
+        ConfirmedSelector main = new ConfirmedSelector(true);
+        ConfirmedSelector.Receipt mainReceipt = new ConfirmedSelector.Receipt();
+        ConfirmedSelector.Receipt previewReceipt = new ConfirmedSelector.Receipt();
+        SelectorPreview preview = new SelectorPreview();
+        SelectorPreview.Sample off = SelectorPreview.Sample.OFF;
         PerformanceTelemetry.Frame blank = PerformanceTelemetry.vehicleUnavailable();
         byte[] profile = new byte[16];
         profile[12] = profile[13] = profile[14] = profile[15] = 1;
@@ -104,15 +104,15 @@ final class AdvancedV2Test {
         byte[] target = packet(8);
         main.accept(target, 1000); a.gear(1000, target);
         preview.accept(target, 1000, preview.parkSnapshot(), 1000);
-        DctSelectorPreview.ParkSnapshot queued = preview.parkSnapshot();
+        SelectorPreview.ParkSnapshot queued = preview.parkSnapshot();
         preview.retireConflict(3);
         byte[] reverse = packet(7);
         main.accept(reverse, 1015); a.gear(1015, reverse);
         require(!preview.accept(reverse, 1015, queued, 1040), "R rejected only by preview");
         // A missing poll now leaves the confirmed R underneath the still-visible automatic M3.
-        ConfirmedDctSelector.Readout hidden = main.dashboardReadout(1490, Float.NaN, false, false, mainReceipt);
-        DctSelectorPreview.Sample shown = preview.sample(1490, Float.NaN, previewReceipt);
-        require(hidden == ConfirmedDctSelector.Readout.REVERSE && shown == DctSelectorPreview.Sample.M3, "different sources");
+        ConfirmedSelector.Readout hidden = main.dashboardReadout(1490, Float.NaN, false, false, mainReceipt);
+        SelectorPreview.Sample shown = preview.sample(1490, Float.NaN, previewReceipt);
+        require(hidden == ConfirmedSelector.Readout.REVERSE && shown == SelectorPreview.Sample.M3, "different sources");
         a.display(1490, hidden, shown, -1, mainReceipt, previewReceipt);
         a.poll(1500, blank, -1, Float.NaN, Float.NaN);
 
@@ -121,7 +121,7 @@ final class AdvancedV2Test {
         main.accept(target, 1750); a.gear(1750, target);
         a.display(1760, main.dashboardReadout(1760, 3, true, false, mainReceipt), off, -1, mainReceipt, previewReceipt);
         a.poll(1768, blank, 1758, 3, 0);
-        ConfirmedDctSelector.Readout sampled = main.dashboardReadout(2240, 3, true, false, mainReceipt);
+        ConfirmedSelector.Readout sampled = main.dashboardReadout(2240, 3, true, false, mainReceipt);
         main.accept(reverse, 2240); a.gear(2240, reverse); // Same tick, between sampling and recording.
         require(mainReceipt.forLabel("M3") == 1750 && mainReceipt.forLabel("R") == -1, "sampled target changed");
         a.display(2240, sampled, off, -1, mainReceipt, previewReceipt);
@@ -147,7 +147,7 @@ final class AdvancedV2Test {
         g.discard();
         AdvancedLogTest.start(g, "other", 100);
         GearFeedback.ModeScope scope = g.modeScope(100);
-        ConfirmedDctSelector.ProfileEvent profile = ConfirmedDctSelector.modeOnly(1, new byte[16], 130);
+        ConfirmedSelector.ProfileEvent profile = ConfirmedSelector.modeOnly(1, new byte[16], 130);
         g.recordModeNs(scope, profile, 4, 100_999_999L); // Tied with the consent millisecond.
         g.recordModeNs(old, profile, 4, 128_000_000L);
         g.recordModeNs(scope, null, 4, 128_000_001L);
@@ -197,11 +197,11 @@ final class AdvancedV2Test {
         g.discard();
         a = AdvancedLogTest.start(g, "other", 100);
         PerformanceTelemetry.Frame blank = PerformanceTelemetry.vehicleUnavailable();
-        ConfirmedDctSelector.Readout none = ConfirmedDctSelector.Readout.UNAVAILABLE;
-        DctSelectorPreview.Sample off = DctSelectorPreview.Sample.OFF;
-        ConfirmedDctSelector.Receipt mainReceipt = new ConfirmedDctSelector.Receipt();
-        ConfirmedDctSelector.Receipt previewReceipt = new ConfirmedDctSelector.Receipt();
-        DctSelectorPreview preview = new DctSelectorPreview();
+        ConfirmedSelector.Readout none = ConfirmedSelector.Readout.UNAVAILABLE;
+        SelectorPreview.Sample off = SelectorPreview.Sample.OFF;
+        ConfirmedSelector.Receipt mainReceipt = new ConfirmedSelector.Receipt();
+        ConfirmedSelector.Receipt previewReceipt = new ConfirmedSelector.Receipt();
+        SelectorPreview preview = new SelectorPreview();
         byte[] packet = packet(8);
         preview.accept(packet, 100, preview.parkSnapshot(), 100); // Tied with consent; not evidence.
         a.display(105, none, preview.sample(105, Float.NaN, previewReceipt), -1, mainReceipt, previewReceipt);
@@ -213,10 +213,10 @@ final class AdvancedV2Test {
         byte[] invalid = packet(8); invalid[13] = 2;
         preview.accept(invalid, 632, preview.parkSnapshot(), 632);
         a.gear(632, invalid);
-        a.display(640, ConfirmedDctSelector.Readout.DRIVE, preview.sample(640, 3, previewReceipt), 638, mainReceipt, previewReceipt);
+        a.display(640, ConfirmedSelector.Readout.DRIVE, preview.sample(640, 3, previewReceipt), 638, mainReceipt, previewReceipt);
         a.poll(642, blank, 638, 3, 0);
         preview.stop();
-        a.display(910, ConfirmedDctSelector.Readout.DRIVE, preview.sample(910, 3, previewReceipt), 902, mainReceipt, previewReceipt);
+        a.display(910, ConfirmedSelector.Readout.DRIVE, preview.sample(910, 3, previewReceipt), 902, mainReceipt, previewReceipt);
         a.poll(918, blank, 902, 3, 0);
         byte[] drive = packet(5);
         preview.accept(drive, 1180, preview.parkSnapshot(), 1180);
@@ -225,9 +225,9 @@ final class AdvancedV2Test {
         a.poll(1210, blank, -1, Float.NaN, Float.NaN);
         a.poll(1681, blank, -1, Float.NaN, Float.NaN);
         previewReceipt.clear();
-        a.display(1960, ConfirmedDctSelector.Readout.PARK, off, 1950, mainReceipt, previewReceipt);
+        a.display(1960, ConfirmedSelector.Readout.PARK, off, 1950, mainReceipt, previewReceipt);
         a.poll(1970, blank, 1950, 0, 0);
-        a.display(2230, ConfirmedDctSelector.Readout.PARK, off, 2229, mainReceipt, previewReceipt);
+        a.display(2230, ConfirmedSelector.Readout.PARK, off, 2229, mainReceipt, previewReceipt);
         a.poll(2240, blank, 2229, 0, 1);
         a.hideDisplay(); a.poll(2495,blank,2494,0,1);
         g.stop(2500,GearFeedback.End.USER);
@@ -251,7 +251,7 @@ final class AdvancedV2Test {
         }
         for(int i=0; i<=AdvancedLog.MODE_LIMIT; i++) {
             long at = 599800 + i / 100;
-            g.recordMode(scope, ConfirmedDctSelector.modeOnly(1,new byte[16],at),13,at);
+            g.recordMode(scope, ConfirmedSelector.modeOnly(1,new byte[16],at),13,at);
         }
         g.tick(599999);
         String full = g.text();

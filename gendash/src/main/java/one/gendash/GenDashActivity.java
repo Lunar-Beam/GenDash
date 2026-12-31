@@ -59,15 +59,14 @@ import one.gendash.PerformanceTelemetry.Unit;
 public final class GenDashActivity extends Activity implements LiveDashboard.Actions {
     private static final String NDASH_AUTHOR = "MDVibeCode7", GENDASH_AUTHOR = "Lunar-Beam";
     private enum Page { DASH, SETTINGS, CUSTOM_LOOK, RPM_REDLINE, LAYOUT, SHIFT_LIGHT, GARAGE, MY_DASH_EDIT, LOOK_SHARE, LOGS, LIVE_PEAKS, LOG_PEAKS, GRAPH, RUNS, RUN_REVIEW,
-        BOOST_CHECK, WARMUP, SIGNALS, GEAR_REVIEW, OCTANE, ADVANCED, PAGES, ENGINE_CHECK, SIGNAL_RECORDER }
+        BOOST_CHECK, WARMUP, SIGNALS, GEAR_REVIEW, ADVANCED, PAGES, ENGINE_CHECK, SIGNAL_RECORDER }
     private static final String PAGES_TITLE = "Dashboard Pages";
     private static final String LAYOUT_TITLE = "Gauges & Layout";
 
     private enum SettingsGroup {
         INDEX("GenDash Settings", null, null, null),
-        CUSTOM("Customization", INDEX, "Choose the pages, gauges, colors and units.", "set_bg_display_adj_img"),
-        GARAGE("Garage", INDEX, "Save named setups and share your look.", "usm_climate_icon_n_sedan_03_dis"),
-        SHIFT("RPM & Shift", INDEX, "Set the redline, shift cues and monitors.", "set_etc_drivemode_comfort"),
+        CUSTOM("Customization", INDEX, "Choose the pages, colors and units, and save your setups.", "set_bg_display_adj_img"),
+        SHIFT("Engine & Shift", INDEX, "Set the redline, shift cues and warm-up.", "set_etc_drivemode_comfort"),
         LOGS("Logs", INDEX, "Record drives and review saved runs.", "set_bg_adv_custombtn_img_calendar"),
         DIAGNOSTICS("Diagnostics", INDEX, "Check the signals GenDash gets from the car.", "set_bg_systeminfo_img"),
         GENERAL("General", INDEX, "App version and credits.", "set_bg_general_img"),
@@ -96,14 +95,11 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     private static final String STEERING_DIRECTION = "mydash.steering.direction.v1";
     private static final String LIVE_GRAPH_WINDOW = "live.graph.window.v1";
     private static final String GEAR_CAPTURE_BADGE = "●  VOLUNTEER DRIVE CAPTURE ON";
-    private static final String MANUAL_TEST_BADGE = "●  6MT TEST RUNNING";
-    private static final String OCTANE_CAPTURE_BADGE = "●  OCTANE TEST CAPTURE ON";
-    private static final String OCTANE_LOG = "Octane Learning monitor";
     private static final int IMPORT_REFERENCE = 722;
     // Serialize load, save and discard across Activity recreation, not on the telemetry thread.
     private static final ExecutorService REPORT_FILES = Executors.newSingleThreadExecutor();
     // Optional metadata only. Never queue work behind a slow vendor class loader or block telemetry/file I/O.
-    private static final Executor OCTANE_NAMES = new ThreadPoolExecutor(0, 1, 15, TimeUnit.SECONDS,
+    private static final Executor NAME_SCANS = new ThreadPoolExecutor(0, 1, 15, TimeUnit.SECONDS,
             new SynchronousQueue<Runnable>());
 
     private static final long MAX_REFERENCE_SHIFT_MS = SessionLog.MAX_DURATION_MS;
@@ -118,8 +114,8 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     private final PerformanceHistory temperatures = new PerformanceHistory(WarmupPanel.WINDOW_MS, WarmupPanel.INTERVAL_MS);
     private final SignalHealth polledHealth = new SignalHealth();
     private final GearFeedback gearFeedback = new GearFeedback();
-    private final ConfirmedDctSelector.Receipt mainReceipt = new ConfirmedDctSelector.Receipt();
-    private final ConfirmedDctSelector.Receipt previewReceipt = new ConfirmedDctSelector.Receipt();
+    private final ConfirmedSelector.Receipt mainReceipt = new ConfirmedSelector.Receipt();
+    private final ConfirmedSelector.Receipt previewReceipt = new ConfirmedSelector.Receipt();
     private GearUsbExport gearUsb;
 
     private final Timeline.Peaks openingPeaks = new Timeline.Peaks();
@@ -131,7 +127,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     private long lastAcceleration = -1;
     private FactoryTelemetryFeed car;
     private BatteryCharge charge;
-    private FactoryNModeFeed engine;
+    private FactoryEngineFeed engine;
     private Choreographer vsync;
     private Frame hscan = PerformanceTelemetry.vehicleUnavailable();
     private FactoryTelemetryFeed.Status carStatus = FactoryTelemetryFeed.Status.CHECKING;
@@ -199,7 +195,6 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     private Page warmupBack = Page.SETTINGS;
     private Page signalsBack = Page.SETTINGS;
     private Page gearReviewBack = Page.ADVANCED;
-    private Page octaneBack = Page.DASH;
     private List<RunHistory.Entry> runs = Collections.emptyList();
     private final List<RunHistory.Entry> selectedRuns = new ArrayList<>(2);
     private RunHistory.Entry runA, runB;
@@ -224,13 +219,11 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     private AccelerationPanel accelerationPanel;
     private WarmupPanel warmupPanel;
     private SignalPanel signalPanel;
-    private OctanePreview.LivePanel octaneMonitor;
     private TextView connection;
     private static final String COLD_OIL_REMINDER = "coldOilReminder";
     private TextView oilReminder;
     private HeaderArtwork.ParkingBrake parkingBrake;
     private TextView recordingClock;
-    private TextView dctStatus;
     private TextView gearCaptureBadge;
     private int gearBadgeSeconds = -1;
     private TextView gearNoticeView;
@@ -258,13 +251,9 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
             // of tab choice using the existing sample, never by polling for a widget.
             if (page != Page.DASH && page != Page.MY_DASH_EDIT) {
                 myDashData.update(freshMyDashPoll(now) ? values : charge.apply(extras, now), engine.temperatureSamples(), now,
-                        ConfirmedDctSelector.Readout.UNAVAILABLE);
+                        ConfirmedSelector.Readout.UNAVAILABLE);
             }
             sampleGearFeedback(now);
-            if (dctStatus != null) {
-                String caption = engine.selectorStatus(now);
-                if (!TextUtils.equals(caption, dctStatus.getText())) dctStatus.setText(caption);
-            }
             long elapsed = now - openedAt;
             recent.add(elapsed, values);
             graphHistory.add(elapsed, values);
@@ -330,7 +319,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         gearStore = new GearReportStore(getFilesDir());
         gearUsb = new GearUsbExport(getPackageName());
         openedAt = SystemClock.elapsedRealtime();
-        engine = new FactoryNModeFeed(this, ui, this::requestRefresh, gearFeedback);
+        engine = new FactoryEngineFeed(this, ui, this::requestRefresh, gearFeedback);
         readDisplaySettings();
         car = new FactoryTelemetryFeed(this, ui, this::onFactoryReading, this::updateParkingBrake,
                 () -> foreground && page == Page.DASH && hasWindowFocus());
@@ -411,7 +400,6 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         hideTribute.run();
         if (dashboardScroll != null) dashboardScroll.cancelHold();
         long now = SystemClock.elapsedRealtime();
-        gearFeedback.sealManualTest(now);
         foreground = false;
         charge.stop();
         if (oilReminder != null) oilReminder.setVisibility(View.GONE);
@@ -470,7 +458,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         long now = SystemClock.elapsedRealtime();
         factorySpeedAt = speedObservedAt <= now ? speedObservedAt : -1;
         long parkObservedAt = factoryParkObservedAt(now);
-        long parkedThisPollAt = dctParkFromCurrentPoll(parkObservedAt);
+        long parkedThisPollAt = parkFromCurrentPoll(parkObservedAt);
         // Reuse the delivered round. No new vehicle calls or sampling timer.
         if (status != FactoryTelemetryFeed.Status.CHECKING) {
             FactoryGetter.Sample battery = null;
@@ -502,15 +490,14 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
                 engine.feeds().observe(FeedHealth.Feed.HSCAN, factorySpeedAt);
             }
             // A missing poll can replace this one before the next frame.
-            if (speedObservedAt == polledHealth.last(Metric.GEAR_SELECTOR)
-                    && !gearFeedback.manualTestActive()) {
+            if (speedObservedAt == polledHealth.last(Metric.GEAR_SELECTOR)) {
                 deliveredRange = freshLegacySelector(now);
             }
         }
-        engine.updateDctPreview(now, parkedThisPollAt, deliveredRange);
+        engine.updateSelectorPreview(now, parkedThisPollAt, deliveredRange);
         if (status == FactoryTelemetryFeed.Status.LIVE) {
             if (speedObservedAt >= 0 && speedObservedAt >= gearSpeedAt && speedObservedAt <= now
-                    && now - speedObservedAt < ConfirmedDctSelector.DISPLAY_AGE_MS
+                    && now - speedObservedAt < ConfirmedSelector.DISPLAY_AGE_MS
                     && PerformanceTelemetry.isSpeedSample(readings.get(Metric.SPEED))) gearSpeedAt = speedObservedAt;
             if (parkObservedAt >= 0) engine.observePark(now);
             acceleration.onSpeed(speedObservedAt, readings.get(Metric.SPEED), now);
@@ -529,7 +516,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
 
     private void requestRefresh() {
         if (foreground && (page == Page.DASH || page == Page.MY_DASH_EDIT || accelerationPanel != null || warmupPanel != null
-                || signalPanel != null || octaneMonitor != null) && !refreshPending) {
+                || signalPanel != null) && !refreshPending) {
             refreshPending = true;
             vsync.postFrameCallback(updateRequested);
         }
@@ -540,11 +527,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
 
     private void present() {
         if (!foreground) return;
-        if (octaneMonitor != null) {
-            octaneMonitor.show(engine.octaneContext(hscan, carStatus == FactoryTelemetryFeed.Status.LIVE ? factorySpeedAt : -1));
-            return;
-        }
-        FactoryNModeFeed.DashboardFrame dash = page == Page.DASH || page == Page.MY_DASH_EDIT
+        FactoryEngineFeed.DashboardFrame dash = page == Page.DASH || page == Page.MY_DASH_EDIT
                 ? engine.dashboard(page == Page.DASH && shiftLab.enabled, shiftPattern, hscan.get(Metric.RPM), factorySpeedAt) : null;
         long now = dash == null ? SystemClock.elapsedRealtime() : dash.at;
         if (accelerationPanel != null) {
@@ -562,19 +545,19 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         boolean showSelector = live != null || track != null || myDashEditor != null
                 || (myDashView != null && myDashSelector);
         float legacy = showSelector ? freshLegacySelector(now) : Float.NaN;
-        ConfirmedDctSelector.Readout selector = showSelector
-                ? engine.displaySelector(now, legacy, factoryParkConfirmed(now), mainReceipt) : ConfirmedDctSelector.Readout.UNAVAILABLE;
-        DctSelectorPreview.Sample preview = showSelector && !gearFeedback.manualTestActive()
-                ? engine.dctPreview(now, legacy, previewReceipt) : DctSelectorPreview.Sample.OFF;
-        boolean hasSelector = selector != ConfirmedDctSelector.Readout.UNAVAILABLE;
-        boolean hasPreview = preview != DctSelectorPreview.Sample.OFF && preview != DctSelectorPreview.Sample.UNAVAILABLE;
+        ConfirmedSelector.Readout selector = showSelector
+                ? engine.displaySelector(now, legacy, factoryParkConfirmed(now), mainReceipt) : ConfirmedSelector.Readout.UNAVAILABLE;
+        SelectorPreview.Sample preview = showSelector
+                ? engine.selectorPreview(now, legacy, previewReceipt) : SelectorPreview.Sample.OFF;
+        boolean hasSelector = selector != ConfirmedSelector.Readout.UNAVAILABLE;
+        boolean hasPreview = preview != SelectorPreview.Sample.OFF && preview != SelectorPreview.Sample.UNAVAILABLE;
         // Street and Track need the original qualification even when main owns the graph.
         if (live != null) live.previewSelector(preview);
         if (track != null) track.previewSelector(preview);
         // Agreement keeps the main graph and ink, but both receipts still qualify the displayed label.
-        if (hasSelector && hasPreview && selector.label.equals(preview.label)) preview = DctSelectorPreview.Sample.OFF;
-        ConfirmedDctSelector.Readout shownSelector = selector.inGear(car.gear(), car.manualShifting());
-        ConfirmedDctSelector.Readout displayedSelector = MyDashData.displayedSelector(shownSelector, preview);
+        if (hasSelector && hasPreview && selector.label.equals(preview.label)) preview = SelectorPreview.Sample.OFF;
+        ConfirmedSelector.Readout shownSelector = selector.inGear(car.gear(), car.manualShifting());
+        ConfirmedSelector.Readout displayedSelector = MyDashData.displayedSelector(shownSelector, preview);
         Frame fresh = freshMyDashPoll(now) ? values : charge.apply(dash.readings, now);
         myDashData.update(fresh, dash.temperatures, now, displayedSelector);
         if (myDashEditor != null) {
@@ -582,10 +565,10 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
             return;
         }
         openingPeaks.add(now - openedAt, values);
-        // Restrict new My Dash HSCAN instruments to the current delivered poll; never clear the independent N Mode frame.
+        // Restrict new My Dash HSCAN instruments to the current delivered poll; never clear the independent engine frame.
         Frame visibleValues = myDashView != null ? fresh : values;
         boolean hasReadings = visibleValues.hasReadings() || (myDashView != null
-                ? displayedSelector != ConfirmedDctSelector.Readout.UNAVAILABLE : hasSelector || hasPreview);
+                ? displayedSelector != ConfirmedSelector.Readout.UNAVAILABLE : hasSelector || hasPreview);
         if (!hasReadings) {
             String state = carStatus == FactoryTelemetryFeed.Status.CHECKING ? "○  Connecting" : "○  No vehicle data";
             if (!TextUtils.equals(connection.getText(), state)) connection.setText(state);
@@ -616,7 +599,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
                     return;
                 }
                 boolean paired = !Float.isNaN(legacy) && factorySpeedAt == polledHealth.last(Metric.GEAR_SELECTOR)
-                        && ConfirmedDctSelector.Readout.position(legacy) == selector;
+                        && ConfirmedSelector.Readout.position(legacy) == selector;
                 token.display(now, selector, preview, paired ? factorySpeedAt : -1, mainReceipt, previewReceipt);
             }
         }
@@ -693,13 +676,11 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         warmupPanel = null;
         signalPanel = null;
         graphRefresh = null;
-        octaneMonitor = null;
         connection = oilReminder = null;
         if (parkingBrake != null && page != Page.DASH) car.clearParkingBrake();
         parkingBrake = null;
         recordButton = null;
         recordingClock = null;
-        dctStatus = null;
         gearCaptureBadge = null;
         gearNoticeView = advancedStatus = null;
         boolean narrow = getResources().getConfiguration().screenWidthDp < 820;
@@ -817,12 +798,11 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
                 warmupPanel.trend(SystemClock.elapsedRealtime() - openedAt);
                 break;
             case SIGNALS:
-                signalPanel = new SignalPanel(this, style, units, narrow, this::openLogs, () -> openAdvanced(Page.SIGNALS));
+                signalPanel = new SignalPanel(this, style, units, narrow);
                 style.below(body, signalPanel, 0, -2);
                 break;
             case GEAR_REVIEW: showGearReview(body); break;
             case ADVANCED: showAdvanced(body); break;
-            case OCTANE: showOctaneLog(body); break;
         }
         setContentView(screen);
         if (myDashEditor != null || (myDashView != null && myDashResults)) refreshMyDashRuns();
@@ -1137,7 +1117,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         if (!tribute.armed()) tributeLayer = null;
     }
 
-    private void updateTribute(FactoryNModeFeed.DashboardFrame dash) {
+    private void updateTribute(FactoryEngineFeed.DashboardFrame dash) {
         long now = dash.at;
         if (tribute.accept(dash.tributeNs)) {
             if (dashboardScroll != null) dashboardScroll.cancelHold();
@@ -1213,6 +1193,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         style.below(body, settingsButton("Saved drives  ›", v -> openLogs()), 8, -2);
         style.below(body, settingsButton("Run history  ›", v -> browseTimedRuns()), 7, -2);
         style.below(body, settingsButton("Signal recorder  ›", v -> move(Page.SIGNAL_RECORDER)), 7, -2);
+        style.below(body, settingsButton("Advanced Logs  ›", v -> openAdvanced()), 7, -2);
     }
 
     private String pageTitle() {
@@ -1242,7 +1223,6 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
                         : AdvancedLog.isV8(gearFeedback.text()) ? "Review Advanced Logs V8"
                         : AdvancedLog.isV7(gearFeedback.text()) ? "Review Advanced Logs V7"
                     : AdvancedLog.isUnified(gearFeedback.text()) ? "Review Advanced Logs V6" : "Review saved report";
-            case OCTANE: return OCTANE_LOG;
             default: return "GenDash";
         }
     }
@@ -1597,7 +1577,6 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
             case CUSTOM: showCustomization(body); break;
             case THEMES: showAppearanceSettings(body); break;
             case MY_DASH: showCanvasSettings(body); break;
-            case GARAGE: showSharingSettings(body); break;
             case SHIFT: showPerformanceSettings(body); break;
             case UNITS: showUnitsAndGraphs(body); break;
             case DIAGNOSTICS: showDiagnosticsSettings(body); break;
@@ -1640,8 +1619,8 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         return side;
     }
 
-    private static final SettingsGroup[] SETTINGS_MENU = {SettingsGroup.CUSTOM, SettingsGroup.GARAGE, SettingsGroup.SHIFT,
-            SettingsGroup.LOGS, SettingsGroup.DIAGNOSTICS, SettingsGroup.GENERAL};
+    private static final SettingsGroup[] SETTINGS_MENU = {SettingsGroup.CUSTOM, SettingsGroup.SHIFT, SettingsGroup.LOGS,
+            SettingsGroup.DIAGNOSTICS, SettingsGroup.GENERAL};
 
     /** Plain text list with the open section highlighted, like the factory Vehicle Settings. */
     private View settingsMenu() {
@@ -1668,11 +1647,11 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     private void showSettingsIndex(LinearLayout body) {
         SettingsTiles grid = new SettingsTiles(body, style);
         groupTile(grid, Icon.TUNE, SettingsGroup.CUSTOM);
-        groupTile(grid, Icon.GARAGE, SettingsGroup.GARAGE);
         groupTile(grid, Icon.RPM, SettingsGroup.SHIFT);
         groupTile(grid, Icon.LOGS, SettingsGroup.LOGS);
         groupTile(grid, Icon.SIGNAL, SettingsGroup.DIAGNOSTICS);
         groupTile(grid, Icon.GENERAL, SettingsGroup.GENERAL);
+        grid.finish();
         showAssignedSettingsNote(body);
     }
 
@@ -1682,6 +1661,8 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         style.below(body, layoutChoice(LAYOUT_TITLE, null, () -> move(Page.LAYOUT)), 0, -2);
         groupRow(body, SettingsGroup.MY_DASH, null);
         groupRow(body, SettingsGroup.UNITS, null);
+        style.below(body, layoutChoice("Garage profiles", null, () -> move(Page.GARAGE)), 0, -2);
+        style.below(body, layoutChoice("Share a Look", null, () -> move(Page.LOOK_SHARE)), 0, -2);
         showAssignedSettingsNote(body);
     }
 
@@ -1736,17 +1717,6 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
             loadDashboardAppearance();
         }
         move(Page.DASH);
-    }
-
-    private void showSharingSettings(LinearLayout body) {
-        style.below(body, settingsButton("Garage profiles  ›", v -> {
-            if (!foreground || page != Page.SETTINGS) return;
-            move(Page.GARAGE);
-        }), 7, -2);
-        style.below(body, settingsButton("Share a Look  ›", v -> {
-            if (!foreground || page != Page.SETTINGS) return;
-            move(Page.LOOK_SHARE);
-        }), 7, -2);
     }
 
     private void showGeneral(LinearLayout body) {
@@ -1833,7 +1803,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         final int ticket = ++namesTicket;
         final ClassLoader loader = getClassLoader();
         try {
-            OCTANE_NAMES.execute(() -> {
+            NAME_SCANS.execute(() -> {
                 SignalInventory.EngineNames result = SignalInventory.engineNames(loader);
                 ui.post(() -> {
                     if (!foreground || page != Page.ENGINE_CHECK || ticket != namesTicket) return;
@@ -1936,8 +1906,6 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     private void showDiagnosticsSettings(LinearLayout body) {
         style.below(body, settingsButton("Signal check  ›", v -> openSignals(Page.SETTINGS)), 7, -2);
         style.below(body, settingsButton("Engine signal check  ›", v -> move(Page.ENGINE_CHECK)), 6, -2);
-        style.below(body, settingsButton(OCTANE_LOG + "  ›", v -> openOctaneLog(Page.SETTINGS)), 6, -2);
-        style.below(body, settingsButton("Advanced Logs  ›", v -> openAdvanced(Page.SETTINGS)), 6, -2);
         style.below(body, settingsButton("Reconnect factory feeds", v -> {
             reconnect(true);
             toast("Checking factory feeds");
@@ -2109,16 +2077,15 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
             TextView name = style.title(d.label, 19);
             name.setTextColor(primary ? palette.accent : shown ? palette.text : palette.dim);
             style.share(row, name, 5, 12, -2);
-            pageButton(row, "Up", "Move " + d.label + " up", 2, i > 0, false,
-                    v -> savePages(pages.move(d, -1)));
-            pageButton(row, "Down", "Move " + d.label + " down", 2, i + 1 < DASHBOARDS.length, false,
-                    v -> savePages(pages.move(d, 1)));
+            style.share(row, style.arrow(true, "Move " + d.label + " up", i > 0, v -> savePages(pages.move(d, -1))), 2, 5, -1);
+            style.share(row, style.arrow(false, "Move " + d.label + " down", i + 1 < DASHBOARDS.length,
+                    v -> savePages(pages.move(d, 1))), 2, 5, -1);
+            pageButton(row, primary ? "Default" : "Set as default",
+                    primary ? d.label + " is the default page" : "Make " + d.label + " the default page",
+                    4, !primary, primary, v -> savePages(pages.primary(d)));
             pageButton(row, last ? "Only page" : shown ? "Hide" : "Show",
                     last ? "Keep " + d.label + " visible" : (shown ? "Hide " : "Show ") + d.label,
                     3, !last, !shown, v -> savePages(pages.toggle(d)));
-            pageButton(row, primary ? "Start page" : "Set as start",
-                    primary ? d.label + " is the start page" : "Make " + d.label + " start page",
-                    4, !primary, primary, v -> savePages(pages.primary(d)));
             style.below(body, row, 5, -2);
         }
     }
@@ -2175,7 +2142,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
 
     private boolean freshMyDashPoll(long now) {
         return carStatus == FactoryTelemetryFeed.Status.LIVE && factorySpeedAt >= 0 && factorySpeedAt <= now
-                && now - factorySpeedAt < ConfirmedDctSelector.DISPLAY_AGE_MS;
+                && now - factorySpeedAt < ConfirmedSelector.DISPLAY_AGE_MS;
     }
 
     private void chooseSteeringDirection() {
@@ -2378,9 +2345,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
                 style.share(row, layoutChoice(name, current.label, () -> {
                     DashboardLayout.Tile[] choices = DashboardLayout.Tile.shown();
                     String[] labels = new String[choices.length];
-                    for (int k = 0; k < choices.length; k++) {
-                        labels[k] = choices[k].label + (choices[k] == DashboardLayout.Tile.OCTANE_LEARNING ? " (preview)" : "");
-                    }
+                    for (int k = 0; k < choices.length; k++) labels[k] = choices[k].label;
                     showDialog(dialogBuilder().setTitle(name).setSingleChoiceItems(labels, Arrays.asList(choices).indexOf(current), (window, which) -> {
                         homeLayout.choose(slot, choices[which]);
                         window.dismiss();
@@ -2504,7 +2469,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     private Page logsBack = Page.DASH;
 
     private void openLogs() {
-        if (page == Page.SETTINGS || page == Page.DASH || page == Page.SIGNALS) logsBack = page;
+        if (page == Page.SETTINGS || page == Page.DASH) logsBack = page;
         leaveTimedView();
         if (page != Page.LOGS) entries = Collections.emptyList();
         int request = ++requestId;
@@ -2663,8 +2628,6 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         else if (focus == DashboardLayout.Focus.SIGNALS) openSignals(Page.DASH);
     }
 
-    @Override public void openOctaneLearning() { openOctaneLog(Page.DASH); }
-
     private void openWarmup(Page back) { warmupBack = back; move(Page.WARMUP); }
 
     private void openSignals(Page back) { signalsBack = back; move(Page.SIGNALS); }
@@ -2702,13 +2665,13 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     private long factoryParkObservedAt(long now) {
         if (carStatus != FactoryTelemetryFeed.Status.LIVE) return -1;
         FactoryTelemetryFeed.SelectorBatteryDetails details = car.selectorBatteryDetails(now);
-        return details != null && now - details.observedAt < ConfirmedDctSelector.DISPLAY_AGE_MS
+        return details != null && now - details.observedAt < ConfirmedSelector.DISPLAY_AGE_MS
                 && details.park.status == FactoryGetter.Status.VALUE && details.park.raw == 1
                 && details.frame.get(Metric.GEAR_SELECTOR) == 0
                 && PerformanceTelemetry.canConfirmPark(details.frame.get(Metric.SPEED), Float.NaN) ? details.observedAt : -1;
     }
 
-    private long dctParkFromCurrentPoll(long parkObservedAt) {
+    private long parkFromCurrentPoll(long parkObservedAt) {
         // Require Park and fresh stopped speed from the same already delivered HSCAN poll.
         return parkObservedAt >= 0 && parkObservedAt == factorySpeedAt && factorySpeedAt >= gearSpeedAt
                 && hscan.get(Metric.GEAR_SELECTOR) == 0
@@ -2744,32 +2707,29 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         int visibility = gearFeedback.active() ? View.VISIBLE : View.GONE;
         if (gearCaptureBadge.getVisibility() != visibility) gearCaptureBadge.setVisibility(visibility);
         AdvancedLog log = gearFeedback.advancedScope();
-        int seconds = visibility == View.GONE ? -1 : log != null ? log.elapsedSeconds(now) : gearFeedback.manualElapsedSeconds(now);
+        int seconds = visibility == View.GONE ? -1 : log == null ? -1 : log.elapsedSeconds(now);
         if (seconds >= 0 && gearBadgeSeconds == seconds) return;
         gearBadgeSeconds = seconds;
         if (visibility == View.GONE) return;
-        String caption = seconds >= 0 ? (log == null ? MANUAL_TEST_BADGE : "●  ADVANCED LOG") + "  ·  " + DashTime.elapsed(seconds * 1000L)
-                : gearFeedback.octaneActive() ? OCTANE_CAPTURE_BADGE : GEAR_CAPTURE_BADGE;
+        String caption = seconds >= 0 ? "●  ADVANCED LOG  ·  " + DashTime.elapsed(seconds * 1000L) : GEAR_CAPTURE_BADGE;
         if (!TextUtils.equals(caption, gearCaptureBadge.getText())) gearCaptureBadge.setText(caption);
     }
 
     // Session options are user notes, never inferred from the engine or carried across captures.
-    private OctaneEvidence.Phase advancedPhase = OctaneEvidence.Phase.UNMARKED;
-    private OctaneEvidence.DriveModeNote advancedMode = OctaneEvidence.DriveModeNote.UNKNOWN;
-    private OctaneEvidence.CalibrationNote advancedCalibration = OctaneEvidence.CalibrationNote.UNKNOWN;
+    private LogNotes.Phase advancedPhase = LogNotes.Phase.UNMARKED;
+    private LogNotes.DriveModeNote advancedMode = LogNotes.DriveModeNote.UNKNOWN;
+    private LogNotes.CalibrationNote advancedCalibration = LogNotes.CalibrationNote.UNKNOWN;
     private GearFeedback.Transmission advancedTransmission = GearFeedback.Transmission.UNSPECIFIED;
     private TextView advancedStatus;
     private boolean archivePreparing;
-    private Page advancedBack = Page.SETTINGS;
     private SupportAttachments attachments = SupportAttachments.NONE;
     private int archiveRequest;
     private long modalGeneration;
 
     private boolean advancedReview() { return page == Page.GEAR_REVIEW; }
 
-    private void openAdvanced(Page back) {
+    private void openAdvanced() {
         if (!gearControlsAllowed()) return;
-        advancedBack = back;
         move(Page.ADVANCED);
     }
 
@@ -2797,7 +2757,6 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
                     gearWriting ? "Saving a private copy…" : gearCopyNotice());
             style.below(body, style.button("Review report", v -> openGearReview(report)), 8, -2);
             if (AdvancedLog.isReport(report)) style.below(body, style.label(AdvancedLog.summary(report), 16, palette.text), 6, -2);
-            if (ManualGearCapture.isReport(report)) style.below(body, style.label(ManualGearCapture.summary(report), 16, palette.text), 6, -2);
             if (!gearStoreError.isEmpty()) style.below(body, style.label(gearStoreError, 15, palette.text), 4, -2);
         } else if (!gearStoreError.isEmpty()) {
             section(body, "Private storage", gearStoreError);
@@ -2805,19 +2764,15 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         } else if (!feedbackShownActive) {
             style.below(body, style.button("Start advanced log", v -> confirmAdvanced()), 7, -2);
             section(body, "Optional notes", null);
-            style.below(body, advancedChoice("Transmission", new GearFeedback.Transmission[] {
-                            GearFeedback.Transmission.DCT, GearFeedback.Transmission.UNSPECIFIED}, advancedTransmission,
+            style.below(body, advancedChoice("Transmission", GearFeedback.Transmission.values(), advancedTransmission,
                     value -> advancedTransmission = value), 6, -2);
-            style.below(body, advancedChoice("Refuel context", OctaneEvidence.Phase.values(), advancedPhase,
+            style.below(body, advancedChoice("Refuel context", LogNotes.Phase.values(), advancedPhase,
                     value -> advancedPhase = value), 6, -2);
-            style.below(body, advancedChoice("Drive mode note", OctaneEvidence.DriveModeNote.values(), advancedMode,
+            style.below(body, advancedChoice("Drive mode note", LogNotes.DriveModeNote.values(), advancedMode,
                     value -> advancedMode = value), 6, -2);
-            style.below(body, advancedChoice("Factory/tuned note", OctaneEvidence.CalibrationNote.values(), advancedCalibration,
+            style.below(body, advancedChoice("Factory/tuned note", LogNotes.CalibrationNote.values(), advancedCalibration,
                     value -> advancedCalibration = value), 6, -2);
         }
-        section(body, "Factory gear feed", null);
-        dctStatus = style.label(engine.selectorStatus(SystemClock.elapsedRealtime()), 16, palette.text);
-        style.below(body, dctStatus, 5, -2);
     }
 
     private boolean canStartAdvanced() {
@@ -2829,9 +2784,9 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         final GearFeedback.Transmission transmission = advancedTransmission;
         if (!canStartAdvanced()) return;
         final int appBuild = installedAppBuild();
-        final OctaneEvidence.Phase phase = advancedPhase;
-        final OctaneEvidence.DriveModeNote mode = advancedMode;
-        final OctaneEvidence.CalibrationNote calibration = advancedCalibration;
+        final LogNotes.Phase phase = advancedPhase;
+        final LogNotes.DriveModeNote mode = advancedMode;
+        final LogNotes.CalibrationNote calibration = advancedCalibration;
         showDialog(dialogBuilder().setTitle("Record a private log?")
                 .setMessage("Records speed, gear, other available readings, software versions, factory signal names and your notes. "
                         + "No VIN, GPS, ECU scan or upload.\n\n"
@@ -2845,14 +2800,14 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
                             new UnifiedEvidence.Device(Build.MODEL, Build.DEVICE, Build.VERSION.RELEASE, Build.VERSION.SDK_INT));
                     if (token == null) return;
                     engine.noteListener(token);
-                    advancedPhase = OctaneEvidence.Phase.UNMARKED;
-                    advancedMode = OctaneEvidence.DriveModeNote.UNKNOWN;
-                    advancedCalibration = OctaneEvidence.CalibrationNote.UNKNOWN;
+                    advancedPhase = LogNotes.Phase.UNMARKED;
+                    advancedMode = LogNotes.DriveModeNote.UNKNOWN;
+                    advancedCalibration = LogNotes.CalibrationNote.UNKNOWN;
                     advancedTransmission = GearFeedback.Transmission.UNSPECIFIED;
                     gearNotice = "";
                     final ClassLoader loader = getClassLoader();
                     try {
-                        OCTANE_NAMES.execute(() -> {
+                        NAME_SCANS.execute(() -> {
                             if (gearFeedback.advancedScope() != token) return;
                             VehicleDiscovery discovery = new VehicleDiscovery();
                             String names = SignalInventory.collect(loader, discovery);
@@ -2864,12 +2819,6 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
                     } catch (RejectedExecutionException busy) { /* Report marks inventory not completed. */ }
                     move(Page.DASH);
                 }));
-    }
-
-    private void openOctaneLog(Page back) {
-        if (!gearControlsAllowed()) return;
-        octaneBack = back;
-        move(Page.OCTANE);
     }
 
     private boolean gearControlsAllowed() { return foreground && !documentBusy; }
@@ -2886,15 +2835,9 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         move(Page.GEAR_REVIEW);
     }
 
-    private void showOctaneLog(LinearLayout body) {
-        OctanePreview.showStatus(body, style);
-        octaneMonitor = new OctanePreview.LivePanel(body, style, units);
-        style.below(body, style.button("Advanced Logs  ›", v -> openAdvanced(Page.OCTANE)), 5, -2);
-    }
+    private interface NoteSelection<T> { void select(T value); }
 
-    private interface OctaneNoteSelection<T> { void select(T value); }
-
-    private <T extends Enum<T>> Button advancedChoice(String title, T[] choices, T selected, OctaneNoteSelection<T> selection) {
+    private <T extends Enum<T>> Button advancedChoice(String title, T[] choices, T selected, NoteSelection<T> selection) {
         return style.button(title + ": " + selected, v -> {
             if (page != Page.ADVANCED || !gearControlsAllowed()) return;
             String[] labels = new String[choices.length];
@@ -2975,7 +2918,6 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
             return;
         }
         if (AdvancedLog.isReport(report)) style.below(body, style.label(AdvancedLog.summary(report), 16, palette.text), 5, -2);
-        if (ManualGearCapture.isReport(report)) style.below(body, style.label(ManualGearCapture.summary(report), 16, palette.text), 5, -2);
         LinearLayout row = style.row();
         style.share(row, style.button("Save to USB", v -> saveGearReportToUsb(report)), 1, 0, -2);
         style.share(row, style.button("Discard report", v -> confirmDiscardGearReport()), 1, 6, -2);
@@ -3407,9 +3349,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
             case WARMUP: move(warmupBack); break;
             case SIGNALS: move(signalsBack); break;
             case GEAR_REVIEW: move(gearReviewBack); break;
-            case ADVANCED: move(advancedBack); break;
-            case OCTANE: move(octaneBack); break;
-            case PAGES: case ENGINE_CHECK: case SIGNAL_RECORDER:
+            case PAGES: case ENGINE_CHECK: case SIGNAL_RECORDER: case ADVANCED:
             case CUSTOM_LOOK: case RPM_REDLINE: case LAYOUT: move(Page.SETTINGS); break;
             case SHIFT_LIGHT: case GARAGE: case LOOK_SHARE: move(Page.SETTINGS); break;
             case MY_DASH_EDIT: move(Page.DASH); break;

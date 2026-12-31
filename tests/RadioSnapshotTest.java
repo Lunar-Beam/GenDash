@@ -42,7 +42,7 @@ public final class RadioSnapshotTest {
         settings.put(DashboardPages.KEY, DashboardPages.defaults(false).onlyMyDash().encode());
         settings.put("unit.SPEED", "MPH");
         for (String key : new String[]{"home.layout.v1", "live.graph.window.v1", "garage.profiles.v1", "look.custom.v1", "shift.lab.v1", "mydash.layout.v1", "shift.light.v1", "shift.pattern.v1"}) settings.put(key, "v1;Été ❄");
-        for (DriveModeLink.Mode m : DriveModeLink.Mode.values()) settings.put(m.key, "PURE");
+        for (String m : new String[]{"NORMAL", "SPORT", "ECO", "N", "CUSTOM_1", "CUSTOM_2"}) settings.put("driveModeLook." + m, "PURE");
         Map<String,Object> input = new LinkedHashMap<>(settings);
         for (String omitted : new String[]{"unit.private", "driveModeLook.UNLISTED", "lastGear", "park", "diagnostic", "recording", "report", "acceleration", "secret", "mode", "consent"}) input.put(omitted, "exclude");
         byte[] packed = RadioSnapshot.write(input);

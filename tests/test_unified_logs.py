@@ -10,25 +10,23 @@ class UnifiedLogsTest(unittest.TestCase):
         activity = (src / 'GenDashActivity.java').read_text()
         logs = activity.split('private void showLogSettings(', 1)[1].split('private String pageTitle(', 1)[0]
         self.assertIn('Page.SIGNAL_RECORDER', logs)
-        self.assertEqual(activity.count('openAdvanced(Page.SETTINGS)'), 1)
+        self.assertIn('openAdvanced()', logs)
+        self.assertEqual(activity.count('openAdvanced()'), 2)  # its row and its definition
         self.assertIn('openLogs()', logs)
         self.assertIn('browseTimedRuns()', logs)
         self.assertEqual(activity.count('gearFeedback.startAdvanced('), 1)
-        for old in ('gearFeedback.startOctane(', 'gearFeedback.startManualTest(', 'gearFeedback.start('):
-            self.assertNotIn(old, activity)
-        self.assertIn('openOctaneLearning()', activity)
-        self.assertIn('OctanePreview.LivePanel', activity)
+        self.assertNotIn('gearFeedback.start(', activity)
         self.assertIn('Advanced Logs', activity)
         self.assertIn('AdvancedLog.isV8(gearFeedback.text())', activity)
         self.assertIn('AdvancedLog.isV9(gearFeedback.text())', activity)
         self.assertIn('Review Advanced Logs V8', activity)
         self.assertIn('Review Advanced Logs', activity)
-        self.assertIn('Advanced Logs', (src / 'SignalPanel.java').read_text())
+        self.assertNotRegex((src / 'SignalPanel.java').read_text(), r'"[^"\n]*\b[Ll]ogs?\b')
         self.assertEqual(activity.count('DeepInventory.collect('), 1)
-        capture = activity.split('private void confirmAdvanced()', 1)[1].split('private void openOctaneLog(', 1)[0]
+        capture = activity.split('private void confirmAdvanced()', 1)[1].split('private boolean gearControlsAllowed(', 1)[0]
         self.assertLess(capture.index('I accept · Start'), capture.index('gearFeedback.startAdvanced('))
-        self.assertLess(capture.index('gearFeedback.startAdvanced('), capture.index('OCTANE_NAMES.execute('))
-        self.assertLess(capture.index('OCTANE_NAMES.execute('), capture.index('DeepInventory.collect('))
+        self.assertLess(capture.index('gearFeedback.startAdvanced('), capture.index('NAME_SCANS.execute('))
+        self.assertLess(capture.index('NAME_SCANS.execute('), capture.index('DeepInventory.collect('))
         self.assertIn('token.inventory(names, CaptureCandidates.scan(loader), discovery, deep,', capture)
 
     def test_every_report_has_the_same_review_and_export_boundary(self):

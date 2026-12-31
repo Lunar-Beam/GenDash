@@ -1,9 +1,9 @@
 package one.gendash;
 
-import one.gendash.DctSelectorPreview.ParkSnapshot;
-import one.gendash.DctSelectorPreview.Sample;
+import one.gendash.SelectorPreview.ParkSnapshot;
+import one.gendash.SelectorPreview.Sample;
 
-public final class DctSelectorPreviewTest {
+public final class SelectorPreviewTest {
     public static void main(String[] args) {
         drivePaddleRun();
         targetAgreementAndContinuity();
@@ -26,8 +26,8 @@ public final class DctSelectorPreviewTest {
     }
 
     private static void drivePaddleRun() {
-        DctSelectorPreview preview = new DctSelectorPreview();
-        ConfirmedDctSelector.Receipt receipt = new ConfirmedDctSelector.Receipt();
+        SelectorPreview preview = new SelectorPreview();
+        ConfirmedSelector.Receipt receipt = new ConfirmedSelector.Receipt();
         receive(preview, packet(5, 1, 1), 100);
         expect(Sample.DRIVE, preview, 100, 3);
         long at = 100;
@@ -52,7 +52,7 @@ public final class DctSelectorPreviewTest {
     }
 
     private static void targetAgreementAndContinuity() {
-        DctSelectorPreview p = new DctSelectorPreview();
+        SelectorPreview p = new SelectorPreview();
         receive(p, packet(5, 1, 1), 0);
         expect(Sample.DRIVE, p, 0, 3);
         receive(p, packet(12, 2, 3), 400);
@@ -66,7 +66,7 @@ public final class DctSelectorPreviewTest {
     }
 
     private static void paddleGuards() {
-        DctSelectorPreview p = new DctSelectorPreview();
+        SelectorPreview p = new SelectorPreview();
         byte[] drive = packet(5, 3, 3), paddle = packet(12, 2, 2);
         receive(p, paddle, 10);
         expect(Sample.OFF, p, 10, 3); // No run from a legacy D or an orphan code 12.
@@ -105,7 +105,7 @@ public final class DctSelectorPreviewTest {
 
     private static void paddleConflicts() {
         for (int conflict = 0; conflict <= 2; conflict++) {
-            DctSelectorPreview p = new DctSelectorPreview();
+            SelectorPreview p = new SelectorPreview();
             receive(p, packet(5, 0, 0), 90);
             receive(p, packet(12, 4, 4), 100);
             ParkSnapshot pending = p.parkSnapshot();
@@ -128,7 +128,7 @@ public final class DctSelectorPreviewTest {
     }
 
     private static void paddleHandoff() {
-        DctSelectorPreview p = new DctSelectorPreview();
+        SelectorPreview p = new SelectorPreview();
         byte[] drive = packet(5, 2, 2), paddle = packet(12, 3, 3);
         receive(p, drive, 100);
         p.receive(packet(6, 0, 0), 99, p.parkSnapshot(), 101, false, null);
@@ -137,7 +137,7 @@ public final class DctSelectorPreviewTest {
         expect(Sample.DRIVE, p, 599, 3);
         receive(p, paddle, 599);
         expect(Sample.D3, p, 599, 3);
-        ConfirmedDctSelector.Receipt before = new ConfirmedDctSelector.Receipt();
+        ConfirmedSelector.Receipt before = new ConfirmedSelector.Receipt();
         p.sample(599, 3, before);
         ParkSnapshot old = p.parkSnapshot();
         p.renew(600, true);
@@ -168,7 +168,7 @@ public final class DctSelectorPreviewTest {
     private static void oldRangeOnlyMasks() {
         for (int range : new int[]{1, 2}) for (int age : new int[]{499, 500, 650, 1490})
                 for (boolean draw : new boolean[]{false, true}) {
-            DctSelectorPreview p = new DctSelectorPreview();
+            SelectorPreview p = new SelectorPreview();
             receive(p, packet(5, 1, 1), 90);
             p.retireConflict(range, 100);
             long at = 100 + age;
@@ -184,7 +184,7 @@ public final class DctSelectorPreviewTest {
     private static void opposedAtReceipt() {
         for (int range : new int[]{1, 2, 3}) for (int code : new int[]{5, 6, 7, 8})
                 for (int age : new int[]{499, 500}) for (boolean draw : new boolean[]{false, true}) {
-            DctSelectorPreview p = new DctSelectorPreview();
+            SelectorPreview p = new SelectorPreview();
             p.poll(300, 100, -1, range); // Original observation, not delivery, owns the cutoff.
             long at = 100 + age;
             receive(p, packet(code, 3, 3), at);
@@ -200,7 +200,7 @@ public final class DctSelectorPreviewTest {
 
     private static void matchingPollSupersedesQueuedConflict() {
         for (int code : new int[]{5, 6, 7, 8}) {
-            DctSelectorPreview preview = new DctSelectorPreview();
+            SelectorPreview preview = new SelectorPreview();
             receive(preview, packet(code, 2, 2), 90);
             Sample earlier = preview.sample(91, Float.NaN);
             ParkSnapshot pending = preview.parkSnapshot();
@@ -212,7 +212,7 @@ public final class DctSelectorPreviewTest {
             receive(preview, packet(other, 2, 2), 255);
             expect(other == 5 ? Sample.DRIVE : Sample.REVERSE, preview, 256, Float.NaN);
         }
-        DctSelectorPreview blank = new DctSelectorPreview();
+        SelectorPreview blank = new SelectorPreview();
         ParkSnapshot queued = blank.parkSnapshot();
         blank.retireConflict(3);
         blank.accept(packet(7, 1, 1), 100, queued, 110);
@@ -221,7 +221,7 @@ public final class DctSelectorPreviewTest {
 
     private static void conflictingRangeMustNotResurface() {
         for (int code : new int[]{5, 6, 7, 8}) {
-            DctSelectorPreview preview = new DctSelectorPreview();
+            SelectorPreview preview = new SelectorPreview();
             receive(preview, packet(code, 2, 2), 100);
             Sample expected = code == 5 ? Sample.DRIVE : code == 6 ? Sample.NEUTRAL : code == 7 ? Sample.REVERSE : Sample.M2;
             expect(expected, preview, 110, Float.NaN);
@@ -234,7 +234,7 @@ public final class DctSelectorPreviewTest {
 
     private static void conflictBetweenDrawsRetiresQueuedRange() {
         for (int code : new int[]{5, 6, 7, 8}) {
-            DctSelectorPreview preview = new DctSelectorPreview();
+            SelectorPreview preview = new SelectorPreview();
             byte[] range = packet(code, 2, 2);
             receive(preview, range, 100);
             Sample first = preview.sample(101, Float.NaN);
@@ -254,7 +254,7 @@ public final class DctSelectorPreviewTest {
     }
 
     private static void automaticOnEveryFreshSession() {
-        DctSelectorPreview preview = new DctSelectorPreview();
+        SelectorPreview preview = new SelectorPreview();
         for (int code : new int[]{5, 6, 7, 8}) {
             preview.stop();
             expect(Sample.OFF, preview, 9, 3);
@@ -293,7 +293,7 @@ public final class DctSelectorPreviewTest {
     }
 
     private static void automaticEvidenceAndExpiry() {
-        DctSelectorPreview preview = new DctSelectorPreview();
+        SelectorPreview preview = new SelectorPreview();
         receive(preview, packet(8, 3, 3), 95);
         expect(Sample.M3, preview, 96, 3);
         preview.updatePark(100);
@@ -358,11 +358,11 @@ public final class DctSelectorPreviewTest {
         require(!preview.accept(packet(8, 1, 1), 700, beforeReset, 701), "a callback queued across reset must be ignored");
         receive(preview, packet(8, 1, 1), 701);
         expect(Sample.M1, preview, 702, 3);
-        expect(Sample.OFF, new DctSelectorPreview(), 702, 3);
+        expect(Sample.OFF, new SelectorPreview(), 702, 3);
     }
 
     private static void laterParkDoesNotQualifyPreviousZero() {
-        DctSelectorPreview preview = new DctSelectorPreview();
+        SelectorPreview preview = new SelectorPreview();
         ParkSnapshot beforePark = preview.parkSnapshot();
         receive(preview, packet(0, 0, 0), 120);
         preview.updatePark(121);
@@ -375,7 +375,7 @@ public final class DctSelectorPreviewTest {
     }
 
     private static void independentParkMustBeCurrent() {
-        DctSelectorPreview preview = new DctSelectorPreview();
+        SelectorPreview preview = new SelectorPreview();
         preview.updatePark(100);
         preview.accept(packet(0, 0, 0), 599, preview.parkSnapshot(), 600); // Park expired while processing.
         receive(preview, packet(0, 0, 0), 600); // 500 ms old.
@@ -400,7 +400,7 @@ public final class DctSelectorPreviewTest {
     }
 
     private static void newerParkRetiresConflictingCallback() {
-        DctSelectorPreview preview = new DctSelectorPreview();
+        SelectorPreview preview = new SelectorPreview();
         preview.updatePark(100);
         receive(preview, packet(0, 0, 0), 101);
         preview.updatePark(-1);
@@ -431,7 +431,7 @@ public final class DctSelectorPreviewTest {
         long tick = 180;
         byte[] drive = packet(5, 0, 0);
         for (long pollAge : new long[]{0, 10}) {
-            DctSelectorPreview preview = new DctSelectorPreview();
+            SelectorPreview preview = new SelectorPreview();
             preview.updatePark(100);
             receive(preview, packet(0, 0, 0), 101);
             preview.updatePark(-1);
@@ -450,7 +450,7 @@ public final class DctSelectorPreviewTest {
     }
 
     private static void delayedParkPublicationRetiresCachedDrive() {
-        DctSelectorPreview preview = new DctSelectorPreview();
+        SelectorPreview preview = new SelectorPreview();
         preview.updatePark(100);
         receive(preview, packet(0, 0, 0), 101);
         preview.updatePark(-1);
@@ -478,10 +478,10 @@ public final class DctSelectorPreviewTest {
         packet[39] = 1;
         return packet;
     }
-    private static void receive(DctSelectorPreview preview, byte[] packet, long now) {
+    private static void receive(SelectorPreview preview, byte[] packet, long now) {
         preview.accept(packet, now, preview.parkSnapshot(), now);
     }
-    private static void expect(Sample expected, DctSelectorPreview preview, long now, float legacy) {
+    private static void expect(Sample expected, SelectorPreview preview, long now, float legacy) {
         Sample actual = preview.sample(now, legacy);
         require(expected == actual, "expected " + expected + " but saw " + actual + " at " + now);
     }

@@ -22,7 +22,6 @@ final class LiveDashboard extends LinearLayout {
         void allPeaks();
         void gForceGraphs();
         void openTile(Focus focus);
-        void openOctaneLearning();
     }
 
     private final DashStyle style;
@@ -221,7 +220,6 @@ final class LiveDashboard extends LinearLayout {
 
     private View compact(DashboardLayout.Tile item, boolean tall) {
         if (item == DashboardLayout.Tile.EMPTY) return new View(getContext());
-        if (item == DashboardLayout.Tile.OCTANE_LEARNING) return OctanePreview.tile(style, v -> actions.openOctaneLearning());
         Metric metric = item.metric;
         if (item == DashboardLayout.Tile.PEAK_RPM) return readout(metric, item.label, null, true);
         View plot = tall && metric == Metric.POWER ? trace(metric, 350) : tall && metric == Metric.TORQUE ? trace(metric, 400) : null;
@@ -289,10 +287,10 @@ final class LiveDashboard extends LinearLayout {
 
     boolean selectorVisible() { return selector.valueVisible(); }
 
-    void previewSelector(DctSelectorPreview.Sample preview) { selector.preview(preview); }
+    void previewSelector(SelectorPreview.Sample preview) { selector.preview(preview); }
 
     void show(Frame frame, Timeline.Peaks peaks, TemperatureSamples temperatures, long now, ShiftPattern.Cue shift,
-              ConfirmedDctSelector.Readout gear) {
+              ConfirmedSelector.Readout gear) {
         shiftLamp.show(shift);
         shiftAccent.show(shift);
         selector.show(gear);

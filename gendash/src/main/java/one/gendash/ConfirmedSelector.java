@@ -1,11 +1,9 @@
 // Copyright (C) 2026 TheStarLordz (MDVibeCode7) and NDash contributors.  SPDX-License-Identifier: GPL-3.0-only
 package one.gendash;
-/** Display-only DCT selector for the owner-validated Canadian Gen5W firmware. */
-final class ConfirmedDctSelector {
+/** Display-only selector for the one firmware whose gear packets NDash decoded. Other cars use the factory range. */
+final class ConfirmedSelector {
     static final long DISPLAY_AGE_MS = 500;
     static final int M_MODE_CANDIDATE = 8;
-    static final String UNKNOWN_WATCHING = "Waiting for factory gear data · DCT detection automatic";
-    private static final String UNKNOWN_NO_FRESH = "No fresh factory gear data · DCT detection automatic";
 
     /** Presentation only. These labels are never encoded as selector samples or written to drive logs. */
     enum Readout {
@@ -20,7 +18,7 @@ final class ConfirmedDctSelector {
         Readout(String label) { this(label, false); }
         Readout(String label, boolean targetGear) { this.label = label; this.targetGear = targetGear; }
 
-        String dctCaption() { return "Gear"; }
+        String caption() { return "Gear"; }
 
         /** D3 instead of D while the gearbox reports third gear, or M3 with the paddles. */
         Readout inGear(int gear, boolean manual) {
@@ -39,14 +37,7 @@ final class ConfirmedDctSelector {
     private static final Readout[] TARGETS = {Readout.M1, Readout.M2, Readout.M3, Readout.M4,
             Readout.M5, Readout.M6, Readout.M7, Readout.M8};
     enum Detection {
-        UNSUPPORTED("DCT selector unavailable on this firmware"),
-        WAITING("DCT selector waiting for factory confirmation"),
-        FACTORY_PROFILE("DCT selector active · factory profile"),
-        CONFIRMED_PARK("DCT selector active · Park observed this session"),
-        OTHER_PROFILE("DCT selector waiting for factory evidence");
-
-        final String caption;
-        Detection(String caption) { this.caption = caption; }
+        UNSUPPORTED, WAITING, FACTORY_PROFILE, CONFIRMED_PARK, OTHER_PROFILE
     }
 
     private final boolean matched;
@@ -59,10 +50,8 @@ final class ConfirmedDctSelector {
     private boolean contradicted;
     private boolean parkCorroborated;
     private Detection detection;
-    private int shapeLength, captionLength;
-    private String shapeCaption;
 
-    ConfirmedDctSelector(boolean matched) {
+    ConfirmedSelector(boolean matched) {
         this.matched = matched;
         detection = matched ? Detection.WAITING : Detection.UNSUPPORTED;
     }
@@ -78,12 +67,11 @@ final class ConfirmedDctSelector {
     }
 
     // The receiver already admitted this entry in listener order; the clock is its lease.
-    synchronized boolean receive(byte[] packet, long now, Receipt.Owner owner, DctSelectorPreview.ParkSnapshot poll) {
+    synchronized boolean receive(byte[] packet, long now, Receipt.Owner owner, SelectorPreview.ParkSnapshot poll) {
         if (now < 0) return false;
         receiptOwner = owner;
         if (!matched) {
-            // Session-only receive evidence. Never decode contents or qualify DCT on packet length.
-            shapeLength = packet == null ? 0 : packet.length;
+            // Never decode contents or qualify a gearbox on packet length.
             observedAt = now;
             return false;
         }
@@ -101,7 +89,7 @@ final class ConfirmedDctSelector {
 
     // A later missing round cannot uncover an opposed main-only range. Keep the
     // code as negative evidence against Park until its original deadline.
-    synchronized void delivered(DctSelectorPreview.ParkSnapshot poll, long now) {
+    synchronized void delivered(SelectorPreview.ParkSnapshot poll, long now) {
         if (poll.opposes(primary, now)) {
             contradicted = true;
             retirePresentation();
@@ -116,14 +104,14 @@ final class ConfirmedDctSelector {
 
     static int primaryCode(byte[] packet) { return packet != null && packet.length == 41 ? packet[19] & 255 : -1; }
 
-    static boolean isDctPacket(byte[] packet) {
+    static boolean isGearPacket(byte[] packet) {
         return packet != null && packet.length == 41 && packet[38] == 8 && packet[39] == 1;
     }
 
     /** Only called after primaryCode has accepted the exact packet shape. */
     static int agreedTarget(byte[] packet) {
         // Only the observed type/confirmation pattern. Temperature word validity is independent.
-        if (!isDctPacket(packet)) return 0;
+        if (!isGearPacket(packet)) return 0;
         int target = packet[14] & 255, alternate = packet[13] & 255;
         return target == alternate && target >= 1 && target <= TARGETS.length ? target : 0;
     }
@@ -131,17 +119,6 @@ final class ConfirmedDctSelector {
     boolean supportsFirmware() { return matched; }
 
     synchronized Detection detection() { return detection; }
-
-    synchronized String compatibilityStatus(long now) {
-        if (matched) return detection.caption;
-        if (observedAt < 0) return UNKNOWN_WATCHING;
-        if (shapeLength == 0 || now < observedAt || now - observedAt >= DISPLAY_AGE_MS) return UNKNOWN_NO_FRESH;
-        if (captionLength != shapeLength) {
-            captionLength = shapeLength;
-            shapeCaption = "Factory gear data received (" + shapeLength + " bytes) · DCT detection automatic";
-        }
-        return shapeCaption;
-    }
 
     /** Identity of one accepted profile callback, including repeated callbacks in the same millisecond. */
     static final class ProfileEvent {
@@ -164,7 +141,7 @@ final class ConfirmedDctSelector {
 
     private static int profileMask(int valid, byte[] deviceOnStatus) {
         if (valid != 1 || deviceOnStatus == null || deviceOnStatus.length != 16) return -1;
-        // Stock N Mode's TM-installed test uses these six availability bits (not gear numbers).
+        // The factory's TM-installed test uses these six availability bits (not gear numbers).
         int bits = 0;
         for (int i = 10; i <= 15; i++) {
             int bit = deviceOnStatus[i];
@@ -249,7 +226,7 @@ final class ConfirmedDctSelector {
 
     synchronized Readout dashboardReadout(long now, float legacy, boolean fresh, boolean parkConfirmed, Receipt receipt) {
         Readout result = dashboardReadout(now, legacy, fresh, parkConfirmed);
-        // An unqualified legacy fallback or independent Park without a fresh zero isn't a DCT receipt.
+        // An unqualified legacy fallback or independent Park without a fresh zero isn't a gear receipt.
         if (qualified() && result != Readout.UNAVAILABLE && (result != Readout.PARK || primaryAt(now) == 0)) {
             receipt.set(result.label, observedAt, receiptOwner);
             if (presentation == null) presentation = new Receipt.Presentation(result);

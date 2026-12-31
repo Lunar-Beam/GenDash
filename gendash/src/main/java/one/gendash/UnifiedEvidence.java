@@ -1,7 +1,5 @@
 // Copyright (C) 2026 TheStarLordz (MDVibeCode7) and NDash contributors.  SPDX-License-Identifier: GPL-3.0-only
 package one.gendash;
-import java.util.Arrays;
-
 import one.gendash.PerformanceTelemetry.Frame;
 import one.gendash.PerformanceTelemetry.Metric;
 
@@ -12,7 +10,6 @@ final class UnifiedEvidence {
     static final String CONTEXT = "# indexed_poll,elapsed_ms,hscan_state,gear_sample_age_ms,dct_qualification,profile_mask,profile_age_ms,power_est_hp_x10,torque_est_lbft_x10\n";
     private static final int GEAR_BUDGET = 192 * 1024;
     private static final int GEAR_SPACING = 125, HEARTBEAT = 1000;
-    private static final int MANUAL_BUDGET = 96 * 1024;
 
     static final class Device {
         static final Device UNKNOWN = new Device("", "", "", -1);
@@ -34,24 +31,18 @@ final class UnifiedEvidence {
         }
     }
 
-    private final boolean legacyLayout, manual, manualEligible;
+    private final boolean legacyLayout;
     private final GearFeedback.Transmission ownerChoice;
-    private final StringBuilder gear = new StringBuilder(), b4 = new StringBuilder(), context = new StringBuilder();
+    private final StringBuilder gear = new StringBuilder(), context = new StringBuilder();
     private final StringBuilder columns = new StringBuilder(80);
     private String previous;
     private long lastGear = -1;
-    private int gearRows, gearOmitted, gearReduced, rawReceipts, manualDistinct, manualRows, manualOmitted;
-    private int manualOutsideWindow, manualInputRows;
-    // Pack a local time, insertion index, and one qualified byte (0 encodes a shape break). No packets are retained.
-    private long[] manualReceipts;
+    private int gearRows, gearOmitted, gearReduced;
     private int contextRows, outputRows, profileRows;
 
-    UnifiedEvidence(boolean legacyLayout, GearFeedback.Transmission choice, String product, String incremental) {
+    UnifiedEvidence(boolean legacyLayout, GearFeedback.Transmission choice) {
         this.legacyLayout = legacyLayout;
         ownerChoice = choice;
-        manual = choice == GearFeedback.Transmission.MANUAL;
-        manualEligible = manual && ManualGearCapture.candidateProfile(product, incremental);
-        if (manualEligible) manualReceipts = new long[ManualGearCapture.CALLBACK_LIMIT];
     }
 
     void gear(long at, byte[] packet) {
@@ -73,41 +64,7 @@ final class UnifiedEvidence {
         } else gearReduced++;
     }
 
-    void manualReceipt(long at, byte[] packet) {
-        if (manualReceipts == null) return;
-        boolean valid = packet != null && packet.length == 41;
-        if (at >= ManualGearCapture.DURATION_MS) { if (valid) manualOutsideWindow++; return; }
-        if (manualInputRows >= manualReceipts.length) { if (valid) manualOmitted++; return; }
-        int code = valid ? (packet[4] & 255) + 1 : 0;
-        manualReceipts[manualInputRows] = (at << 32) | ((long) manualInputRows << 9) | code;
-        manualInputRows++;
-    }
-
-    void finishManual(long end) {
-        if (manualReceipts == null) return;
-        Arrays.sort(manualReceipts, 0, manualInputRows);
-        boolean[] seen = new boolean[256];
-        int lastCode = -1;
-        long lastAt = -1;
-        for (int i = 0; i < manualInputRows; i++) {
-            long receipt = manualReceipts[i], at = receipt >>> 32;
-            if (at >= end) break;
-            int code = (int) (receipt & 511) - 1;
-            if (code < 0) { lastCode = -1; continue; }
-            rawReceipts++;
-            if (!seen[code]) { seen[code] = true; manualDistinct++; }
-            if (code == lastCode && at - lastAt < HEARTBEAT) continue;
-            lastCode = code;
-            lastAt = at;
-            if (b4.length() + 32 <= MANUAL_BUDGET) {
-                b4.append("manual_b4,").append(at).append(",41,").append(code).append('\n');
-                manualRows++;
-            } else manualOmitted++;
-        }
-        manualReceipts = null;
-    }
-
-    void poll(long elapsed, String hscan, long gearAge, ConfirmedDctSelector.Detection detection,
+    void poll(long elapsed, String hscan, long gearAge, ConfirmedSelector.Detection detection,
               int profileMask, long profileAge, Frame output) {
         context.append("indexed_poll,").append(elapsed).append(',').append(hscan == null ? "NOT_REPORTED" : hscan);
         number(context, gearAge);
@@ -321,23 +278,18 @@ final class UnifiedEvidence {
     private static boolean digit(char c) { return c >= '0' && c <= '9'; }
 
     String counts() {
-        return "capture_rule=" + (manual ? "manual_stopped" : "independent_park")
-                + "\ntransmission_note=" + (manual ? "manual_owner_confirmed" : ownerChoice.id)
+        return "capture_rule=independent_park"
+                + "\ntransmission_note=" + ownerChoice.id
                 + "\ngear_evidence=" + (legacyLayout ? "matched_legacy_layout" : "length_only")
                 + "\ngear_detail_rows=" + gearRows + "\ngear_detail_rate_reduced=" + gearReduced
-                + "\ngear_detail_omitted=" + gearOmitted + "\nmanual_b4_scope="
-                + (manualEligible ? "candidate_on_matching_shape" : manual ? "length_only" : "not_selected")
-                + "\nmanual_b4_samples=" + rawReceipts + "\nmanual_b4_distinct=" + manualDistinct
-                + "\nmanual_b4_rows=" + manualRows + "\nmanual_b4_omitted=" + manualOmitted
-                + "\nmanual_b4_outside_window=" + manualOutsideWindow
+                + "\ngear_detail_omitted=" + gearOmitted + "\nmanual_b4_rows=0" // Always empty; the file format still has this table.
                 + "\nindexed_poll_rows=" + contextRows + "\noutput_estimate_rows=" + outputRows + "\nprofile_context_rows=" + profileRows + "\n";
     }
 
     void appendTo(StringBuilder out) {
         out.append("# Gear detail is rate-reduced, with heartbeat samples. Unknown layouts report lengths only; selected raw fields are not decoded gears.\n")
                 .append(GEAR).append(gear)
-                .append("# Manual B4 requires an owner-confirmed clutch-pedal car and an exact known firmware/shape. Raw B4 is not a gear.\n")
-                .append(MANUAL).append(b4)
+                .append(MANUAL)
                 .append("# Compatibility context: estimates are not measured output; the profile mask is availability, not selected drive mode.\n")
                 .append(CONTEXT).append(context);
     }

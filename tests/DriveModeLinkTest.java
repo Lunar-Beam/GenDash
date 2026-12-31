@@ -10,8 +10,8 @@ public final class DriveModeLinkTest {
         startup.snapshot(0, 600_000_000L, 599);
         startup.snapshot(15, 601_000_000L, 601);
         check(startup.current() == null, "reject delayed, future and unknown startup values");
-        startup.snapshot(6, 605_000_000L, 610);
-        check(startup.current() == DriveModeLink.Mode.N && !startup.needsRead(), "valid manager reading initializes the badge");
+        startup.snapshot(3, 605_000_000L, 610);
+        check(startup.current() == DriveModeLink.Mode.SPORT_PLUS && !startup.needsRead(), "valid manager reading initializes the badge");
         startup.report(2, 604_000_000L);
         startup.snapshot(1, 612_000_000L, 612);
         check(startup.current() == DriveModeLink.Mode.ECO, "concurrent real event beats startup query");
@@ -20,15 +20,15 @@ public final class DriveModeLinkTest {
         link.report(1, 49_999_999L);
         link.report(0, 50_000_000L);
         check(link.current() == null, "events from before this session do not count");
-        int[] raw = {0, 1, 2, 4, 6, 13};
-        String[] titles = {"Normal", "Sport", "Eco", "N Custom 1", "N", "N Custom 2"};
+        int[] raw = {0, 1, 2, 3, 4, 5, 7};
+        String[] titles = {"Comfort", "Sport", "Eco", "Sport+", "Custom", "Smart", "Snow"};
         for (int i = 0; i < raw.length; i++) {
             link.report(raw[i], (100 + i) * 1_000_000L);
             check(link.current().title.equals(titles[i]), titles[i]);
         }
-        link.report(6, 104_999_999L);
-        check(link.current() == DriveModeLink.Mode.CUSTOM_2, "delayed receipt cannot roll back");
-        link.report(1, 105_000_001L);
+        link.report(6, 105_999_999L);
+        check(link.current() == DriveModeLink.Mode.SNOW, "delayed receipt cannot roll back");
+        link.report(1, 106_000_001L);
         check(link.current() == DriveModeLink.Mode.SPORT, "same millisecond, newer receipt");
         // The G70 reports one change, then only placeholders or nothing at all.
         for (long s = 1; s <= 7200; s++) link.report(s % 2 == 0 ? 15 : -1, s * 1_000_000_000L);
@@ -44,7 +44,7 @@ public final class DriveModeLinkTest {
             check((DriveModeLink.Mode.decode(i) != null) == known, "unknown code " + i);
         }
         for (DriveModeLink.Mode mode : DriveModeLink.Mode.values()) check(DriveModeLink.Mode.restore(mode.name()) == mode, "saved mode");
-        check(DriveModeLink.Mode.restore(null) == null && DriveModeLink.Mode.restore("SNOW") == null, "nothing saved");
+        check(DriveModeLink.Mode.restore(null) == null && DriveModeLink.Mode.restore("CUSTOM_2") == null, "nothing saved, or a mode this car does not have");
         System.out.println("PASS: exact factory mode map, startup, receipt ordering, and the last mode stays.");
     }
 }

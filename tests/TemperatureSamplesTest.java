@@ -17,7 +17,7 @@ final class TemperatureSamplesTest {
         require(Float.isNaN(oneMissing.freshFrame(1100).get(Metric.OIL_TEMP)) && oneMissing.freshFrame(1100).get(Metric.COOLANT_TEMP) == 90,
                 "held oil is not written to logs as a new sample");
         require(first.oil.state(10999) == State.LIVE && first.oil.state(11000) == State.HELD, "silence has a visible last-known state after freshness expires");
-        TemperatureSamples malformed = oneMissing.accept(PerformanceTelemetry.nModeTemperatures(new byte[]{1}), 29000);
+        TemperatureSamples malformed = oneMissing.accept(PerformanceTelemetry.engineTemperatures(new byte[]{1}), 29000);
         require(malformed.oil.display(30999) == 80 && malformed.coolant.display(30999) == 90, "malformed packets hold only the original samples");
         require(Float.isNaN(malformed.oil.display(31000)) && malformed.oil.state(31000) == State.STALE && malformed.coolant.display(31000) == 90,
                 "oil expires independently; invalid packets cannot prolong its display");
@@ -40,7 +40,7 @@ final class TemperatureSamplesTest {
         TemperatureSamples missing = receive(cold, 1100, 255, 100);
         require(missing.oil.state(1100) == State.HELD && !missing.freshFrame(1100).hasColdOil(),
                 "A held oil value and a fresh cold coolant reading cannot trigger the reminder");
-        require(!cold.accept(PerformanceTelemetry.nModeTemperatures(new byte[]{1}), 1100).freshFrame(1100).hasColdOil()
+        require(!cold.accept(PerformanceTelemetry.engineTemperatures(new byte[]{1}), 1100).freshFrame(1100).hasColdOil()
                 && !TemperatureSamples.EMPTY.freshFrame(1100).hasColdOil(), "Malformed and new sessions clear the reminder");
         require(receive(missing, 1200, 40, 184).freshFrame(1200).hasColdOil(),
                 "Fresh subzero oil restores the reminder independently of hot coolant");
@@ -53,6 +53,6 @@ final class TemperatureSamplesTest {
     }
 
     private static TemperatureSamples receive(TemperatureSamples prior, long at, int oil, int coolant) {
-        return prior.accept(PerformanceTelemetry.nModeTemperatures(new byte[]{(byte) oil, (byte) coolant}), at);
+        return prior.accept(PerformanceTelemetry.engineTemperatures(new byte[]{(byte) oil, (byte) coolant}), at);
     }
 }

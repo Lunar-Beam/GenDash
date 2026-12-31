@@ -7,14 +7,14 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-/** The selector position, or a DCT target when the car reports one. */
+/** The selector position, or a target gear when the car reports one. */
 final class SelectorReadout extends LinearLayout {
     private final TextView value, caption;
     private final Rect clip = new Rect();
     private final String ordinaryCaption;
     private final DashboardPalette theme;
-    private ConfirmedDctSelector.Readout shown;
-    private DctSelectorPreview.Sample preview = DctSelectorPreview.Sample.OFF, shownPreview;
+    private ConfirmedSelector.Readout shown;
+    private SelectorPreview.Sample preview = SelectorPreview.Sample.OFF, shownPreview;
 
     SelectorReadout(Context context, DashStyle style, boolean street, int digits, Runnable graph) {
         super(context);
@@ -33,7 +33,7 @@ final class SelectorReadout extends LinearLayout {
         caption = style.label(ordinaryCaption, street ? 14 : 13, style.theme.dim);
         if (street) caption.setGravity(Gravity.CENTER);
         style.below(this, caption, street ? 0 : 2, -2);
-        show(ConfirmedDctSelector.Readout.UNAVAILABLE);
+        show(ConfirmedSelector.Readout.UNAVAILABLE);
     }
 
     boolean valueVisible() { return fullyVisible(value, clip); }
@@ -72,18 +72,18 @@ final class SelectorReadout extends LinearLayout {
         return clip.width() == width || clip.width() == Math.ceil(left + width) - Math.floor(left);
     }
 
-    void preview(DctSelectorPreview.Sample sample) { preview = sample; }
+    void preview(SelectorPreview.Sample sample) { preview = sample; }
 
-    void show(ConfirmedDctSelector.Readout reading) {
+    void show(ConfirmedSelector.Readout reading) {
         if (shown == reading && shownPreview == preview) return;
-        boolean available = reading != ConfirmedDctSelector.Readout.UNAVAILABLE;
+        boolean available = reading != ConfirmedSelector.Readout.UNAVAILABLE;
         boolean agreement = available && preview.readout == reading;
-        if (preview != DctSelectorPreview.Sample.OFF && !agreement) {
+        if (preview != SelectorPreview.Sample.OFF && !agreement) {
             value.setText(preview.label);
             value.setTextColor(theme.dim);
-            String qualifier = preview.readout.dctCaption();
+            String qualifier = preview.readout.caption();
             caption.setText(qualifier);
-            String label = preview == DctSelectorPreview.Sample.UNAVAILABLE ? "unavailable" : preview.label;
+            String label = preview == SelectorPreview.Sample.UNAVAILABLE ? "unavailable" : preview.label;
             setContentDescription(qualifier + " " + label + ".");
             setClickable(false);
             shown = reading;
@@ -92,7 +92,7 @@ final class SelectorReadout extends LinearLayout {
         }
         value.setText(reading.label);
         if (value.getCurrentTextColor() != theme.accent) value.setTextColor(theme.accent);
-        String qualifier = agreement ? reading.dctCaption()
+        String qualifier = agreement ? reading.caption()
                 : reading.targetGear ? reading.label.charAt(0) == 'M' ? "Manual" : "Automatic" : null;
         caption.setText(qualifier == null ? ordinaryCaption : qualifier);
         setClickable(true);

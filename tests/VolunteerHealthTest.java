@@ -9,7 +9,7 @@ final class VolunteerHealthTest {
         require(text.contains(key + expected + "\n") && text.indexOf(key) == text.lastIndexOf(key), name + " expected " + expected);
     }
     private static void power(AdvancedLog a, int t, byte[] p) {
-        a.power(t, PerformanceTelemetry.nModePower(p), p);
+        a.power(t, PerformanceTelemetry.enginePower(p), p);
     }
     public static void main(String[] args) {
         GearFeedback g = new GearFeedback();

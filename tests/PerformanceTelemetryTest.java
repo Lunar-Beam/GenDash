@@ -5,7 +5,7 @@ import java.util.EnumMap;
 import one.gendash.PerformanceTelemetry.FactoryChannel;
 import one.gendash.PerformanceTelemetry.Frame;
 import one.gendash.PerformanceTelemetry.Metric;
-import one.gendash.PerformanceTelemetry.NModeOutput;
+import one.gendash.PerformanceTelemetry.EngineOutput;
 import one.gendash.PerformanceTelemetry.Unit;
 
 final class PerformanceTelemetryTest {
@@ -83,22 +83,22 @@ final class PerformanceTelemetryTest {
         check(Float.isNaN(unsupported.get(Metric.GEAR_SELECTOR)) && Float.isNaN(unsupported.get(Metric.BATTERY_CHARGE)),
                 "Unknown gearbox codes and invalid SoC are never presented as measured values");
 
-        Frame engine = PerformanceTelemetry.nModePower(nModePacket(9600, 25, 1500));
-        check(engine.get(Metric.RPM) == 2400, "N Mode engine speed scale");
-        check(Unit.PSI.displayWithUnit(engine.get(Metric.BOOST)).equals("14.7 psi"), "N Mode boost is gauge pressure");
-        check(PerformanceTelemetry.nModePower(nModePacket(3200, 25, 720)).get(Metric.BOOST) == 0,
+        Frame engine = PerformanceTelemetry.enginePower(nModePacket(9600, 25, 1500));
+        check(engine.get(Metric.RPM) == 2400, "engine speed scale");
+        check(Unit.PSI.displayWithUnit(engine.get(Metric.BOOST)).equals("14.7 psi"), "boost is gauge pressure");
+        check(PerformanceTelemetry.enginePower(nModePacket(3200, 25, 720)).get(Metric.BOOST) == 0,
                 "Valid vacuum-sized difference displays zero boost");
-        check(!PerformanceTelemetry.nModePower(new byte[7]).hasReadings(), "Unknown N Mode packet stays blank");
-        check(!PerformanceTelemetry.nModePower(nModePacket(65535, 25, 1500)).hasReadings(), "Invalid RPM packet stays blank");
-        check(Float.isNaN(PerformanceTelemetry.nModePower(nModePacket(9600, 25, 4095)).get(Metric.BOOST)),
+        check(!PerformanceTelemetry.enginePower(new byte[7]).hasReadings(), "Unknown engine packet stays blank");
+        check(!PerformanceTelemetry.enginePower(nModePacket(65535, 25, 1500)).hasReadings(), "Invalid RPM packet stays blank");
+        check(Float.isNaN(PerformanceTelemetry.enginePower(nModePacket(9600, 25, 4095)).get(Metric.BOOST)),
                 "Invalid boost field stays blank");
 
-        Frame temps = PerformanceTelemetry.nModeTemperatures(new byte[] {(byte) 176, (byte) 184});
+        Frame temps = PerformanceTelemetry.engineTemperatures(new byte[] {(byte) 176, (byte) 184});
         Frame combined = factory.withReadingsFrom(engine).withReadingsFrom(temps);
         check(combined.get(Metric.SPEED) == 2 && combined.get(Metric.RPM) == 2400, "Both live feeds survive merging");
-        check(combined.get(Metric.OIL_TEMP) == 92 && combined.get(Metric.COOLANT_TEMP) == 90, "N Mode temperature units");
+        check(combined.get(Metric.OIL_TEMP) == 92 && combined.get(Metric.COOLANT_TEMP) == 90, "temperature units");
 
-        check(Float.isNaN(PerformanceTelemetry.nModeTemperatures(new byte[] {-1, 100}).get(Metric.OIL_TEMP)),
+        check(Float.isNaN(PerformanceTelemetry.engineTemperatures(new byte[] {-1, 100}).get(Metric.OIL_TEMP)),
                 "Unavailable temperature sentinel stays blank");
         testEngineOutput();
         testHistory();
@@ -134,7 +134,7 @@ final class PerformanceTelemetryTest {
     }
 
     private static void testEngineOutput() {
-        NModeOutput output = new NModeOutput();
+        EngineOutput output = new EngineOutput();
         byte[] power = nModePacket(21008, 25, 1500);
         power[0] = (byte) 208;
         power[4] |= 3;
@@ -142,7 +142,7 @@ final class PerformanceTelemetryTest {
         byte[] friction = new byte[8];
         friction[3] = 16;
 
-        output.acceptPower(power, PerformanceTelemetry.nModePower(power).get(Metric.RPM), 100);
+        output.acceptPower(power, PerformanceTelemetry.enginePower(power).get(Metric.RPM), 100);
         check(!output.readings(100).hasReadings(), "Output waits for friction");
         output.acceptFriction(friction, 150);
         Frame measured = output.readings(150);
@@ -171,7 +171,7 @@ final class PerformanceTelemetryTest {
         output.acceptFriction(friction, 60100);
         output.acceptPower(ordinary, 4500, 60100);
         check(!output.readings(60100).hasReadings(), "Expired reference does not return an estimate");
-        NModeOutput newConnection = new NModeOutput();
+        EngineOutput newConnection = new EngineOutput();
         newConnection.acceptFriction(friction, 60101);
         newConnection.acceptPower(ordinary, 4500, 60101);
         check(!newConnection.readings(60101).hasReadings(), "A new connection waits for its own reference");

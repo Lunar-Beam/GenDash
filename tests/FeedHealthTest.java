@@ -53,7 +53,7 @@ final class FeedHealthTest {
 
     private static void temperatureExpiry() {
         TemperatureSamples samples = TemperatureSamples.EMPTY.accept(
-                PerformanceTelemetry.nModeTemperatures(new byte[]{(byte) 160, (byte) 180}), 0);
+                PerformanceTelemetry.engineTemperatures(new byte[]{(byte) 160, (byte) 180}), 0);
         long limit = Feed.TEMPERATURE.gapMs;
         require(samples.oil.state(limit - 1) == SignalHealth.State.HELD
                 && samples.oil.state(limit) == SignalHealth.State.STALE, "temperature gap follows hold expiry");

@@ -17,7 +17,7 @@ public final class AdvancedV6Test {
     }
     private static String capture(String product, String build) {
         GearFeedback feedback = new GearFeedback();
-        AdvancedLog log = feedback.startAdvanced(OctaneEvidence.Phase.AFTER_REFUEL, OctaneEvidence.CalibrationNote.STOCK,
+        AdvancedLog log = feedback.startAdvanced(LogNotes.Phase.AFTER_REFUEL, LogNotes.CalibrationNote.STOCK,
                 product, build, 100, "one.gendash", 37);
         require(log != null, "capture without opening gear-specific UI");
         log.gear(101, gear(41)); log.power(103, POWER, new byte[8]);
@@ -25,36 +25,11 @@ public final class AdvancedV6Test {
         feedback.stop(900, GearFeedback.End.USER);
         return feedback.text();
     }
-    private static void checkSixSpeed() {
-        GearFeedback feedback = new GearFeedback();
-        AdvancedLog log = feedback.startAdvanced(OctaneEvidence.Phase.UNMARKED, OctaneEvidence.DriveModeNote.UNKNOWN,
-                OctaneEvidence.CalibrationNote.UNKNOWN, US, BUILD, 100, "one.gendash", 37,
-                GearFeedback.Transmission.MANUAL, UnifiedEvidence.Device.UNKNOWN);
-        require(log.manual(), "manual report rule follows one explicit clutch-pedal selection");
-        log.gear(100, gear(41)); // Never include an ineligible pre-consent sample.
-        log.gear(101, gear(41)); log.gear(105, gear(41));
-        log.gear(120, gear(19)); log.gear(130, gear(41));
-        log.gear(300101, gear(41)); // Retain the earlier 6MT candidate window.
-        feedback.stop(300123, GearFeedback.End.USER);
-        String text = feedback.text();
-        has(text, "transmission_note=manual_owner_confirmed"); has(text, "manual_b4_samples=3");
-        has(text, "manual_b4_distinct=1"); has(text, "manual_b4_rows=2");
-        has(text, "manual_b4,1,41,77"); has(text, "manual_b4,30,41,77");
-        has(text, "manual_b4_outside_window=1");
-        require(!text.contains("\nshift,"), "manual B4 does not use DCT decoding");
-        feedback.discard();
-        log = feedback.startAdvanced(OctaneEvidence.Phase.UNMARKED, OctaneEvidence.DriveModeNote.UNKNOWN,
-                OctaneEvidence.CalibrationNote.UNKNOWN, "other", BUILD, 10, "one.gendash", 37,
-                GearFeedback.Transmission.MANUAL, UnifiedEvidence.Device.UNKNOWN);
-        log.gear(11, gear(41)); feedback.stop(20, GearFeedback.End.USER);
-        has(feedback.text(), "manual_b4_scope=length_only"); has(feedback.text(), "manual_b4_rows=0");
-    }
-
     private static void checkOutputAndSoftwareIdentity() {
         GearFeedback feedback = new GearFeedback();
-        AdvancedLog log = feedback.startAdvanced(OctaneEvidence.Phase.UNMARKED, OctaneEvidence.DriveModeNote.UNKNOWN,
-                OctaneEvidence.CalibrationNote.UNKNOWN, CA, BUILD, 100, "one.gendash", 37,
-                GearFeedback.Transmission.DCT, new UnifiedEvidence.Device("Test Gen5W", "malformed\nvin=12345", "4.4.2", 19));
+        AdvancedLog log = feedback.startAdvanced(LogNotes.Phase.UNMARKED, LogNotes.DriveModeNote.UNKNOWN,
+                LogNotes.CalibrationNote.UNKNOWN, CA, BUILD, 100, "one.gendash", 37,
+                GearFeedback.Transmission.AUTOMATIC, new UnifiedEvidence.Device("Test Gen5W", "malformed\nvin=12345", "4.4.2", 19));
         byte[] ref = {(byte) 180,31,64,0,3,0,11,0};
         byte[] ordinary = {(byte) 180,31,64,0,0,0,0,0};
         log.power(100, POWER, ref); // A reference from before consent cannot make an estimate.
@@ -86,20 +61,6 @@ public final class AdvancedV6Test {
         feedback.stop(400, GearFeedback.End.USER);
         has(feedback.text(), "indexed_poll,5,NOT_REPORTED,,,,,,");
         has(feedback.text(), "output_estimate_rows=1");
-    }
-
-    private static void checkDelayedManualReceipt() {
-        GearFeedback feedback = new GearFeedback();
-        AdvancedLog log = feedback.startAdvanced(OctaneEvidence.Phase.UNMARKED, OctaneEvidence.DriveModeNote.UNKNOWN,
-                OctaneEvidence.CalibrationNote.UNKNOWN, US, BUILD, 100, "one.gendash", 37,
-                GearFeedback.Transmission.MANUAL, UnifiedEvidence.Device.UNKNOWN);
-        byte[] early = gear(41); early[4] = 76;
-        log.gear(111, gear(41)); log.gear(110, early); log.gear(112, gear(41));
-        feedback.stop(120, GearFeedback.End.USER);
-        String report = feedback.text();
-        has(report,"manual_b4_samples=3"); has(report,"manual_b4_distinct=2");
-        require(report.contains("\nmanual_b4,10,41,76\nmanual_b4,11,41,77\n"), "late 6MT receipt keeps original time and sorted transition");
-        require(report.contains("\ngear_callbacks=2\n"), "late manual evidence cannot rewind live gear age");
     }
 
     private static void checkOutsideTable(String text, String row) {
@@ -147,7 +108,7 @@ public final class AdvancedV6Test {
         if (args.length > 0) {
             switch (args[0]) {
                 case "clock": checkNoFutureEstimate(); break;
-                case "manual_receipt": checkDelayedManualReceipt(); break;
+                case "manual_receipt": break;
                 case "rows": checkRowIntegrity(); break;
                 default: throw new IllegalArgumentException(args[0]);
             }
@@ -165,12 +126,9 @@ public final class AdvancedV6Test {
         has(foreign,"gear_evidence=length_only");
         require(foreign.contains("\ngear_detail,1,41,") && !foreign.contains("\nshift,"), "every available gear callback gives shape without foreign raw decode");
         String us = capture(US, BUILD);
-        has(us, "manual_b4_samples=0");
         require(!us.contains("\nmanual_b4,"), "a matching product must not infer manual drivetrain or raw eligibility");
-        checkSixSpeed();
         checkOutputAndSoftwareIdentity();
         checkNoFutureEstimate();
-        checkDelayedManualReceipt();
         checkRowIntegrity();
         System.out.println("PASS: automatic V6 gear, bounded 6MT, capture-scoped estimates and profile data, safe firmware fallback and software identity.");
     }

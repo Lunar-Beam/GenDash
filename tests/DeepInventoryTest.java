@@ -121,7 +121,7 @@ public final class DeepInventoryTest {
         check(block.equals(DeepInventory.collect(loader)) && DeepInventory.valid(block), "repeatable and valid");
         contains(DeepInventory.summary(block), "4/13", "names only", "RPM 2");
         GearFeedback recorder = new GearFeedback();
-        AdvancedLog log = recorder.startAdvanced(OctaneEvidence.Phase.UNMARKED, OctaneEvidence.CalibrationNote.UNKNOWN,
+        AdvancedLog log = recorder.startAdvanced(LogNotes.Phase.UNMARKED, LogNotes.CalibrationNote.UNKNOWN,
                 "unmatched", "simulated", 100);
         VehicleDiscovery catalog = new VehicleDiscovery();
         log.inventory(SignalInventory.collect(loader,catalog), CaptureCandidates.scan(loader), catalog, block, 110);

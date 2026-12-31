@@ -62,9 +62,9 @@ final class GearReportStore {
             }
             byte[] bytes = out.toByteArray();
             String text = new String(bytes, StandardCharsets.UTF_8);
-            if (!complete(text) || !Arrays.equals(text.getBytes(StandardCharsets.UTF_8), bytes)) {
-                throw new IOException("Incomplete volunteer report");
-            }
+            boolean exact = Arrays.equals(text.getBytes(StandardCharsets.UTF_8), bytes);
+            text = text.replace("\n# N Add Info: ", "\n# Gear data: "); // Logs from before 0.5.7.
+            if (!exact || !complete(text)) throw new IOException("Incomplete volunteer report");
             return text;
         }
     }
@@ -72,8 +72,6 @@ final class GearReportStore {
     static boolean complete(String report) {
         if (report == null || !report.endsWith("\n")) return false;
         if (AdvancedLog.isReport(report)) return AdvancedLog.complete(report);
-        if (ManualGearCapture.isReport(report)) return ManualGearCapture.hasReportColumns(report);
-        if (OctaneEvidence.isReport(report)) return report.contains("\n" + OctaneEvidence.POLL_COLUMNS + "\n");
         return report.startsWith(GearFeedback.HEADER) && report.contains("\n# poll,");
     }
 }

@@ -18,7 +18,7 @@ final class CaptureEvidence {
     private final boolean matched;
     private long gearAt = -1, minimumGearAt = -1;
     private int length, selector, target, alternate, type, confirmation;
-    private final DctSelectorPreview.PaddleRun paddles = new DctSelectorPreview.PaddleRun();
+    private final SelectorPreview.PaddleRun paddles = new SelectorPreview.PaddleRun();
     private boolean paddleContext;
     private long lastThermalReceiptAt = -1;
     private int checks, paddleCandidates;
@@ -31,7 +31,7 @@ final class CaptureEvidence {
 
     long gearGeneration() { return paddles.generation(); }
 
-    DctSelectorPreview.Veto check(long at, long generation) { return paddles.check(at, generation); }
+    SelectorPreview.Veto check(long at, long generation) { return paddles.check(at, generation); }
 
     void interruptDrive() {
         paddles.clear();
@@ -54,13 +54,13 @@ final class CaptureEvidence {
     }
 
     void gear(long at, int length, int selector, int target, int alternate, int type, int confirmation,
-              DctSelectorPreview.Veto veto, boolean interrupted) {
+              SelectorPreview.Veto veto, boolean interrupted) {
         if (at >= gearAt) receive(at, length, selector, target, alternate, type, confirmation, veto, interrupted);
     }
 
     // AdvancedLog has already ordered listener entries, independently of their sample times.
     void receive(long at, int length, int selector, int target, int alternate, int type, int confirmation,
-                 DctSelectorPreview.Veto veto, boolean interrupted) {
+                 SelectorPreview.Veto veto, boolean interrupted) {
         if (at < minimumGearAt) return;
         int code = matched && length == 41 && confirmed(type, confirmation) ? selector : -1;
         // Only post-consent, firmware-qualified packets can establish this scope's Drive.
@@ -96,11 +96,11 @@ final class CaptureEvidence {
     void poll(long now, boolean park, float hscanRange, String display, String hscanStatus,
               boolean freshRpm, long tempAt, boolean validTemp) {
         Check check = classify(now, park, hscanRange);
-        boolean fresh = gearAt >= 0 && now >= gearAt && now - gearAt < ConfirmedDctSelector.DISPLAY_AGE_MS;
+        boolean fresh = gearAt >= 0 && now >= gearAt && now - gearAt < ConfirmedSelector.DISPLAY_AGE_MS;
         if (freshRpm) {
             if (lastThermalReceiptAt < 0) thermalUnseenWithRpm++;
             else if (fresh && length > 0 && now - lastThermalReceiptAt >= QUIET_MS) thermalSilentWithRpmGear++;
-            if (tempAt >= 0 && now >= tempAt && !validTemp && now - tempAt < ConfirmedDctSelector.DISPLAY_AGE_MS) thermalInvalidWithRpm++;
+            if (tempAt >= 0 && now >= tempAt && !validTemp && now - tempAt < ConfirmedSelector.DISPLAY_AGE_MS) thermalInvalidWithRpm++;
         }
         selectorRows.append("selector_check,").append(now).append(',').append(hscanStatus == null ? "NOT_REPORTED" : hscanStatus);
         number(gearAt >= 0 && now >= gearAt ? now - gearAt : -1);
@@ -119,18 +119,18 @@ final class CaptureEvidence {
     private Check classify(long now, boolean park, float hscanRange) {
         if (gearAt < 0) return Check.NO_RECEIPT;
         if (now < gearAt) return Check.FUTURE_RECEIPT;
-        if (now - gearAt >= ConfirmedDctSelector.DISPLAY_AGE_MS) return Check.STALE_RECEIPT;
+        if (now - gearAt >= ConfirmedSelector.DISPLAY_AGE_MS) return Check.STALE_RECEIPT;
         if (!matched) return Check.UNVALIDATED_LAYOUT;
         if (length != 41) return Check.UNSUPPORTED_SHAPE;
         if (selector == 0) return Check.ZERO_CODE;
         if (selector >= 5 && selector <= 7) return park ? Check.PARK_CONFLICT : Check.RANGE_CODE;
-        if (selector != DctSelectorPreview.PADDLE_CODE && selector != ConfirmedDctSelector.M_MODE_CANDIDATE) return Check.UNKNOWN_CODE;
+        if (selector != SelectorPreview.PADDLE_CODE && selector != ConfirmedSelector.M_MODE_CANDIDATE) return Check.UNKNOWN_CODE;
         if (park) return Check.PARK_CONFLICT;
         if (hscanRange == 1 || hscanRange == 2) return Check.RANGE_CONFLICT;
         if (!confirmed(type, confirmation)) return Check.GEAR_TYPE_UNCONFIRMED;
         if (target != alternate) return Check.TARGET_CONFLICT;
         if (target < 1 || target > 8) return Check.TARGET_OUT_OF_RANGE;
-        if (selector == ConfirmedDctSelector.M_MODE_CANDIDATE) return Check.M_TARGET;
+        if (selector == ConfirmedSelector.M_MODE_CANDIDATE) return Check.M_TARGET;
         return paddleContext ? Check.PADDLE_CANDIDATE : Check.PADDLE_CONTEXT_UNCONFIRMED;
     }
 

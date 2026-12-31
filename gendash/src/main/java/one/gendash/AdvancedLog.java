@@ -1,6 +1,6 @@
 // Copyright (C) 2026 TheStarLordz (MDVibeCode7) and NDash contributors.  SPDX-License-Identifier: GPL-3.0-only
 package one.gendash;
-import one.gendash.ConfirmedDctSelector.Readout;
+import one.gendash.ConfirmedSelector.Readout;
 import one.gendash.PerformanceTelemetry.Frame;
 import one.gendash.PerformanceTelemetry.Metric;
 
@@ -32,10 +32,10 @@ final class AdvancedLog {
             + "gear_age_ms,gear_bytes,gear_selector_raw,tcu_target_raw,tcu_alt_raw,at_word_raw,mode_age_ms,mode_raw";
     static final String COLUMNS = V1_COLUMNS + ",display_age_ms,display_label,display_selector,display_target,display_source";
     private long displayedAt = -1, evidenceAt = -1;
-    final ConfirmedDctSelector.Receipt.Owner receiptOwner = new ConfirmedDctSelector.Receipt.Owner();
+    final ConfirmedSelector.Receipt.Owner receiptOwner = new ConfirmedSelector.Receipt.Owner();
     private Readout displayed;
     private boolean automatic;
-    private ConfirmedDctSelector.Receipt.Presentation mainPresentation, previewPresentation;
+    private ConfirmedSelector.Receipt.Presentation mainPresentation, previewPresentation;
     private int displayRows;
     static final String DEEP = "# Deep signal discovery: public metadata only; no new reads or subscriptions.\n";
     static final String FOOT = "# end advanced v9\n";
@@ -55,7 +55,7 @@ final class AdvancedLog {
     private final CaptureEvidence evidence;
     private final UnifiedEvidence unified;
     private final GearFeedback.Transmission choice;
-    private PerformanceTelemetry.NModeOutput output = new PerformanceTelemetry.NModeOutput();
+    private PerformanceTelemetry.EngineOutput output = new PerformanceTelemetry.EngineOutput();
     private long outputInputAt = -1;
     private final String identity;
     private final VolunteerHealth health = new VolunteerHealth();
@@ -73,8 +73,8 @@ final class AdvancedLog {
     private int distinct, lowest = 256, highest = -1;
     private int powerSize, gearSize, page, fourth, selector, target, alternate, word, driveMode;
 
-    AdvancedLog(long start, boolean matched, OctaneEvidence.Phase phase, OctaneEvidence.DriveModeNote mode,
-                OctaneEvidence.CalibrationNote calibration, String appPackage, int appBuild,
+    AdvancedLog(long start, boolean matched, LogNotes.Phase phase, LogNotes.DriveModeNote mode,
+                LogNotes.CalibrationNote calibration, String appPackage, int appBuild,
                 GearFeedback.Transmission choice, String product, String build, UnifiedEvidence.Device device,
                 GearFeedback.FactoryInput factoryInput) {
         this.start = start;
@@ -82,14 +82,13 @@ final class AdvancedLog {
         this.matched = matched;
         this.choice = choice;
         evidence = new CaptureEvidence(matched);
-        unified = new UnifiedEvidence(matched, choice, product, build);
+        unified = new UnifiedEvidence(matched, choice);
         String safePackage = appPackage != null && appPackage.length() <= 100
                 && appPackage.matches("[A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z][A-Za-z0-9_]*)+") ? appPackage : "";
         identity = "\napp_package=" + safePackage + "\napp_build=" + (appBuild > 0 ? Integer.toString(appBuild) : "") + device.fields();
         notes = "\nrefuel_context=" + phase.id + "\ntester_drive_mode=" + mode.id + "\ntester_calibration=" + calibration.id;
     }
 
-    boolean manual() { return choice == GearFeedback.Transmission.MANUAL; }
     static boolean isV9(String s) { return s != null && s.startsWith(HEADER); }
     static boolean isV8(String s) { return s != null && s.startsWith(V8_HEADER); }
     static boolean hasDeep(String s) { return isV9(s) || isV8(s); }
@@ -254,7 +253,7 @@ final class AdvancedLog {
         if (automatic || event.equals("MANUAL")) {
             if (!automatic || (displayed != null && displayed.targetGear && displayed.label.charAt(0) == 'D')) hideDisplay();
             evidence.reconnect(at - start, automatic && !interrupted && FeedRecovery.Reason.TEMP_GAP.name().equals(event));
-            output = new PerformanceTelemetry.NModeOutput();
+            output = new PerformanceTelemetry.EngineOutput();
             outputInputAt = -1;
         }
         if (event.equals("MANUAL")) {
@@ -337,7 +336,7 @@ final class AdvancedLog {
         float range = frame.get(Metric.GEAR_SELECTOR);
         boolean parked = (park == null || park == FactoryGetter.Status.VALUE) && parkRaw == 1 && range == 0
                 && PerformanceTelemetry.canConfirmPark(frame.get(Metric.SPEED), Float.NaN);
-        boolean known = selector == FactoryGetter.Status.VALUE && DctSelectorPreview.knownRange(range);
+        boolean known = selector == FactoryGetter.Status.VALUE && SelectorPreview.knownRange(range);
         retireDisplay(parked || (park == null && parkRaw == 1), known ? range : Float.NaN);
         // A direct sampler may deliver a different position in the same millisecond,
         // but sampling a round already delivered must not fence queued receipts again.
@@ -383,19 +382,18 @@ final class AdvancedLog {
     void gear(long at, byte[] packet) { gear(at, packet, true, gearGeneration(), false); }
     // Direct receipt clients use the same fence on this capture's own delivered rounds.
     synchronized void gear(long at, byte[] packet, boolean newest, long generation, boolean interrupted) {
-        DctSelectorPreview.Veto veto = at < gearHistoryAt ? DctSelectorPreview.Veto.SUPERSEDED
+        SelectorPreview.Veto veto = at < gearHistoryAt ? SelectorPreview.Veto.SUPERSEDED
                 : evidence.check(at - start, generation);
         gear(at, packet, newest, veto, interrupted);
     }
-    synchronized void gear(long at, byte[] packet, boolean newest, DctSelectorPreview.Veto veto, boolean interrupted) {
+    synchronized void gear(long at, byte[] packet, boolean newest, SelectorPreview.Veto veto, boolean interrupted) {
         // A break or expired winner can end a run even on the consent tick. It may
         // not disclose the packet or the timestamp unless this capture accepts it.
-        if (newest && at < gearHistoryAt && (interrupted || veto == DctSelectorPreview.Veto.EXPIRED)) rejectDrive();
+        if (newest && at < gearHistoryAt && (interrupted || veto == SelectorPreview.Veto.EXPIRED)) rejectDrive();
         if (!accepts(at)) return;
         // A delayed clutch-pedal candidate is still evidence. It must not rewind the current gear state.
-        unified.manualReceipt(at - start, packet);
         if (!newest) return;
-        if (at < gearHistoryAt && veto == DctSelectorPreview.Veto.SUPERSEDED) return;
+        if (at < gearHistoryAt && veto == SelectorPreview.Veto.SUPERSEDED) return;
         // The latest admitted ordinal owns all current sample fields and their real age,
         // even if its clock was read before the preceding callback's clock.
         gearAt = at;
@@ -465,14 +463,14 @@ final class AdvancedLog {
         events.append(',').append(known == null ? "UNKNOWN" : known.name()).append('\n');
         if (full()) seal();
     }
-    // Only after Street, Track or a live My Dash DCT tile receives this frame. Never from the editor.
+    // Only after Street, Track or a live My Dash gear tile receives this frame. Never from the editor.
     // UNAVAILABLE masks the main reading; OFF alone falls through. Never decode a packet here.
-    synchronized void display(long now, ConfirmedDctSelector.Readout main, DctSelectorPreview.Sample preview,
-                              long pairedPollAt, ConfirmedDctSelector.Receipt mainReceipt,
-                              ConfirmedDctSelector.Receipt previewReceipt) {
+    synchronized void display(long now, ConfirmedSelector.Readout main, SelectorPreview.Sample preview,
+                              long pairedPollAt, ConfirmedSelector.Receipt mainReceipt,
+                              ConfirmedSelector.Receipt previewReceipt) {
         if (!accepts(now) || now < displayedAt) return;
         displayedAt = now;
-        automatic = preview != DctSelectorPreview.Sample.OFF;
+        automatic = preview != SelectorPreview.Sample.OFF;
         Readout shown = automatic ? preview.readout : main;
         hideDisplay();
         evidenceAt = -1;
@@ -504,7 +502,7 @@ final class AdvancedLog {
     private void retireDisplay(boolean parked, float range) {
         if (displayed == null) return;
         Readout position = displayed.targetGear ? Readout.DRIVE : displayed;
-        if ((position == Readout.PARK) != parked || (DctSelectorPreview.knownRange(range) && Readout.position(range) != position)
+        if ((position == Readout.PARK) != parked || (SelectorPreview.knownRange(range) && Readout.position(range) != position)
                 || retired()) hideDisplay();
     }
 
@@ -563,7 +561,7 @@ final class AdvancedLog {
     // may describe current opposition but cannot change the eligibility of a receipt.
     synchronized void poll(long now, Frame hscan, long at, float rawSelector, float park,
                            FactoryGetter.Status selectorStatus, FactoryGetter.Status parkStatus, FactoryGetter.Status batteryStatus,
-                           String hscanStatus, ConfirmedDctSelector.Detection detection) {
+                           String hscanStatus, ConfirmedSelector.Detection detection) {
         if (!accepts(now) || (last >= 0 && now - last < STEP)) return;
         boolean freshBasic = fresh(at, now);
         boolean parked = freshBasic && park == 1;
@@ -620,14 +618,12 @@ final class AdvancedLog {
     }
     int elapsedSeconds(long now) { return (int) (Math.max(0, Math.min(now - start, LIMIT_MS)) / 1000); }
     synchronized String status(long now) {
-        return DashTime.elapsed(Math.max(0, Math.min(now - start, LIMIT_MS))) + "  ·  " + rows + " samples  ·  "
-                + powerCount + " power / " + gearCount + " gear callbacks";
+        return DashTime.elapsed(Math.max(0, Math.min(now - start, LIMIT_MS))) + "  ·  " + rows + " samples";
     }
     synchronized String report(String product, String build, long now, GearFeedback.End reason) {
         seal();
         health.clearComparison();
         long duration = Math.max(0, Math.min(now - start, LIMIT_MS));
-        unified.finishManual(duration);
         String header = HEADER + "app_version=" + GearFeedback.APP_VERSION + identity + "\nproduct=" + product + "\nfirmware=" + build + notes
                 + "\n" + discovery.summary() + rounds.summary() + coverage.summary()
                 + "duration_ms=" + duration + "\nstop=" + reason.id
@@ -649,7 +645,7 @@ final class AdvancedLog {
                 + "# Poll rows >=250 ms apart. Ages since local receipt, not sensor time; blank = unavailable or >=500 ms old.\n"
                 + "# Repeated rows may use the same observation. Callback counts cover accepted events, not unique samples.\n"
                 + SIGNAL_NOTE + "\n"
-                + "# TCU targets are not engaged gear. AT word is not degrees. No learning percentage or octane rating.\n"
+                + "# TCU targets are not engaged gear. AT word is not degrees.\n"
                 + "# display_* = sampled Street/Track or configured My Dash readout and render age. M1-M8 and D1-D8 are targets, not engagement. Hidden, editing or expired = blank.\n"
                 + "# Drive mode history in receipt order. UNKNOWN is not a dashboard mode.\n";
         StringBuilder out = new StringBuilder(header.length() + events.length() + body.length() + trace.length() + 1024);

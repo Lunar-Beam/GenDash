@@ -241,12 +241,11 @@ final class PerformanceTelemetry {
         return isSpeedSample(kmh) && kmh <= PARK_MAX_KMH && Float.isNaN(decodedSelector);
     }
 
-    // N Mode's observed eight-byte power/torque/boost packet on the Veloster N JSN.
-    // The Elantra reader accepts this form as a candidate for comparison with factory N Mode.
+    // The eight-byte power/torque/boost packet that NDash decoded. No G70 has sent it.
     // Caller has checked the eight-byte power callback layout.
     static int pressureCode(byte[] packet) { return ((packet[5] & 255) << 4) | ((packet[6] & 255) >>> 4); }
 
-    static Frame nModePower(byte[] packet) {
+    static Frame enginePower(byte[] packet) {
         if (packet == null || packet.length != 8) return vehicleUnavailable();
         float rpm = (((packet[1] & 255) << 8) | (packet[2] & 255)) * 0.25f;
         if (rpm > 10000) return vehicleUnavailable();
@@ -268,7 +267,7 @@ final class PerformanceTelemetry {
         return rpm <= 300 || gaugeKpa < 5.5 ? 0 : (float) (gaugeKpa / KPA_PER_PSI);
     }
 
-    static Frame nModeTemperatures(byte[] packet) {
+    static Frame engineTemperatures(byte[] packet) {
         if (packet == null || packet.length < 2) return vehicleUnavailable();
         Frame frame = new Frame();
         int oil = packet[0] & 255;
@@ -278,8 +277,8 @@ final class PerformanceTelemetry {
         return frame;
     }
 
-    /** Engine output derived from the observed N Mode fields. */
-    static final class NModeOutput {
+    /** Engine output derived from the observed packet fields. */
+    static final class EngineOutput {
         private static final long REFERENCE_MAX_AGE_MS = 60000;
         private float rpm;
         private int correctedTorque;

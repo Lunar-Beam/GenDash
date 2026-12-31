@@ -17,12 +17,12 @@ import com.hkmc.micom.NModeManager;
 
 import one.gendash.PerformanceTelemetry.Frame;
 import one.gendash.PerformanceTelemetry.Metric;
-import one.gendash.PerformanceTelemetry.NModeOutput;
+import one.gendash.PerformanceTelemetry.EngineOutput;
 
 import static one.gendash.PerformanceTelemetry.ENGINE_SAMPLE_MAX_AGE_MS;
 
-/** Subscribes to the factory N Mode receive callbacks under the app's own UID. */
-final class FactoryNModeFeed {
+/** Subscribes to the factory temperature and drive mode callbacks under the app's own UID. */
+final class FactoryEngineFeed {
 
     // A stuck OEM getter must not block listener teardown or queue reads across sessions.
     private static final AtomicBoolean MODE_READ_BUSY = new AtomicBoolean();
@@ -40,7 +40,7 @@ final class FactoryNModeFeed {
     // Only the foreground lifecycle may hand off an immutable pair. Never persisted.
     private TemperatureSamples pausedTemperatures = TemperatureSamples.EMPTY;
 
-    FactoryNModeFeed(Context context, Handler main, Runnable onUpdate, GearFeedback feedback) {
+    FactoryEngineFeed(Context context, Handler main, Runnable onUpdate, GearFeedback feedback) {
         this.context = context.getApplicationContext();
         this.main = main;
         this.onUpdate = onUpdate;
@@ -76,7 +76,7 @@ final class FactoryNModeFeed {
     void start() {
         if (session != null) return;
         if (thread == null) {
-            thread = new HandlerThread("GenDash N Mode");
+            thread = new HandlerThread("GenDash engine feed");
             thread.start();
             worker = new Handler(thread.getLooper());
         }
@@ -155,10 +155,10 @@ final class FactoryNModeFeed {
 
     long lastValidAt(Metric metric) { return session == null ? -1 : session.lastValidAt(metric); }
 
-    ConfirmedDctSelector.Readout displaySelector(long now, float legacy, boolean parkConfirmed,
-                                                 ConfirmedDctSelector.Receipt receipt) {
+    ConfirmedSelector.Readout displaySelector(long now, float legacy, boolean parkConfirmed,
+                                                 ConfirmedSelector.Receipt receipt) {
         boolean fresh = !Float.isNaN(legacy);
-        return session == null ? ConfirmedDctSelector.Readout.position(ConfirmedDctSelector.legacySelector(legacy, fresh, parkConfirmed))
+        return session == null ? ConfirmedSelector.Readout.position(ConfirmedSelector.legacySelector(legacy, fresh, parkConfirmed))
                 : session.selector.dashboardReadout(now, legacy, fresh, parkConfirmed, receipt);
     }
 
@@ -167,25 +167,25 @@ final class FactoryNModeFeed {
         if (log != null) log.rejectDrive();
     }
 
-    void stopDctPreview() {
+    void stopSelectorPreview() {
         Session current = session;
         if (current != null) synchronized (current) {
-            current.dctPreview.stop();
+            current.selectorPreview.stop();
             rejectDrive();
         }
     }
 
-    DctSelectorPreview.Sample dctPreview(long now, float legacy, ConfirmedDctSelector.Receipt receipt) {
+    SelectorPreview.Sample selectorPreview(long now, float legacy, ConfirmedSelector.Receipt receipt) {
         Session current = session;
-        if (current == null) return DctSelectorPreview.Sample.OFF;
+        if (current == null) return SelectorPreview.Sample.OFF;
         synchronized (current) {
-            if (current.closed) return DctSelectorPreview.Sample.OFF;
-            if (current.dctPreview.retireNewConflict(now, legacy)) rejectDrive();
-            return current.dctPreview.sample(now, legacy, receipt);
+            if (current.closed) return SelectorPreview.Sample.OFF;
+            if (current.selectorPreview.retireNewConflict(now, legacy)) rejectDrive();
+            return current.selectorPreview.sample(now, legacy, receipt);
         }
     }
 
-    void updateDctPreview(long now, long parkObservedAt, float legacy) {
+    void updateSelectorPreview(long now, long parkObservedAt, float legacy) {
         Session current = session;
         long at = feedback.factoryObservation.take(now, legacy);
         if (current == null) return;
@@ -193,82 +193,42 @@ final class FactoryNModeFeed {
         // live cancellation and the refusal of a cached diagnostic candidate.
         synchronized (current) {
             if (current.closed) return;
-            current.dctPreview.poll(now, at, parkObservedAt, legacy);
-            current.selector.delivered(current.dctPreview.parkSnapshot(), now);
+            current.selectorPreview.poll(now, at, parkObservedAt, legacy);
+            current.selector.delivered(current.selectorPreview.parkSnapshot(), now);
             AdvancedLog log = feedback.advancedScope();
-            if (log != null) log.deliveredRange(parkObservedAt >= 0, DctSelectorPreview.freshAt(at, now) ? legacy : Float.NaN);
+            if (log != null) log.deliveredRange(parkObservedAt >= 0, SelectorPreview.freshAt(at, now) ? legacy : Float.NaN);
         }
     }
 
     // Split delivery: do not publish a transient loss of Park ahead of the pending range.
-    void updateDctPreviewPark(long parkObservedAt) {
+    void updateSelectorPreviewPark(long parkObservedAt) {
         long now = SystemClock.elapsedRealtime();
         if (parkObservedAt < 0 && feedback.factoryObservation.deferToRange()) return;
-        updateDctPreview(now, parkObservedAt, Float.NaN);
+        updateSelectorPreview(now, parkObservedAt, Float.NaN);
     }
 
-    void retireDctPreviewConflict(float legacy) {
-        if (legacy != 0) updateDctPreview(SystemClock.elapsedRealtime(), -1, legacy);
+    void retireSelectorPreviewConflict(float legacy) {
+        if (legacy != 0) updateSelectorPreview(SystemClock.elapsedRealtime(), -1, legacy);
     }
 
     void observePark(long now) { if (session != null) session.selector.observePark(now); }
 
-    ConfirmedDctSelector.Detection selectorDetection() {
+    ConfirmedSelector.Detection selectorDetection() {
         if (session != null) return session.selector.detection();
-        return ConfirmedDctSelector.matchesFirmware(Build.PRODUCT, Build.VERSION.INCREMENTAL)
-                ? ConfirmedDctSelector.Detection.WAITING : ConfirmedDctSelector.Detection.UNSUPPORTED;
-    }
-
-    String selectorStatus(long now) {
-        Session current = session;
-        if (current != null) {
-            synchronized (current) {
-                FeedRecovery.State state = current.recovery.state;
-                if (current.closed || state == FeedRecovery.State.DENIED || state == FeedRecovery.State.UNAVAILABLE
-                        || (state == FeedRecovery.State.DETACH_FAILED && current.activeListener == null))
-                    return "Factory gear data unavailable · " + current.status;
-            }
-            if (current.dctPreview.detected()) return "DCT detected · selector uses fresh readings only";
-            return current.selector.compatibilityStatus(now);
-        }
-        ConfirmedDctSelector.Detection detection = selectorDetection();
-        return detection == ConfirmedDctSelector.Detection.UNSUPPORTED ? ConfirmedDctSelector.UNKNOWN_WATCHING : detection.caption;
+        return ConfirmedSelector.matchesFirmware(Build.PRODUCT, Build.VERSION.INCREMENTAL)
+                ? ConfirmedSelector.Detection.WAITING : ConfirmedSelector.Detection.UNSUPPORTED;
     }
 
     void sampleFeedback(long now, float rawSelector, float rawPark, float kmh, Frame extra, float legacy, boolean parkConfirmed) {
         TimedFrame observation = session == null ? null : session.power;
         float rpm = observation == null ? Float.NaN : observation.frame.get(Metric.RPM);
         long age = observation == null ? -1 : now - observation.timestamp;
-        ConfirmedDctSelector.Diagnostic diagnostic = session == null || extra == null ? null
+        ConfirmedSelector.Diagnostic diagnostic = session == null || extra == null ? null
                 : session.selector.diagnostic(now, legacy, !Float.isNaN(legacy), parkConfirmed);
         feedback.poll(now, rawSelector, rawPark, kmh, rpm, age, extra, diagnostic);
     }
 
-    void sampleOctane(long now, Frame hscan, long hscanAt) {
-        Session current = session;
-        TimedFrame observation = current == null || current.closed ? null : current.power;
-        feedback.pollOctane(now, hscan, hscanAt,
-                observation == null ? PerformanceTelemetry.vehicleUnavailable() : observation.frame,
-                observation == null ? -1 : observation.timestamp);
-    }
-
-    OctaneEvidence.LiveSample octaneContext(Frame hscan, long hscanAt) {
-        Session current = session;
-        TimedFrame observation = current == null || current.closed ? null : current.power;
-        // Read the immutable pair before stamping the UI snapshot; a callback can arrive during drawing.
-        return new OctaneEvidence.LiveSample(SystemClock.elapsedRealtime(), hscan, hscanAt,
-                observation == null ? PerformanceTelemetry.vehicleUnavailable() : observation.frame,
-                observation == null ? -1 : observation.timestamp);
-    }
-
-    void sampleManual(long now, float kmh, long speedAt) {
-        Session current = session;
-        TimedFrame observation = current == null || current.closed ? null : current.power;
-        feedback.pollManual(now, kmh, speedAt, observation == null ? Float.NaN : observation.frame.get(Metric.RPM),
-                observation == null ? -1 : observation.timestamp);
-    }
-
-    /** The polled engine speed stands in when the car sends no N Mode packets. */
+    /** The polled engine speed stands in when the car sends no engine packets. */
     DashboardFrame dashboard(boolean enabled, ShiftPattern pattern, float polledRpm, long polledAt) {
         Session current = session;
         return current == null ? noDashboard(pattern, SystemClock.elapsedRealtime()) : current.dashboard(enabled, pattern, polledRpm, polledAt);
@@ -312,17 +272,9 @@ final class FactoryNModeFeed {
     }
 
 
-    String status(Frame readings, long now) {
-        if (session == null) return "N Mode feed paused";
-        if (!Float.isNaN(readings.get(Metric.BOOST))) {
-            return "N Mode  ·  Boost live";
-        }
-        TimedFrame power = session.power;
-        if (power != null && !power.frame.hasReadings()
-                && remaining(power, now, ENGINE_SAMPLE_MAX_AGE_MS) > 0) {
-            return "N Mode  ·  Boost unavailable (" + power.packetLength + "-byte packet)";
-        }
-        if (readings.hasReadings()) return "N Mode  ·  Awaiting boost";
+    String status(Frame readings) {
+        if (session == null) return "Factory feed paused";
+        if (!Float.isNaN(readings.get(Metric.OIL_TEMP)) || !Float.isNaN(readings.get(Metric.COOLANT_TEMP))) return "Temperatures live";
         return session.status;
     }
 
@@ -337,14 +289,12 @@ final class FactoryNModeFeed {
 
     private static final class TimedFrame {
         final Frame frame;
-        final int packetLength;
         final long timestamp, receivedNs;
 
         TimedFrame(Frame frame, byte[] packet, long receivedNs) {
             this.frame = frame;
             this.receivedNs = receivedNs;
             this.timestamp = receivedNs / 1_000_000L;
-            packetLength = packet == null ? 0 : packet.length;
         }
     }
 
@@ -366,9 +316,9 @@ final class FactoryNModeFeed {
         long applied, lastCompatible, retiredThrough; // Only accessed under Session.
 
         Arrival enter(byte[] packet) {
-            int code = DctSelectorPreview.confirmedCode(packet);
-            boolean compatible = code == 5 || code == DctSelectorPreview.PADDLE_CODE;
-            boolean disagreement = code == DctSelectorPreview.PADDLE_CODE && ConfirmedDctSelector.agreedTarget(packet) == 0;
+            int code = SelectorPreview.confirmedCode(packet);
+            boolean compatible = code == 5 || code == SelectorPreview.PADDLE_CODE;
+            boolean disagreement = code == SelectorPreview.PADDLE_CODE && ConfirmedSelector.agreedTarget(packet) == 0;
             for (;;) {
                 Arrival prior = latest.get();
                 if (prior == null) return null; // Retired, including while unregister is in progress.
@@ -409,11 +359,11 @@ final class FactoryNModeFeed {
             if (!enabled || closed) driveLink = null;
             else if (driveLink == null) driveLink = new DriveModeLink(SystemClock.elapsedRealtimeNanos());
         }
-        volatile String status = "Checking N Mode feed";
+        volatile String status = "Checking factory feed";
         volatile TimedFrame power;
         volatile TemperatureSamples temperatures = TemperatureSamples.EMPTY;
         volatile float peakBoost = Float.NaN;
-        private final NModeOutput output = new NModeOutput();
+        private final EngineOutput output = new EngineOutput();
         private final RpmTribute.Receipts tribute = new RpmTribute.Receipts();
         private final GForceSignal acceleration = new GForceSignal();
         private final SignalHealth health = new SignalHealth();
@@ -423,9 +373,9 @@ final class FactoryNModeFeed {
         private Object activeListener;
         private final Handler main;
         private final GearFeedback feedback;
-        private final ConfirmedDctSelector selector = new ConfirmedDctSelector(
-                ConfirmedDctSelector.matchesFirmware(Build.PRODUCT, Build.VERSION.INCREMENTAL));
-        private final DctSelectorPreview dctPreview = new DctSelectorPreview();
+        private final ConfirmedSelector selector = new ConfirmedSelector(
+                ConfirmedSelector.matchesFirmware(Build.PRODUCT, Build.VERSION.INCREMENTAL));
+        private final SelectorPreview selectorPreview = new SelectorPreview();
         private Runnable onUpdate;
         private boolean notificationPending;
         private final Runnable notification = new Runnable() {
@@ -452,9 +402,9 @@ final class FactoryNModeFeed {
                 if (closed || source != activeListener) return;
                 // Compare receipt order before rounding, including callbacks in the same displayed millisecond.
                 boolean newest = power == null || receivedNs > power.receivedNs;
-                if (!newest && !NModeOutput.referencePage(packet)) return;
+                if (!newest && !EngineOutput.referencePage(packet)) return;
                 long now = SystemClock.elapsedRealtime();
-                Frame readings = PerformanceTelemetry.nModePower(packet);
+                Frame readings = PerformanceTelemetry.enginePower(packet);
                 float rpm = readings.get(Metric.RPM);
                 boolean outputChanged = output.acceptPower(packet, rpm, newest, receivedNs, now);
                 tribute.observe(rpm, newest, receivedNs);
@@ -494,7 +444,7 @@ final class FactoryNModeFeed {
             long at = SystemClock.elapsedRealtime();
             synchronized (this) {
                 if (closed || !recoveryEligible || source != activeListener) return;
-                Frame frame = PerformanceTelemetry.nModeTemperatures(packet);
+                Frame frame = PerformanceTelemetry.engineTemperatures(packet);
                 temperatures = temperatures.accept(frame, at);
                 if (recovery.temperature(at, frame.hasReadings())) recovery.recovered();
                 if (frame.hasReadings()) feeds.observe(FeedHealth.Feed.TEMPERATURE, at);
@@ -505,7 +455,7 @@ final class FactoryNModeFeed {
 
         private void acceptSelector(byte[] packet, Object source, SelectorOrder order) {
             final GearFeedback.SelectorScope owner = feedback.selectorScope();
-            final DctSelectorPreview.ParkSnapshot parkAtReceive = dctPreview.parkSnapshot();
+            final SelectorPreview.ParkSnapshot parkAtReceive = selectorPreview.parkSnapshot();
             final SelectorOrder.Arrival entry = order.enter(packet);
             final long receivedAt = SystemClock.elapsedRealtime();
             boolean claimed = entry != null && order.claim(entry);
@@ -521,20 +471,20 @@ final class FactoryNModeFeed {
                 boolean newest = claimed && entry.ordinal > order.applied;
                 boolean interrupted = newest && entry.lastBreak > order.applied;
                 boolean changed = false;
-                DctSelectorPreview.Veto veto = DctSelectorPreview.Veto.SUPERSEDED;
+                SelectorPreview.Veto veto = SelectorPreview.Veto.SUPERSEDED;
                 if (newest) {
                     order.applied = entry.ordinal;
-                    ConfirmedDctSelector.Receipt.Owner tag = owner == null
-                            ? ConfirmedDctSelector.Receipt.LIVE_ONLY : owner.receiptOwner;
-                    DctSelectorPreview.Decision decision = dctPreview.receive(packet, receivedAt, parkAtReceive, now, interrupted, tag);
+                    ConfirmedSelector.Receipt.Owner tag = owner == null
+                            ? ConfirmedSelector.Receipt.LIVE_ONLY : owner.receiptOwner;
+                    SelectorPreview.Decision decision = selectorPreview.receive(packet, receivedAt, parkAtReceive, now, interrupted, tag);
                     changed |= decision.changed;
                     veto = decision.veto;
                     // A publication fence applies to both caches, even before automatic
                     // detection. An opposing Drive veto can still be a valid matching R/N.
-                    if (veto != DctSelectorPreview.Veto.SUPERSEDED) {
+                    if (veto != SelectorPreview.Veto.SUPERSEDED) {
                         // An expired winner replaces the main reading with no usable value.
                         // Keep the real packet and stamp separate for consented history below.
-                        byte[] reading = veto == DctSelectorPreview.Veto.EXPIRED ? null : packet;
+                        byte[] reading = veto == SelectorPreview.Veto.EXPIRED ? null : packet;
                         changed |= selector.receive(reading, receivedAt, tag, parkAtReceive);
                     }
                     if (decision.handoffEligible) order.lastCompatible = entry.ordinal;
@@ -555,12 +505,12 @@ final class FactoryNModeFeed {
                                              int modeRaw, long receivedNs, DriveModeLink link, Object source) {
             if (closed || source != activeListener) return;
             long now = SystemClock.elapsedRealtime();
-            ConfirmedDctSelector.ProfileEvent profile;
+            ConfirmedSelector.ProfileEvent profile;
             if (selector.supportsFirmware()) {
                 profile = selector.acceptProfile(valid, deviceOnStatus, now);
             } else {
                 if (link == null && scope == null) return;
-                profile = ConfirmedDctSelector.modeOnly(valid, deviceOnStatus, now);
+                profile = ConfirmedSelector.modeOnly(valid, deviceOnStatus, now);
             }
             if (recoveryEligible && link != null && link == driveLink) {
                 link.report(profile == null ? -1 : modeRaw, receivedNs);
@@ -612,7 +562,7 @@ final class FactoryNModeFeed {
             closed = true;
             activeListener = null;
             driveLink = null;
-            dctPreview.stop();
+            selectorPreview.stop();
             onUpdate = null;
             main.removeCallbacks(notification);
         }
@@ -685,7 +635,7 @@ final class FactoryNModeFeed {
                 if (cause == null) return; // Data returned while queued.
                 old = registration;
                 boolean interrupted = old != null && old.listener.selectorOrder.retire();
-                if (dctPreview.renew(now, !interrupted && cause == FeedRecovery.Reason.TEMP_GAP)) notifyChanged();
+                if (selectorPreview.renew(now, !interrupted && cause == FeedRecovery.Reason.TEMP_GAP)) notifyChanged();
                 AdvancedLog log = feedback.advancedScope();
                 if (log != null) log.listener(now, cause.name(), true, interrupted);
                 if (!recoveryEligible) return;
@@ -759,10 +709,10 @@ final class FactoryNModeFeed {
                 recovery.state = result;
                 event(result.name());
                 switch (result) {
-                    case REGISTERED: status = "Waiting for N Mode boost"; break;
-                    case DENIED: status = "N Mode access denied"; break;
-                    case UNAVAILABLE: status = "N Mode interface unavailable"; break;
-                    default: status = "N Mode connection failed";
+                    case REGISTERED: status = "Waiting for temperatures"; break;
+                    case DENIED: status = "Factory feed access denied"; break;
+                    case UNAVAILABLE: status = "Factory feed unavailable"; break;
+                    default: status = "Factory feed connection failed";
                 }
                 notifyChanged();
             }
@@ -818,7 +768,7 @@ final class FactoryNModeFeed {
                         && instanceField(mode, "mIsValid", byte.class) != null
                         && instanceField(mode, "mDeviceOnStatus", byte[].class) != null) {
                     Field raw = instanceField(mode, "mCurrentDrviceMode", byte.class); // Literal OEM spelling.
-                    // Preserve DCT profile support on the original receiver even if only its availability bits exist.
+                    // Preserve gear profile support on the original receiver even if only its availability bits exist.
                     if (raw != null || session.selector.supportsFirmware()) return new ProfileListener(session, raw);
                 }
             } catch (ReflectiveOperationException | SecurityException | LinkageError missing) {
@@ -867,9 +817,9 @@ final class FactoryNModeFeed {
                     || !expected.needsRead()) return;
             long startedNs = SystemClock.elapsedRealtimeNanos();
             DriveMode value = (DriveMode) getter.invoke(manager);
-            if (value == null || ConfirmedDctSelector.modeOnly(value.mIsValid, value.mDeviceOnStatus,
+            if (value == null || ConfirmedSelector.modeOnly(value.mIsValid, value.mDeviceOnStatus,
                     SystemClock.elapsedRealtime()) == null) return;
-            // Do not route a read through the DCT, Park, or volunteer report callbacks.
+            // Do not route a read through the gear, Park, or volunteer report callbacks.
             session.initialMode(expected, modeField.getByte(value) & 255, startedNs, this);
         }
 

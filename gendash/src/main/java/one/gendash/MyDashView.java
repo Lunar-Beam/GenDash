@@ -74,7 +74,7 @@ final class MyDashView extends ViewGroup {
     void show(Frame snapshot, TemperatureSamples temperatures, long now) {
         local.update(snapshot == null ? PerformanceTelemetry.vehicleUnavailable() : snapshot,
                 temperatures == null ? TemperatureSamples.EMPTY : temperatures, now,
-                ConfirmedDctSelector.Readout.UNAVAILABLE);
+                ConfirmedSelector.Readout.UNAVAILABLE);
         show(local);
     }
 

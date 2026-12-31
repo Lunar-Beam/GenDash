@@ -50,15 +50,15 @@ public final class AdvancedV8Test {
         GearFeedback recorder = new GearFeedback();
         AdvancedLog log = AdvancedLogTest.start(recorder, "other", 100);
         byte[] p = new byte[7]; // rejected by the existing decoder, still a useful passive diagnostic
-        log.power(100, PerformanceTelemetry.nModePower(p), p);
+        log.power(100, PerformanceTelemetry.enginePower(p), p);
         p[1] = 37;
-        log.power(110, PerformanceTelemetry.nModePower(p), p);
+        log.power(110, PerformanceTelemetry.enginePower(p), p);
         p[3] = 99;
-        log.power(120, PerformanceTelemetry.nModePower(null), null);
-        log.power(130, PerformanceTelemetry.nModePower(p), p);
-        log.power(129, PerformanceTelemetry.nModePower(p), new byte[7]);
+        log.power(120, PerformanceTelemetry.enginePower(null), null);
+        log.power(130, PerformanceTelemetry.enginePower(p), p);
+        log.power(129, PerformanceTelemetry.enginePower(p), new byte[7]);
         p[6] = -1;
-        log.power(140, PerformanceTelemetry.nModePower(p), p);
+        log.power(140, PerformanceTelemetry.enginePower(p), p);
         log.gear(111, new byte[41]);
         log.gear(112, new byte[65]);
         log.gear(113, new byte[41]);
@@ -91,11 +91,11 @@ public final class AdvancedV8Test {
         AdvancedLog log = AdvancedLogTest.start(recorder, "other", 100);
         byte[] p = new byte[8];
         p[1] = 12;
-        PerformanceTelemetry.Frame frame = PerformanceTelemetry.nModePower(p);
+        PerformanceTelemetry.Frame frame = PerformanceTelemetry.enginePower(p);
         log.power(120, frame, p);
         log.power(320, frame, p);
         p[1] = 13; p[5] = -1; p[6] = -1;
-        log.power(520, PerformanceTelemetry.nModePower(p), p);
+        log.power(520, PerformanceTelemetry.enginePower(p), p);
         log.power(530, PerformanceTelemetry.vehicleUnavailable(), new byte[5]);
         FactoryGetter.Status ok = FactoryGetter.Status.VALUE;
         for (long t : new long[]{100,200,200,300,400}) {
@@ -137,7 +137,7 @@ public final class AdvancedV8Test {
                 long time = 505 + length;
                 java.util.Arrays.fill(input, (byte)repetition);
                 PerformanceTelemetry.Frame blank = PerformanceTelemetry.vehicleUnavailable();
-                log.power(time,PerformanceTelemetry.nModePower(input),input);
+                log.power(time,PerformanceTelemetry.enginePower(input),input);
                 log.gear(time,input);
                 log.temperature(time,blank,length,input);
                 log.chassis(time,blank,length,input);
@@ -154,7 +154,7 @@ public final class AdvancedV8Test {
         invalid(report, "# activity,", "# activity,extra\n# activity,");
         recorder.discard();
         log = AdvancedLogTest.start(recorder,"other",500);
-        for (int t=0;t<2;t++) log.power(520,PerformanceTelemetry.nModePower(new byte[8]),new byte[8]);
+        for (int t=0;t<2;t++) log.power(520,PerformanceTelemetry.enginePower(new byte[8]),new byte[8]);
         recorder.stop(1020,GearFeedback.End.USER);
         check(GearReportStore.complete(recorder.text()) && recorder.text().contains(
                 "activity,power,rpm,2,2,0,20,20,,CONSTANT,500,STALE\n"), "no rate for a tie; expiry at exactly 500 ms");

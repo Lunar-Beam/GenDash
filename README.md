@@ -15,8 +15,6 @@ GenDash shows live gauges on the factory head unit. It only reads from the car a
 
 GenDash runs on a 2022+ G70. Speed, RPM, steering, accelerator, brake and oil and coolant temperature have been read with the engine running. Turbo boost, G-force and the engaged gear come from the [car's own messages](docs/car-messages.md). These have been checked on a drive, in gears 1 to 6. The drive mode appears after its first change. Power and torque are hidden until their real values are found.
 
-NDash was made for the Hyundai Elantra N. Some gauges use that car's N Mode data, so they may stay blank on a G70 until another source is found.
-
 GenDash needs a Standard Gen5W head unit that already runs NEMESIS 1.17 or newer.
 
 ## Screenshots

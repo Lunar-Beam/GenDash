@@ -3,7 +3,7 @@ package one.gendash;
 /** Local delivery statistics, not a sensor clock. Timestamps are elapsedRealtime milliseconds. */
 final class FeedHealth {
     enum Feed {
-        HSCAN(1500), POWER(PerformanceTelemetry.ENGINE_SAMPLE_MAX_AGE_MS), GEAR(ConfirmedDctSelector.DISPLAY_AGE_MS),
+        HSCAN(1500), POWER(PerformanceTelemetry.ENGINE_SAMPLE_MAX_AGE_MS), GEAR(ConfirmedSelector.DISPLAY_AGE_MS),
         TEMPERATURE(30_000), // TemperatureSamples expires a held reading at this age.
         CHASSIS(GForceSignal.MAX_AGE_MS), MODE(0); // Mode changes are events, not a heartbeat.
 

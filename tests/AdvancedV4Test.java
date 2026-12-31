@@ -32,7 +32,7 @@ public class AdvancedV4Test {
     }
     private static void delayedHealthTick() {
         Frame empty = PerformanceTelemetry.vehicleUnavailable();
-        Frame valid = PerformanceTelemetry.nModeTemperatures(new byte[]{100,100});
+        Frame valid = PerformanceTelemetry.engineTemperatures(new byte[]{100,100});
         for (String source : new String[]{"thermal", "power", "gear", "chassis", "mode"}) {
             GearFeedback feedback = new GearFeedback();
             AdvancedLog log = AdvancedLogTest.start(feedback, "other", 0);
@@ -66,7 +66,7 @@ public class AdvancedV4Test {
     private static void lateManualReceipt() {
         GearFeedback feedback = new GearFeedback();
         AdvancedLog log = AdvancedLogTest.start(feedback,"other",0);
-        Frame valid = PerformanceTelemetry.nModeTemperatures(new byte[]{100,100});
+        Frame valid = PerformanceTelemetry.engineTemperatures(new byte[]{100,100});
         log.temperature(100,valid);
         log.listener(200,"MANUAL",false);
         log.temperature(199,valid);
@@ -85,8 +85,8 @@ public class AdvancedV4Test {
         Frame empty = PerformanceTelemetry.vehicleUnavailable();
         Frame moving = Frame.fromValues(new Metric[]{Metric.SPEED,Metric.BATTERY_CHARGE}, new float[]{45,87});
         a.temperature(1000,empty); // same tick as consent
-        a.temperature(1010,PerformanceTelemetry.nModeTemperatures(new byte[]{100,100}));
-        a.temperature(1110,PerformanceTelemetry.nModeTemperatures(new byte[]{-1,100}));
+        a.temperature(1010,PerformanceTelemetry.engineTemperatures(new byte[]{100,100}));
+        a.temperature(1110,PerformanceTelemetry.engineTemperatures(new byte[]{-1,100}));
         a.temperature(1111,empty);
         a.temperature(1100,empty); // out of order
         g.pollAdvanced(1200,moving,1120,0,Float.NaN,FactoryGetter.Status.VALUE,
@@ -94,7 +94,7 @@ public class AdvancedV4Test {
         a.poll(1450,moving,1120,0,Float.NaN); // repeated receipt
         a.poll(1700,empty,1120,0,1); // stale
         a.gear(1800,new byte[19]); a.gear(1801,new byte[41]); a.gear(1802,new byte[5]);
-        a.mode(1850,3); a.mode(1880,0);
+        a.mode(1850,9); a.mode(1880,0);
         a.poll(12000,empty,-1,0,1);
         a.seal(); a.temperature(13000,empty);
         g.stop(21000,GearFeedback.End.USER);

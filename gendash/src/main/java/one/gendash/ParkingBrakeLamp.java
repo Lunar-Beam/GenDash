@@ -17,11 +17,11 @@ final class ParkingBrakeLamp {
     }
 
     boolean visible(long now) {
-        return DctSelectorPreview.freshAt(appliedAt, now);
+        return SelectorPreview.freshAt(appliedAt, now);
     }
 
     long deadline() {
-        return appliedAt < 0 ? -1 : appliedAt + ConfirmedDctSelector.DISPLAY_AGE_MS;
+        return appliedAt < 0 ? -1 : appliedAt + ConfirmedSelector.DISPLAY_AGE_MS;
     }
 
     void setListener(Runnable listener) {

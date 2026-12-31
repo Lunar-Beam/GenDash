@@ -23,7 +23,8 @@ final class RadioSnapshot {
                 "dashboard.buttons.hidden.v1", "mydash.enabled.v1", CustomLook.PREF_ACTIVE}) TYPES.put(key, Boolean.class);
         TYPES.put(RpmRedline.PREF, Integer.class);
         TYPES.put("mydash.steering.direction.v1", Integer.class);
-        for (DriveModeLink.Mode mode : DriveModeLink.Mode.values()) TYPES.put(mode.key, String.class);
+        // No longer used, but backups made by older versions contain them.
+        for (String mode : new String[]{"NORMAL", "SPORT", "ECO", "N", "CUSTOM_1", "CUSTOM_2"}) TYPES.put("driveModeLook." + mode, String.class);
         for (PerformanceTelemetry.Metric metric : PerformanceTelemetry.Metric.values()) TYPES.put("unit." + metric.name(), String.class);
     }
 

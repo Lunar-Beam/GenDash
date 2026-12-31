@@ -21,9 +21,9 @@ final class AdvancedV3Test {
         byte[] p={55,0,0,75,3,0,5,64};
         a.power(1000,f,p); a.power(1001,f,p); p[3]=78; p[4]=0; a.power(1010,f,p);
         a.power(1011,f,new byte[7]); a.power(1002,f,p);
-        a.temperature(1000,f); a.temperature(1020,PerformanceTelemetry.nModeTemperatures(new byte[]{100,(byte)255}));
-        a.temperature(1220,PerformanceTelemetry.nModeTemperatures(new byte[]{(byte)255,100}));
-        a.temperature(16020,PerformanceTelemetry.nModeTemperatures(new byte[]{110,110}));
+        a.temperature(1000,f); a.temperature(1020,PerformanceTelemetry.engineTemperatures(new byte[]{100,(byte)255}));
+        a.temperature(1220,PerformanceTelemetry.engineTemperatures(new byte[]{(byte)255,100}));
+        a.temperature(16020,PerformanceTelemetry.engineTemperatures(new byte[]{110,110}));
         a.temperature(17021,EMPTY); a.poll(17521,EMPTY,-1,0,0);
         g.stop(17522,GearFeedback.End.USER);
         String s=g.text();

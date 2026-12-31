@@ -13,7 +13,7 @@ import static one.gendash.GenDashSettingsTest.require;
 /** Real capture/reader with synthetic receipts only. No vehicle or vendor service. */
 public final class AdvancedV9Test {
     private static AdvancedLog begin(GearFeedback recorder) {
-        return recorder.startAdvanced(OctaneEvidence.Phase.UNMARKED, OctaneEvidence.CalibrationNote.UNKNOWN,
+        return recorder.startAdvanced(LogNotes.Phase.UNMARKED, LogNotes.CalibrationNote.UNKNOWN,
                 "other", "test", 100, "one.gendash", 49);
     }
 
@@ -44,7 +44,7 @@ public final class AdvancedV9Test {
     }
 
     private static void power(AdvancedLog log, long at, byte[] packet) {
-        log.power(at, PerformanceTelemetry.nModePower(packet), packet);
+        log.power(at, PerformanceTelemetry.enginePower(packet), packet);
     }
 
     private static void has(String text, String row) {
@@ -165,7 +165,7 @@ public final class AdvancedV9Test {
         log.gear(10102, null);
         power(log, 10100, new byte[]{0,31,64,0,0,90,0,0});
         log.poll(10100, speed(48), 10100, 0, 0);
-        log.temperature(10101, PerformanceTelemetry.nModeTemperatures(new byte[]{100,100}));
+        log.temperature(10101, PerformanceTelemetry.engineTemperatures(new byte[]{100,100}));
         log.gear(60100, new byte[41]); // gap, no invented receipts
         recorder.stop(60110, GearFeedback.End.USER);
         String text = recorder.text();
@@ -215,12 +215,12 @@ public final class AdvancedV9Test {
         recorder.stop(40200, GearFeedback.End.USER);
         String text = recorder.text(), overview = AdvancedLog.summary(text);
         require(GearReportStore.complete(text), "complete mixed-window capture");
-        require(overview.contains("10 s windows with movement: 3  ·  Power in 0  ·  N Add Info in 2"),
-                "count moving windows once, including any N Add Info size, not stopped or unknown alone");
+        require(overview.contains("10 s windows with movement: 3  ·  Power in 0  ·  Gear data in 2"),
+                "count moving windows once, including any Gear data size, not stopped or unknown alone");
         require(overview.contains("Before → after first auto attempt: power messages 0 → 0")
-                && overview.contains("N Add Info 1 → 4"), "all receipts split at the first attempt, not the last");
-        require(overview.contains("N Add Info arrived") && overview.contains("no power input for RPM/boost"),
-                "no power input despite N Add Info before and after the attempt");
+                && overview.contains("Gear data 1 → 4"), "all receipts split at the first attempt, not the last");
+        require(overview.contains("Gear data arrived") && overview.contains("no power input for RPM/boost"),
+                "no power input despite Gear data before and after the attempt");
     }
 
     private static String noAutoReview(byte[] packet, float firstSpeed, float lastSpeed) {
@@ -233,20 +233,20 @@ public final class AdvancedV9Test {
         recorder.stop(10300, GearFeedback.End.USER);
         String text = recorder.text(), overview = AdvancedLog.summary(text);
         require(GearReportStore.complete(text) && overview.contains("No automatic listener attempt")
-                && !overview.contains("N Add Info 0 → 1"), "no attempt means no split");
+                && !overview.contains("Gear data 0 → 1"), "no attempt means no split");
         return overview;
     }
 
     private static void powerReview() {
         String stopped = noAutoReview(null, 0, 0);
-        require(stopped.contains("N Add Info arrived") && !stopped.contains("10 s windows with movement"),
+        require(stopped.contains("Gear data arrived") && !stopped.contains("10 s windows with movement"),
                 "non-41 receipt without power or movement");
         String invalid = noAutoReview(new byte[7], 30, 30);
-        require(invalid.contains("10 s windows with movement: 2  ·  Power in 1  ·  N Add Info in 1")
-                && invalid.contains("Wrong size: 1") && !invalid.contains("N Add Info arrived"), "bad power is not silence");
+        require(invalid.contains("10 s windows with movement: 2  ·  Power in 1  ·  Gear data in 1")
+                && invalid.contains("Wrong size: 1") && !invalid.contains("Gear data arrived"), "bad power is not silence");
         String zero = noAutoReview(new byte[8], 0, 30);
-        require(zero.contains("10 s windows with movement: 1  ·  Power in 0  ·  N Add Info in 1")
-                && zero.contains("Valid boost: 1 (1 zero)") && !zero.contains("N Add Info arrived"),
+        require(zero.contains("10 s windows with movement: 1  ·  Power in 0  ·  Gear data in 1")
+                && zero.contains("Valid boost: 1 (1 zero)") && !zero.contains("Gear data arrived"),
                 "valid zero while stopped rules out whole-log silence");
     }
 
@@ -264,7 +264,7 @@ public final class AdvancedV9Test {
         log.listener(10100,"SILENT",true);
         log.listener(10100,"REGISTERED",false);
         power(log, 10100, new byte[]{0,31,64,0,0,90,0,0});
-        log.temperature(10100, PerformanceTelemetry.nModeTemperatures(new byte[]{100,100}));
+        log.temperature(10100, PerformanceTelemetry.engineTemperatures(new byte[]{100,100}));
         log.listener(30100,"TEMP_GAP",true);
         log.listener(30101,"DETACH_FAILED",false);
         log.mode(30102, 3);
@@ -297,9 +297,9 @@ public final class AdvancedV9Test {
         String overview = AdvancedLog.summary(text);
         require(GearReportStore.complete(text) && overview.contains("No movement observed") && overview.contains("No power messages")
                 && overview.contains("No automatic listener attempt") && !overview.contains("AFTER_AUTO"), "stopped-only silent review");
-        require(!overview.contains("10 s windows with movement") && !overview.contains("N Add Info 0 → 0"),
+        require(!overview.contains("10 s windows with movement") && !overview.contains("Gear data 0 → 0"),
                 "no moving windows or invented split when stopped without an attempt");
-        require(!overview.contains("N Add Info arrived"), "neither feed sent messages");
+        require(!overview.contains("Gear data arrived"), "neither feed sent messages");
         reject(text, "NO_AUTO,,", "AFTER_AUTO,,");
         reject(text, "NO_AUTO,,", "NO_AUTO,0,");
         reject(text, "auto_retries=0", "auto_retries=1");
@@ -319,7 +319,7 @@ public final class AdvancedV9Test {
 
     private static void stress() throws Exception {
         GearFeedback recorder = new GearFeedback();
-        AdvancedLog log = recorder.startAdvanced(OctaneEvidence.Phase.UNMARKED, OctaneEvidence.CalibrationNote.UNKNOWN,
+        AdvancedLog log = recorder.startAdvanced(LogNotes.Phase.UNMARKED, LogNotes.CalibrationNote.UNKNOWN,
                 "wp_daudioplus_cn7npe_ca", "eng.vmadmin.20260507.105519", 0, "one.gendash", 48);
         StringBuilder methods = new StringBuilder();
         for (int i = 0; i < 1200; i++) methods.append("public int getEngineRpmComparisonChannel_")
@@ -373,7 +373,7 @@ public final class AdvancedV9Test {
                 && text.contains(discovery.rows()) && !text.contains("\ndetail_rows_omitted=0\n")
                 && !text.contains("\ngear_detail_omitted=0\n") && bytes.length <= 2 * 1024 * 1024
                 && GearReportStore.complete(text), "combined V9 stress and storage bounds: " + bytes.length);
-        require(AdvancedLog.summary(text).contains("10 s windows with movement: 60  ·  Power in 60  ·  N Add Info in 60"),
+        require(AdvancedLog.summary(text).contains("10 s windows with movement: 60  ·  Power in 60  ·  Gear data in 60"),
                 "count each window through the capture limit");
         Path root = Files.createTempDirectory(Paths.get("build").toRealPath(), "advanced-v9-");
         GearReportStore store = new GearReportStore(root.toFile());
@@ -400,7 +400,7 @@ public final class AdvancedV9Test {
         packet[20]++;
         log.gear(10100, packet);
         power(log, 10100, new byte[]{0,20,0,0,0,0,0,0});
-        log.powerNs(10100000001L, PerformanceTelemetry.nModePower(new byte[8]), new byte[8], false, 10101);
+        log.powerNs(10100000001L, PerformanceTelemetry.enginePower(new byte[8]), new byte[8], false, 10101);
         log.poll(10100, speed(40), 10100, 0, 0);
         recorder.stop(10101, GearFeedback.End.USER);
         String text = recorder.text();

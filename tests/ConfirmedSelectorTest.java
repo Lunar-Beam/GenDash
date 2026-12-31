@@ -1,8 +1,8 @@
 package one.gendash;
 
 import static one.gendash.GenDashSettingsTest.require;
-import static one.gendash.ConfirmedDctSelector.Detection.*;
-import one.gendash.ConfirmedDctSelector.Readout;
+import static one.gendash.ConfirmedSelector.Detection.*;
+import one.gendash.ConfirmedSelector.Readout;
 
 /** Exercises the selector and the two factory-backed, session-local eligibility signals. */
 final class ConfirmedSelectorTest {
@@ -23,7 +23,7 @@ final class ConfirmedSelectorTest {
         return deviceOnStatus;
     }
 
-    private static String show(ConfirmedDctSelector probe, long now, float previous, boolean fresh, boolean parked) {
+    private static String show(ConfirmedSelector probe, long now, float previous, boolean fresh, boolean parked) {
         return PerformanceTelemetry.Unit.SELECTOR.display(probe.dashboardSelector(now, previous, fresh, parked));
     }
 
@@ -43,18 +43,18 @@ final class ConfirmedSelectorTest {
 
     private static void firmwareAndUnknown() {
         String referenceBuild = "eng.vmadmin.20260507.105519";
-        require(ConfirmedDctSelector.matchesFirmware("wp_daudioplus_cn7npe_ca", referenceBuild), "verified firmware may detect DCT");
-        require(!ConfirmedDctSelector.matchesFirmware("wp_daudioplus_cn7npe_us", referenceBuild), "US install eligibility is not selector eligibility");
+        require(ConfirmedSelector.matchesFirmware("wp_daudioplus_cn7npe_ca", referenceBuild), "verified firmware may detect DCT");
+        require(!ConfirmedSelector.matchesFirmware("wp_daudioplus_cn7npe_us", referenceBuild), "US install eligibility is not selector eligibility");
         for (String build : new String[] {"V014.010.250818", "V016.010.260903", "", null}) {
-            require(!ConfirmedDctSelector.matchesFirmware("wp_daudioplus_cn7npe_ca", build), "different firmware is not verified");
+            require(!ConfirmedSelector.matchesFirmware("wp_daudioplus_cn7npe_ca", build), "different firmware is not verified");
         }
-        ConfirmedDctSelector unsupported = new ConfirmedDctSelector(false);
+        ConfirmedSelector unsupported = new ConfirmedSelector(false);
         unsupported.accept(packet(0, 255), 10);
         require(!unsupported.observePark(10) && unsupported.acceptProfile(1, dctProfile(), 10) == null, "other builds never auto-enable");
         unsupported.accept(packet(7, 255), 20);
         require(unsupported.detection() == UNSUPPORTED && show(unsupported, 20, MISSING, false, false).equals("—"), "wrong firmware stays blank");
         require(show(unsupported, 20, 2, true, false).equals("N"), "retain legacy selector on other firmware");
-        ConfirmedDctSelector unknown = new ConfirmedDctSelector(true);
+        ConfirmedSelector unknown = new ConfirmedSelector(true);
         unknown.accept(packet(0, 255), 30);
         require(show(unknown, 30, 0, true, false).equals("—"), "stopped or default zero never shows Park");
         unknown.accept(packet(5, 255), 40);
@@ -62,29 +62,21 @@ final class ConfirmedSelectorTest {
     }
 
     private static void showsOnlyReceiveEvidenceOnUnverifiedFirmware() {
-        ConfirmedDctSelector other = new ConfirmedDctSelector(false);
-        require(other.compatibilityStatus(90).contains("Waiting for factory gear data"), "diagnostic is on automatically for an unverified build");
+        ConfirmedSelector other = new ConfirmedSelector(false);
         other.accept(targetPacket(8, 4, 4), 100);
-        require(other.compatibilityStatus(100).contains("41 bytes") && !other.compatibilityStatus(100).contains("not verified"), "report fresh callback shape without claiming a mapping");
         require(other.dashboardReadout(100, MISSING, false, false) == Readout.UNAVAILABLE, "same-looking packet never enables speculative M4");
         require(other.dashboardReadout(100, 3, true, false) == Readout.DRIVE, "existing factory Drive fallback still works");
-        require(other.compatibilityStatus(600).contains("No fresh factory gear data"), "metadata expires rather than implying a live bus");
-        other.accept(new byte[32], 700);
-        other.accept(new byte[41], 699);
-        require(other.compatibilityStatus(700).contains("32 bytes"), "out-of-order metadata cannot replace the latest frame shape");
-        other.accept(null, 710);
-        require(other.compatibilityStatus(710).contains("No fresh factory gear data"), "a missing packet is not a signal");
     }
 
     private static void automaticFactoryProfile() {
-        ConfirmedDctSelector probe = new ConfirmedDctSelector(true);
+        ConfirmedSelector probe = new ConfirmedSelector(true);
         byte[] invalid = dctProfile();
         invalid[15] = 3; // Would alias the same aggregate under a loose bitwise OR.
         for (byte[] shape : new byte[][] {null, new byte[15], new byte[17], invalid}) {
             require(probe.acceptProfile(1, shape, 10) == null && probe.detection() == WAITING, "invalid profile cannot enable");
         }
         require(probe.acceptProfile(0, dctProfile(), 10) == null && probe.detection() == WAITING, "factory validity flag required");
-        ConfirmedDctSelector.ProfileEvent event = probe.acceptProfile(1, dctProfile(), 20);
+        ConfirmedSelector.ProfileEvent event = probe.acceptProfile(1, dctProfile(), 20);
         require(event != null && event.qualificationChanged && probe.detection() == FACTORY_PROFILE, "valid profile enables with no parking transition or preference");
         require(probe.acceptProfile(1, new byte[16], 19) == null && probe.detection() == FACTORY_PROFILE, "out-of-order profile not accepted");
         probe.accept(packet(7, 255), 21);
@@ -101,7 +93,7 @@ final class ConfirmedSelectorTest {
     }
 
     private static void automaticParkCorroboration() {
-        ConfirmedDctSelector probe = new ConfirmedDctSelector(true);
+        ConfirmedSelector probe = new ConfirmedSelector(true);
         require(!probe.observePark(0), "do not enable the overlay on Park without matching OEM signal");
         probe.accept(packet(0, 255), 100);
         require(!probe.observePark(600), "a stale zero cannot corroborate Park");
@@ -112,11 +104,11 @@ final class ConfirmedSelectorTest {
         require(show(probe, 801, 0, true, true).equals("P"), "P still requires live independent Park");
         probe.accept(packet(5, 255), 802);
         require(show(probe, 802, 0, true, false).equals("D"), "normal departure from Park shows Drive without a toggle");
-        require(new ConfirmedDctSelector(true).detection() == WAITING, "no detection persisted into a different session");
+        require(new ConfirmedSelector(true).detection() == WAITING, "no detection persisted into a different session");
     }
 
     private static void liveDisplay() {
-        ConfirmedDctSelector probe = new ConfirmedDctSelector(true);
+        ConfirmedSelector probe = new ConfirmedSelector(true);
         probe.acceptProfile(1, dctProfile(), 999);
         probe.accept(packet(7, 255), 1000);
         require(show(probe, 1000, 3, true, false).equals("—"), "two fresh contradictory sources suppress display");
@@ -146,12 +138,12 @@ final class ConfirmedSelectorTest {
         return bytes;
     }
 
-    private static Readout target(ConfirmedDctSelector probe, long now) {
+    private static Readout target(ConfirmedSelector probe, long now) {
         return probe.dashboardReadout(now, MISSING, false, false);
     }
 
     private static void previewTargets() {
-        ConfirmedDctSelector probe = new ConfirmedDctSelector(true);
+        ConfirmedSelector probe = new ConfirmedSelector(true);
         probe.accept(targetPacket(8, 1, 1), 100);
         require(target(probe, 100) == Readout.UNAVAILABLE, "matching firmware alone doesn't prove DCT");
         probe.acceptProfile(1, dctProfile(), 101);
@@ -175,11 +167,11 @@ final class ConfirmedSelectorTest {
     }
 
     private static void previewRefusals() {
-        ConfirmedDctSelector unsupported = new ConfirmedDctSelector(false);
+        ConfirmedSelector unsupported = new ConfirmedSelector(false);
         unsupported.acceptProfile(1, dctProfile(), 20);
         unsupported.accept(targetPacket(8, 1, 1), 21);
         require(target(unsupported, 21) == Readout.UNAVAILABLE, "other firmware never shows M gear");
-        ConfirmedDctSelector probe = new ConfirmedDctSelector(true);
+        ConfirmedSelector probe = new ConfirmedSelector(true);
         probe.accept(packet(0, 255), 30);
         require(probe.observePark(31), "existing independent Park qualification also permits this preview");
         byte[] valid = targetPacket(8, 3, 3);
@@ -201,13 +193,13 @@ final class ConfirmedSelectorTest {
                     "wrong length, disagreement, invalid flags or range clear a displayed M target");
         }
         probe.accept(valid, now);
-        ConfirmedDctSelector.ProfileEvent event = probe.acceptProfile(1, new byte[16], now);
+        ConfirmedSelector.ProfileEvent event = probe.acceptProfile(1, new byte[16], now);
         require(event != null && !event.qualificationChanged && target(probe, now) == Readout.M3,
                 "missing mode availability cannot disprove independent Park");
     }
 
     private static void manualParkConflict() {
-        ConfirmedDctSelector probe = new ConfirmedDctSelector(true);
+        ConfirmedSelector probe = new ConfirmedSelector(true);
         probe.accept(packet(0, 255), 1000);
         require(probe.observePark(1000) && probe.dashboardReadout(1000, 0, true, true) == Readout.PARK,
                 "start with independent Park");
@@ -222,14 +214,14 @@ final class ConfirmedSelectorTest {
         probe.accept(targetPacket(8, 3, 2), 1600);
         require(probe.dashboardReadout(1600, 0, true, true) == Readout.PARK,
                 "an invalid target cannot contradict independent Park");
-        ConfirmedDctSelector unqualified = new ConfirmedDctSelector(true);
+        ConfirmedSelector unqualified = new ConfirmedSelector(true);
         unqualified.accept(targetPacket(8, 3, 3), 1600);
         require(unqualified.dashboardReadout(1600, 0, true, true) == Readout.PARK,
                 "an unqualified target cannot contradict independent Park");
     }
 
     private static void manualAfterParkExpires() {
-        ConfirmedDctSelector probe = new ConfirmedDctSelector(true);
+        ConfirmedSelector probe = new ConfirmedSelector(true);
         probe.accept(packet(0, 255), 1000);
         require(probe.observePark(1000), "start with independently corroborated Park");
         probe.accept(targetPacket(8, 3, 3), 1100);
@@ -245,7 +237,7 @@ final class ConfirmedSelectorTest {
     }
 
     private static void independentParkSurvivesModeChange() {
-        ConfirmedDctSelector probe = new ConfirmedDctSelector(true);
+        ConfirmedSelector probe = new ConfirmedSelector(true);
         probe.acceptProfile(1, dctProfile(), 100);
         probe.accept(packet(0, 255), 101);
         probe.observePark(102); // Independent factory Park and stopped speed while the positive profile is present.
@@ -257,7 +249,7 @@ final class ConfirmedSelectorTest {
         probe.accept(targetPacket(8, 2, 2), 140);
         require(target(probe, 140) == Readout.M2, "update the gear without a restart through the changed mode");
         require(target(probe, 640) == Readout.UNAVAILABLE, "retaining transmission identity does not keep a stale gear visible");
-        ConfirmedDctSelector restarted = new ConfirmedDctSelector(true);
+        ConfirmedSelector restarted = new ConfirmedSelector(true);
         restarted.acceptProfile(1, new byte[16], 1000);
         restarted.accept(targetPacket(8, 1, 1), 1001);
         require(target(restarted, 1001) == Readout.UNAVAILABLE, "no mode or gear confirmation carried into a new receive session");

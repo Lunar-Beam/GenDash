@@ -244,7 +244,7 @@ final class FactoryTelemetryFeed {
                 boolean active = dashboard.active();
                 deliveredAt = SystemClock.elapsedRealtime();
                 main.postDelayed(request, pace.nextDelay(active, speed, workMs, deliveredAt - requestedAt));
-                if (active && status == Status.LIVE && DctSelectorPreview.freshAt(readings.speedObservedAt, deliveredAt)) {
+                if (active && status == Status.LIVE && SelectorPreview.freshAt(readings.speedObservedAt, deliveredAt)) {
                     lamp.observe(readings.speedObservedAt, reader.park.api, reader.park.service);
                 } else lamp.clear();
             } else {

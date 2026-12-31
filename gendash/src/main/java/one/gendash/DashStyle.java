@@ -27,6 +27,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.ImageButton;
 import android.widget.CheckedTextView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
@@ -140,7 +141,7 @@ final class DashStyle {
         row.setPadding(dp(24), dp(4), dp(22), dp(4));
         row.setMinHeight(dp(70));
         row.setBackground(flatRow());
-        if (opens) row.setCompoundDrawablesWithIntrinsicBounds(null, null, new Chevron(dp(22), theme.text), null);
+        if (opens) row.setCompoundDrawablesWithIntrinsicBounds(null, null, new Lines(dp(22), theme.text, path(9, 5, 16, 12, 9, 19)), null);
         return row;
     }
 
@@ -151,9 +152,17 @@ final class DashStyle {
         return text;
     }
 
-    private static final class Chevron extends ShapeDrawable {
-        Chevron(int size, int color) {
-            super(new PathShape(path(), 24, 24));
+    /** Points on a 24 unit grid, joined by lines. */
+    private static Path path(int... points) {
+        Path path = new Path();
+        path.moveTo(points[0], points[1]);
+        for (int i = 2; i < points.length; i += 2) path.lineTo(points[i], points[i + 1]);
+        return path;
+    }
+
+    private static final class Lines extends ShapeDrawable {
+        Lines(int size, int color, Path path) {
+            super(new PathShape(path, 24, 24));
             setIntrinsicWidth(size);
             setIntrinsicHeight(size);
             getPaint().setColor(color);
@@ -161,13 +170,18 @@ final class DashStyle {
             getPaint().setStyle(Paint.Style.STROKE);
             getPaint().setStrokeWidth(size / 11f);
         }
-        private static Path path() {
-            Path path = new Path();
-            path.moveTo(9, 5);
-            path.lineTo(16, 12);
-            path.lineTo(9, 19);
-            return path;
-        }
+    }
+
+    ImageButton arrow(boolean up, String accessible, boolean enabled, View.OnClickListener listener) {
+        ImageButton button = new ImageButton(context);
+        Path path = up ? path(5, 11, 12, 4, 19, 11) : path(5, 13, 12, 20, 19, 13);
+        path.addPath(path(12, 4, 12, 20));
+        button.setImageDrawable(new Lines(dp(26), enabled ? theme.text : theme.dim, path));
+        button.setContentDescription(accessible);
+        button.setBackground(selectable());
+        button.setEnabled(enabled);
+        button.setOnClickListener(listener);
+        return button;
     }
 
     /** Tints the platform slider, which is blue whatever the theme. Filters, because the radio predates tint lists. */

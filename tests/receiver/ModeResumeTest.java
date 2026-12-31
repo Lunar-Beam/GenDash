@@ -23,7 +23,7 @@ public final class ModeResumeTest {
         return d;
     }
     private static AtomicBoolean readerBusy() throws Exception {
-        Field field = FactoryNModeFeed.class.getDeclaredField("MODE_READ_BUSY");
+        Field field = FactoryEngineFeed.class.getDeclaredField("MODE_READ_BUSY");
         field.setAccessible(true);
         return (AtomicBoolean)field.get(null);
     }
@@ -59,8 +59,8 @@ public final class ModeResumeTest {
                 "one display-only retry, no synthetic mode events");
     }
     private static void changedWhileAway() throws Exception {
-        DriveModeLink.Last eco = feed.pause(); settle();
-        require(eco != null && eco.mode == DriveModeLink.Mode.ECO, "remember Eco");
+        require(feed.driveMode() == DriveModeLink.Mode.ECO, "Eco before leaving");
+        feed.pause(); settle();
         ms += 1200;
         reads.set(0);
         snapshot = () -> {
@@ -69,21 +69,21 @@ public final class ModeResumeTest {
             for (int i = 12; i <= 15; i++) sport.mDeviceOnStatus[i] = 1;
             return sport;
         };
-        feed.restart(eco, false); settle();
+        feed.restart(false); settle();
         require(feed.driveMode() == null, "no unconfirmed mode at startup");
         sample(499);
-        require(reads.get() == 1 && feed.driveMode() == DriveModeLink.Mode.ECO, "valid heartbeat restores Eco");
+        require(reads.get() == 1 && feed.driveMode() == null, "no guess before the car answers; the screen keeps the last mode itself");
         sample(1);
         require(reads.get() == 2 && feed.driveMode() == DriveModeLink.Mode.SPORT,
-                "fresh snapshot replaces remembered Eco");
+                "fresh snapshot after a resume");
         require(feed.feeds().snapshot(FeedHealth.Feed.MODE, ms).count == 0,
                 "display-only snapshot must not qualify DCT or count as a mode event");
-        ms++; current.onIndividualDriveModeChanged(mode(6)); sample(500);
-        require(feed.driveMode() == DriveModeLink.Mode.N && reads.get() == 2, "actual changes win");
+        ms++; current.onIndividualDriveModeChanged(mode(3)); sample(500);
+        require(feed.driveMode() == DriveModeLink.Mode.SPORT_PLUS && reads.get() == 2, "actual changes win");
     }
 
     private static void rejectPost() throws Exception {
-        Field worker = FactoryNModeFeed.class.getDeclaredField("worker");
+        Field worker = FactoryEngineFeed.class.getDeclaredField("worker");
         worker.setAccessible(true);
         Object original = worker.get(feed);
         try {
@@ -144,7 +144,7 @@ public final class ModeResumeTest {
         CountDownLatch entered = new CountDownLatch(1), release = new CountDownLatch(1);
         reads.set(0);
         snapshot = () -> {
-            if (reads.incrementAndGet() != 1) return mode(13);
+            if (reads.incrementAndGet() != 1) return mode(4);
             entered.countDown();
             try { require(release.await(5, TimeUnit.SECONDS), "getter release"); }
             catch (InterruptedException e) { throw new AssertionError(e); }
@@ -155,17 +155,17 @@ public final class ModeResumeTest {
             require(entered.await(3, TimeUnit.SECONDS), "first getter");
             NModeListener retired = current;
             ms++; current.onIndividualDriveModeChanged(mode(2));
-            DriveModeLink.Last eco = feed.pause(); Handler.drain();
+            feed.pause(); Handler.drain();
             require(current == null, "blocked getter prevented listener removal");
-            ms += 1000; feed.restart(eco, false); Handler.drain();
-            ms += 600; retired.onIndividualDriveModeChanged(mode(6)); rpm();
+            ms += 1000; feed.restart(false); Handler.drain();
+            ms += 600; retired.onIndividualDriveModeChanged(mode(3)); rpm();
             feed.maintain(ms, -1); Handler.drain();
-            require(reads.get() == 1 && feed.driveMode() == DriveModeLink.Mode.ECO, "one flight, no retired callbacks");
+            require(reads.get() == 1 && feed.driveMode() == null, "one flight, no retired callbacks");
         } finally { release.countDown(); }
         settle();
-        require(feed.driveMode() == DriveModeLink.Mode.ECO, "late answer from retired listener");
+        require(feed.driveMode() == null, "late answer from retired listener");
         sample(1);
-        require(reads.get() == 2 && feed.driveMode() == DriveModeLink.Mode.CUSTOM_2, "retry after busy prior session");
+        require(reads.get() == 2 && feed.driveMode() == DriveModeLink.Mode.CUSTOM, "retry after busy prior session");
     }
 
     public static void main(String[] args) throws Exception {

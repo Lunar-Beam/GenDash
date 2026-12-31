@@ -95,15 +95,15 @@ final class AdvancedLogTest {
         public void getOBDReadWriteFuelTrim() {}
     }
     static AdvancedLog start(GearFeedback g, String product, long at) {
-        return g.startAdvanced(OctaneEvidence.Phase.BEFORE_REFUEL, OctaneEvidence.CalibrationNote.STOCK,
+        return g.startAdvanced(LogNotes.Phase.BEFORE_REFUEL, LogNotes.CalibrationNote.STOCK,
                 product, "eng.vmadmin.20260507.105519", at);
     }
     static void checkCapture() {
         GearFeedback g = new GearFeedback();
         String model = "wp_daudioplus_cn7npe_ca";
         AdvancedLog a = start(g, model, 100);
-        require(a != null && g.active() && !g.legacyActive() && !g.octaneActive(), "distinct shared slot");
-        require(!g.startManualTest(model, "x", 101, 39) && start(g, model, 101) == null, "no overwrite");
+        require(a != null && g.active() && !g.legacyActive(), "distinct shared slot");
+        require(start(g, model, 101) == null, "no overwrite");
         Frame h = Frame.fromValues(new Metric[]{Metric.SPEED, Metric.BRAKE_INPUT, Metric.STEERING_ANGLE, Metric.BATTERY_CHARGE},
                 new float[]{0, 3, -12.5f, 88});
         Frame p = Frame.fromValues(new Metric[]{Metric.RPM, Metric.BOOST}, new float[]{2345, 0});
@@ -113,7 +113,7 @@ final class AdvancedLogTest {
         a.power(135,p,input);
         input[3]=42;
         a.power(121,PerformanceTelemetry.vehicleUnavailable(), input);
-        a.temperature(180,PerformanceTelemetry.nModeTemperatures(new byte[]{100,(byte)255}));
+        a.temperature(180,PerformanceTelemetry.engineTemperatures(new byte[]{100,(byte)255}));
         a.chassis(200,Frame.fromValues(new Metric[]{Metric.G_LONGITUDINAL},new float[]{0.5f}));
         byte[] gearbox = new byte[41]; gearbox[19]=8; gearbox[14]=3; gearbox[13]=3; gearbox[37]=66;
         a.gear(220,gearbox);
@@ -165,7 +165,7 @@ final class AdvancedLogTest {
     private static void modeReceipts() {
         GearFeedback g = new GearFeedback();
         String model = "wp_daudioplus_cn7npe_ca";
-        ConfirmedDctSelector selector = new ConfirmedDctSelector(true);
+        ConfirmedSelector selector = new ConfirmedSelector(true);
         byte[] status = new byte[16];
         Frame empty = PerformanceTelemetry.vehicleUnavailable();
         start(g, model, 90);

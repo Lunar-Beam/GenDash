@@ -3,7 +3,6 @@ package one.gendash;
 import android.content.Context;
 import android.text.TextUtils;
 import android.view.Gravity;
-import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -21,35 +20,21 @@ final class SignalPanel extends LinearLayout {
     static final long POLL_AGE_MS = 1500;
     private static final Metric[] POLLED = {Metric.SPEED, Metric.RPM, Metric.GEAR_SELECTOR, Metric.PEDAL_INPUT, Metric.BRAKE_INPUT,
             Metric.STEERING_ANGLE, Metric.BOOST, Metric.G_LONGITUDINAL, Metric.G_LATERAL, Metric.BATTERY_CHARGE};
-    private static final Metric[] ENGINE = {Metric.RPM, Metric.BOOST, Metric.OIL_TEMP, Metric.COOLANT_TEMP,
-            Metric.G_LONGITUDINAL, Metric.G_LATERAL};
+    private static final Metric[] ENGINE = {Metric.OIL_TEMP, Metric.COOLANT_TEMP};
     private final List<Reading> readings = new ArrayList<>();
     private final List<FeedRow> feedRows = new ArrayList<>();
     private final TextView feed;
     private long previousUpdate = Long.MIN_VALUE;
 
-    SignalPanel(Context context, DashStyle style, DashboardUnits units, boolean narrow, Runnable goToLogs,
-                Runnable advancedLogs) {
+    SignalPanel(Context context, DashStyle style, DashboardUnits units, boolean narrow) {
         super(context);
         setOrientation(VERTICAL);
         feed = style.label("Checking factory feeds…", 15, style.theme.dim);
-        Button boost = style.button("Compare boost from a log  ›", v -> goToLogs.run());
-        Button gear = style.button("Advanced Logs  ›", v -> advancedLogs.run());
-        if (narrow) {
-            style.below(this, feed, 0, -2);
-            style.below(this, boost, 5, -2);
-            style.below(this, gear, 4, -2);
-        } else {
-            LinearLayout top = style.row();
-            style.share(top, feed, 1, 0, -2);
-            style.beside(top, boost, 6);
-            style.beside(top, gear, 6);
-            style.below(this, top, 0, -2);
-        }
+        style.below(this, feed, 0, -2);
         style.below(this, feedHealth(style, narrow), 7, -2);
 
         LinearLayout poll = group(style, units, "Factory poll", POLLED, false);
-        LinearLayout callbacks = group(style, units, "N Mode callbacks", ENGINE, true);
+        LinearLayout callbacks = group(style, units, "Temperatures", ENGINE, true);
         LinearLayout unavailable = unavailable(style);
         if (narrow) {
             style.below(this, poll, 10, -2);
@@ -74,10 +59,7 @@ final class SignalPanel extends LinearLayout {
         feedLine(style, table, "Feed", style.title("Avg Hz", 15), style.title("Age", 15), "Limit", style.title("Gaps", 15));
         style.below(table, style.rule(style.theme.border), 4, 1);
         feedRows.add(new FeedRow(style, table, Feed.HSCAN, "HSCAN"));
-        feedRows.add(new FeedRow(style, table, Feed.POWER, "Power"));
-        feedRows.add(new FeedRow(style, table, Feed.GEAR, "Gear"));
         feedRows.add(new FeedRow(style, table, Feed.TEMPERATURE, "Temps"));
-        feedRows.add(new FeedRow(style, table, Feed.CHASSIS, "Chassis"));
         feedRows.add(new FeedRow(style, table, Feed.MODE, "Mode"));
         style.below(panel, table, 0, -2);
         return panel;
@@ -129,7 +111,7 @@ final class SignalPanel extends LinearLayout {
     private LinearLayout unavailable(DashStyle style) {
         LinearLayout unavailable = style.panel(9);
         unavailable.addView(style.title("No verified source on this firmware", 16));
-        style.below(unavailable, style.label("DCT fluid temperature · Individual tire pressures",
+        style.below(unavailable, style.label("Transmission fluid temperature · Individual tire pressures",
                 15, style.theme.dim), 4, -2);
         return unavailable;
     }
@@ -153,13 +135,13 @@ final class SignalPanel extends LinearLayout {
     }
 
     void show(long now, Frame hscan, SignalHealth polled, FactoryTelemetryFeed.Status carStatus,
-              FactoryNModeFeed engine, FeedHealth feeds, BatteryCharge.Reading charge) {
+              FactoryEngineFeed engine, FeedHealth feeds, BatteryCharge.Reading charge) {
         if (previousUpdate != Long.MIN_VALUE && now - previousUpdate < 200) return;
         previousUpdate = now;
         Frame motor = engine.readings(now);
         TemperatureSamples temperatures = engine.temperatureSamples();
         String recovery = engine.recoveryStatus();
-        text(feed, carStatus.label + "  /  " + engine.status(motor, now) + (recovery.isEmpty() ? "" : "\n" + recovery));
+        text(feed, carStatus.label + "  /  " + engine.status(motor) + (recovery.isEmpty() ? "" : "\n" + recovery));
         for (FeedRow row : feedRows) row.render(feeds.snapshot(row.source, now));
         for (Reading row : readings) {
             Metric metric = row.metric;

@@ -99,10 +99,10 @@ final class TrackDashboard extends LinearLayout {
 
     boolean selectorVisible() { return selector.valueVisible(); }
 
-    void previewSelector(DctSelectorPreview.Sample preview) { selector.preview(preview); }
+    void previewSelector(SelectorPreview.Sample preview) { selector.preview(preview); }
 
     void show(Frame frame, float peakSpeed, TemperatureSamples temperatures, long now, ShiftPattern.Cue shift,
-              ConfirmedDctSelector.Readout gear) {
+              ConfirmedSelector.Readout gear) {
         tach.shiftLamp.show(shift);
         shiftAccent.show(shift);
         tach.show(frame.get(Metric.RPM));

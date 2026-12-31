@@ -5,8 +5,8 @@ import java.io.FileOutputStream;
 import java.nio.file.Files;
 import java.util.Collections;
 import java.util.List;
-import one.gendash.ConfirmedDctSelector.Readout;
-import one.gendash.DctSelectorPreview.Sample;
+import one.gendash.ConfirmedSelector.Readout;
+import one.gendash.SelectorPreview.Sample;
 import one.gendash.PerformanceTelemetry.Frame;
 import one.gendash.PerformanceTelemetry.Metric;
 import static one.gendash.MyDashLayout.Gauge.*;
@@ -24,7 +24,7 @@ public final class MyDashDataTest {
         // The Android caller must not erase agreement before the graph-capable views see it.
         String activity = new String(Files.readAllBytes(java.nio.file.Paths.get(
                 "gendash/src/main/java/one/gendash/GenDashActivity.java")), java.nio.charset.StandardCharsets.UTF_8);
-        int sample = activity.indexOf("engine.dctPreview(now, legacy, previewReceipt)");
+        int sample = activity.indexOf("engine.selectorPreview(now, legacy, previewReceipt)");
         int fold = activity.indexOf("selector.label.equals(preview.label)", sample);
         for (String page : new String[]{"live", "track"}) {
             String call = page + ".previewSelector(preview);";
@@ -36,7 +36,7 @@ public final class MyDashDataTest {
         for (Sample preview : new Sample[]{Sample.PARK, Sample.REVERSE, Sample.NEUTRAL, Sample.DRIVE, Sample.M3}) {
             Readout main = preview.readout;
             data.update(NONE, TemperatureSamples.EMPTY, 100, MyDashData.displayedSelector(main, Sample.OFF));
-            check(preview.readout.dctCaption().equals(data.title(DCT)), "same qualifier before and after fold: " + preview);
+            check(preview.readout.caption().equals(data.title(DCT)), "same qualifier before and after fold: " + preview);
         }
         System.out.println("PASS: Street and Track get DCT qualification before the My Dash and log fold");
     }
@@ -107,7 +107,7 @@ public final class MyDashDataTest {
         missing(data.low(DCT)); missing(data.high(DCT)); missing(data.history(DCT, 0));
         check(!NONE.hasReadings(), "selector became a graph measurement");
 
-        DctSelectorPreview automatic = new DctSelectorPreview();
+        SelectorPreview automatic = new SelectorPreview();
         byte[] packet = new byte[41];
         packet[19] = 5; packet[38] = 8; packet[39] = 1;
         automatic.accept(packet, 200, automatic.parkSnapshot(), 200);
@@ -126,13 +126,13 @@ public final class MyDashDataTest {
     private static void recordedSelector() {
         GearFeedback feedback = new GearFeedback();
         check(feedback.advancedScope() == null, "no implicit capture");
-        AdvancedLog log = feedback.startAdvanced(OctaneEvidence.Phase.UNMARKED, OctaneEvidence.CalibrationNote.UNKNOWN,
+        AdvancedLog log = feedback.startAdvanced(LogNotes.Phase.UNMARKED, LogNotes.CalibrationNote.UNKNOWN,
                 "other", "other", 100);
         MyDashData data = new MyDashData(new DashboardUnits());
-        ConfirmedDctSelector main = new ConfirmedDctSelector(false);
-        ConfirmedDctSelector.Receipt mainReceipt = new ConfirmedDctSelector.Receipt();
-        ConfirmedDctSelector.Receipt previewReceipt = new ConfirmedDctSelector.Receipt();
-        DctSelectorPreview automatic = new DctSelectorPreview();
+        ConfirmedSelector main = new ConfirmedSelector(false);
+        ConfirmedSelector.Receipt mainReceipt = new ConfirmedSelector.Receipt();
+        ConfirmedSelector.Receipt previewReceipt = new ConfirmedSelector.Receipt();
+        SelectorPreview automatic = new SelectorPreview();
         byte[] packet = new byte[41];
         packet[19] = 8; packet[38] = 8; packet[39] = 1; packet[13] = packet[14] = 3;
         automatic.accept(packet, 200, automatic.parkSnapshot(), 200);
@@ -159,11 +159,11 @@ public final class MyDashDataTest {
 
     private static void recordedPaddles() {
         GearFeedback feedback = new GearFeedback();
-        AdvancedLog log = feedback.startAdvanced(OctaneEvidence.Phase.UNMARKED, OctaneEvidence.CalibrationNote.UNKNOWN,
+        AdvancedLog log = feedback.startAdvanced(LogNotes.Phase.UNMARKED, LogNotes.CalibrationNote.UNKNOWN,
                 "other", "other", 0);
-        ConfirmedDctSelector.Receipt main = new ConfirmedDctSelector.Receipt();
-        ConfirmedDctSelector.Receipt receipt = new ConfirmedDctSelector.Receipt();
-        DctSelectorPreview auto = new DctSelectorPreview();
+        ConfirmedSelector.Receipt main = new ConfirmedSelector.Receipt();
+        ConfirmedSelector.Receipt receipt = new ConfirmedSelector.Receipt();
+        SelectorPreview auto = new SelectorPreview();
         MyDashData data = new MyDashData(new DashboardUnits());
         Frame drive = Frame.fromValues(new Metric[]{Metric.GEAR_SELECTOR}, new float[]{3});
         byte[] packet = new byte[41];

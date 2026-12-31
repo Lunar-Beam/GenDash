@@ -106,7 +106,7 @@ final class GearUsbExport {
         String prefix = AdvancedLog.isV9(report) ? "GenDash-advanced-v9-"
                 : AdvancedLog.isV8(report) ? "GenDash-advanced-v8-"
                 : AdvancedLog.isV7(report) ? "GenDash-advanced-v7-" : AdvancedLog.isUnified(report) ? "GenDash-advanced-v6-" : AdvancedLog.isReport(report) ? "GenDash-advanced-"
-                : OctaneEvidence.isReport(report) ? "GenDash-octane-test-" : ManualGearCapture.isReport(report) ? "GenDash-6MT-test-" : "GenDash-gear-feedback-";
+                : "GenDash-gear-feedback-";
         return export(prefix, ".txt", out -> {
             guard.check();
             out.write(bytes);

@@ -1,5 +1,15 @@
 # Changelog
 
+## GenDash 0.5.7 · Android build 57
+
+- Removed what belonged to the Hyundai Elantra N: N Mode names, N drive modes, the **Octane Learning** page and tile, and the 6-speed manual test.
+- Drive modes use the G70's names: **Comfort**, **Eco**, **Sport**, **Sport+** and **Custom**.
+- **Signal check** lists only what the G70 sends. The RPM, boost and G-force rows that said N Mode are gone. The working ones are under **Factory poll**.
+- Everything about logs is under **Logs**, including **Advanced Logs**.
+- The Garage menu is gone. **Garage profiles** and **Share a Look** are under **Customization**.
+- **RPM & Shift** is now **Engine & Shift**, because it also has the warm-up page.
+- **Dashboard Pages** has arrows to move a page, **Default** for the page that opens first, and **Hide** at the far right.
+
 ## GenDash 0.5.6 · Android build 56
 
 - The gear now shows while you shift with the paddles, such as **M3**. It showed a dash before.

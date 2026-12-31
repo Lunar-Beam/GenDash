@@ -3,8 +3,8 @@ package one.gendash;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
-import one.gendash.ConfirmedDctSelector.Readout;
-import one.gendash.DctSelectorPreview.Sample;
+import one.gendash.ConfirmedSelector.Readout;
+import one.gendash.SelectorPreview.Sample;
 import one.gendash.MyDashLayout.Gauge;
 import one.gendash.PerformanceTelemetry.Frame;
 import one.gendash.PerformanceTelemetry.Metric;
@@ -90,7 +90,7 @@ final class MyDashData {
             case CHARGE: return Metric.BATTERY_CHARGE;
             case POWER: return Metric.POWER;
             case TORQUE: return Metric.TORQUE;
-            default: return null; // saved durations and qualified DCT labels are not live metrics
+            default: return null; // saved durations and gear labels are not live metrics
         }
     }
 
@@ -128,7 +128,7 @@ final class MyDashData {
     }
 
     String title(Gauge g) {
-        if (g == Gauge.DCT) return selector(value(g)).dctCaption();
+        if (g == Gauge.DCT) return selector(value(g)).caption();
         return g.label;
     }
 

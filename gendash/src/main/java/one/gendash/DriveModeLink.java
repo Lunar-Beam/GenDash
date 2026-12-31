@@ -6,14 +6,13 @@ final class DriveModeLink {
     static final String BADGE = "driveModeBadge", AUTO = "driveModeTheme";
 
     enum Mode {
-        NORMAL(0, "Normal"), SPORT(1, "Sport"), ECO(2, "Eco"), N(6, "N"), CUSTOM_1(4, "N Custom 1"), CUSTOM_2(13, "N Custom 2");
+        // Codes from the G70 radio's own list. Its cluster calls code 0 Comfort.
+        NORMAL(0, "Comfort"), SPORT(1, "Sport"), ECO(2, "Eco"), SPORT_PLUS(3, "Sport+"), CUSTOM(4, "Custom"),
+        SMART(5, "Smart"), SNOW(7, "Snow");
 
         final int code;
-        final String title, key;
-        Mode(int code, String title) {
-            this.code = code; this.title = title;
-            key = "driveModeLook." + name(); // Also only read from old backups.
-        }
+        final String title;
+        Mode(int code, String title) { this.code = code; this.title = title; }
 
         static Mode decode(int raw) {
             for (Mode mode : values()) if (mode.code == raw) return mode;

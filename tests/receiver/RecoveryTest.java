@@ -3,9 +3,9 @@ package one.gendash;
 import android.content.Context;
 import android.os.Handler;
 import com.hkmc.micom.NModeListener;
-import one.gendash.ConfirmedDctSelector.Readout;
-import one.gendash.ConfirmedDctSelector.Receipt;
-import one.gendash.DctSelectorPreview.Sample;
+import one.gendash.ConfirmedSelector.Readout;
+import one.gendash.ConfirmedSelector.Receipt;
+import one.gendash.SelectorPreview.Sample;
 import one.gendash.FactoryGetter.Status;
 import one.gendash.PerformanceTelemetry.Frame;
 import java.util.concurrent.FutureTask;
@@ -27,7 +27,7 @@ public class RecoveryTest {
         }
     }
     static final Radio radio = new Radio();
-    static final FactoryNModeFeed feed = new FactoryNModeFeed(radio, new Handler(), () -> {}, reports);
+    static final FactoryEngineFeed feed = new FactoryEngineFeed(radio, new Handler(), () -> {}, reports);
     static void require(boolean ok, String message) { if (!ok) throw new AssertionError(message); }
     static void begin() {
         feed.stop(); Handler.drain(); calls = 0; ms += 1000;
@@ -73,8 +73,8 @@ public class RecoveryTest {
         require(calls==2 && current==null && radio.pauseOnLookup==0,"suspended during fallback construction");
 
         begin(); old=current;
-        AdvancedLog log = reports.startAdvanced(OctaneEvidence.Phase.UNMARKED,
-                OctaneEvidence.CalibrationNote.UNKNOWN,"test","test",ms);
+        AdvancedLog log = reports.startAdvanced(LogNotes.Phase.UNMARKED,
+                LogNotes.CalibrationNote.UNKNOWN,"test","test",ms);
         ms += 10000; rpm(); feed.maintain(ms,-1);
         FutureTask<Void> work = new FutureTask<>(Handler::drain,null);
         Thread worker = new Thread(work);
@@ -94,12 +94,12 @@ public class RecoveryTest {
     }
     static void manualBoundary() throws Exception {
         begin();
-        AdvancedLog log = reports.startAdvanced(OctaneEvidence.Phase.UNMARKED,
-                OctaneEvidence.CalibrationNote.UNKNOWN,"test","test",ms);
-        ms+=10; feed.restart(null,false); Handler.drain(); // Resume, not a manual event.
+        AdvancedLog log = reports.startAdvanced(LogNotes.Phase.UNMARKED,
+                LogNotes.CalibrationNote.UNKNOWN,"test","test",ms);
+        ms+=10; feed.restart(false); Handler.drain(); // Resume, not a manual event.
         ms+=90; temp(); rpm(); NModeListener old=current;
         ms+=100;
-        FutureTask<Void> restart = new FutureTask<>(() -> feed.restart(null,true),null);
+        FutureTask<Void> restart = new FutureTask<>(() -> feed.restart(true),null);
         synchronized (log) {
             Thread handoff = new Thread(restart); handoff.start(); awaitBlocked(handoff);
             // At the marker, the old listener must already be inert, even in the same millisecond.
@@ -108,7 +108,7 @@ public class RecoveryTest {
         restart.get(3,TimeUnit.SECONDS); Handler.drain();
         require(current!=null && current!=old,"replacement opened");
         log.poll(ms,PerformanceTelemetry.vehicleUnavailable(),-1,0,0);
-        log.temperature(ms-1,PerformanceTelemetry.nModeTemperatures(new byte[]{100,100}));
+        log.temperature(ms-1,PerformanceTelemetry.engineTemperatures(new byte[]{100,100}));
         ms+=250; log.poll(ms,PerformanceTelemetry.vehicleUnavailable(),-1,0,0);
         ms+=250; temp(); log.poll(ms,PerformanceTelemetry.vehicleUnavailable(),-1,0,0);
         reports.stop(ms+1,GearFeedback.End.USER);
@@ -130,11 +130,11 @@ public class RecoveryTest {
         begin(); temp(); rpm();
         final long at = ms;
         NModeListener previous = current;
-        DriveModeLink.Last mode = feed.pause();
+        feed.pause();
         Handler.drain();
         require(current == null && feed.temperatureSamples() == TemperatureSamples.EMPTY, "Home stops listening");
         ms += 2000;
-        feed.restart(mode, false);
+        feed.restart(false);
         TemperatureSamples shown = feed.temperatureSamples();
         require(shown.oil.state(ms) == HELD && shown.oil.display(ms) == 80
                 && shown.coolant.state(ms) == HELD && shown.coolant.display(ms) == 87,
@@ -153,7 +153,7 @@ public class RecoveryTest {
         shown = feed.temperatureSamples();
         require(shown.coolant.state(ms) == LIVE && shown.oil.state(ms) == HELD && shown.oil.seenAt == at,
                 "same-value fresh coolant alone clears its tag");
-        mode = feed.pause(); ms = at + 29999; feed.restart(mode,false); Handler.drain();
+        feed.pause(); ms = at + 29999; feed.restart(false); Handler.drain();
         shown = feed.temperatureSamples();
         require(shown.coolant.state(ms) == HELD && shown.oil.state(ms) == HELD, "second Home keeps original ages");
         ms++;
@@ -161,12 +161,12 @@ public class RecoveryTest {
         temp();
         require(feed.temperatureSamples().oil.state(ms) == LIVE && feed.temperatureSamples().coolant.state(ms) == LIVE,
                 "first valid packet overrides both tags");
-        mode = feed.pause(); ms += 30000; feed.restart(mode,false); Handler.drain();
+        feed.pause(); ms += 30000; feed.restart(false); Handler.drain();
         require(Float.isNaN(feed.temperatureSamples().oil.display(ms)) && Float.isNaN(feed.temperatureSamples().coolant.display(ms)),
                 "no stale resume after long Home");
-        temp(); feed.pause(); ms++; feed.restart(null,true); Handler.drain();
+        temp(); feed.pause(); ms++; feed.restart(true); Handler.drain();
         require(feed.temperatureSamples().oil.state(ms) == UNSEEN, "manual reconnect starts clean");
-        temp(); feed.pause(); feed.stop(); ms++; feed.restart(null,false); Handler.drain();
+        temp(); feed.pause(); feed.stop(); ms++; feed.restart(false); Handler.drain();
         require(feed.temperatureSamples().coolant.state(ms) == UNSEEN, "stop drops paused readings");
         System.out.println("PASS: Home LAST, immediate subscription, silent retry, split refresh and fixed expiry");
     }
@@ -174,12 +174,12 @@ public class RecoveryTest {
         begin();
         current.onOilCoolantTemperature(new byte[]{(byte) 133, (byte) 255});
         require(feed.readings(ms).hasColdOil(), "cold live control");
-        DriveModeLink.Last last = feed.pause();
+        feed.pause();
         ms += 500;
-        feed.restart(last, false);
+        feed.restart(false);
         Handler.drain();
         ShiftPattern pattern = new ShiftPattern(6000, 0);
-        FactoryNModeFeed.DashboardFrame held = feed.dashboard(false, pattern, Float.NaN, -1);
+        FactoryEngineFeed.DashboardFrame held = feed.dashboard(false, pattern, Float.NaN, -1);
         require(!held.readings.hasReadings() && !held.readings.hasColdOil(), "no fresh evidence or cold oil reminder on resume");
         require(feed.feeds().snapshot(FeedHealth.Feed.TEMPERATURE, ms).count == 0, "held oil is not a receipt");
         ms++;
@@ -198,7 +198,7 @@ public class RecoveryTest {
         require(before.snapshot(FeedHealth.Feed.TEMPERATURE, ms).count == 1, "valid receipt before pause");
         pauseEntry(); ms += 45;
         current.onOilCoolantTemperature(new byte[]{(byte) 164, (byte) 184});
-        DriveModeLink.Last mode = feed.pause(); ms += 1000; feed.restart(mode, false); Handler.drain();
+        feed.pause(); ms += 1000; feed.restart(false); Handler.drain();
         TemperatureSamples t = feed.temperatureSamples();
         require(t.oil.seenAt == last && t.coolant.seenAt == last && t.oil.display(ms) == 80 && t.coolant.display(ms) == 87
                 && t.oil.state(ms) == HELD && t.coolant.state(ms) == HELD && before.snapshot(FeedHealth.Feed.TEMPERATURE, ms).count == 1,
@@ -211,8 +211,8 @@ public class RecoveryTest {
 
     static void homeV6Boundary() {
         begin();
-        AdvancedLog log = reports.startAdvanced(OctaneEvidence.Phase.UNMARKED,
-                OctaneEvidence.CalibrationNote.UNKNOWN, "test", "test", ms);
+        AdvancedLog log = reports.startAdvanced(LogNotes.Phase.UNMARKED,
+                LogNotes.CalibrationNote.UNKNOWN, "test", "test", ms);
         ms += 10; temp();
         long first = ms;
         log.poll(ms, PerformanceTelemetry.vehicleUnavailable(), -1, 0, 0);
@@ -225,13 +225,13 @@ public class RecoveryTest {
                 && old.contains("\ntemperature_callbacks=1\n") && old.contains("\nstop=background\n"),
                 "sealed V6 report must contain only the foreground receipt");
         require(feed.temperatureSamples().oil.seenAt == first, "post-seal receipt changed the paused sample");
-        DriveModeLink.Last mode = feed.pause();
-        ms += 1000; feed.restart(mode, false); Handler.drain();
+        feed.pause();
+        ms += 1000; feed.restart(false); Handler.drain();
         require(feed.temperatureSamples().oil.state(ms) == HELD && feed.temperatureSamples().oil.display(ms) == 80,
                 "only the pre-pause value should be displayed as LAST");
         require(reports.advancedScope() == null, "Home must not resume recording");
-        log = reports.startAdvanced(OctaneEvidence.Phase.UNMARKED,
-                OctaneEvidence.CalibrationNote.UNKNOWN, "test", "test", ms);
+        log = reports.startAdvanced(LogNotes.Phase.UNMARKED,
+                LogNotes.CalibrationNote.UNKNOWN, "test", "test", ms);
         ms++; // Consent excludes receipts in the same millisecond as arming.
         log.poll(ms, PerformanceTelemetry.vehicleUnavailable(), -1, 0, 0);
         ms += 250; temp();
@@ -261,8 +261,8 @@ public class RecoveryTest {
         for (boolean returns : new boolean[]{false, true}) {
             begin();
             NModeListener first = current;
-            AdvancedLog log = reports.startAdvanced(OctaneEvidence.Phase.UNMARKED,
-                    OctaneEvidence.CalibrationNote.UNKNOWN, "unmatched", "test", ms, "one.gendash", 42);
+            AdvancedLog log = reports.startAdvanced(LogNotes.Phase.UNMARKED,
+                    LogNotes.CalibrationNote.UNKNOWN, "unmatched", "test", ms, "one.gendash", 42);
             feed.noteListener(log);
             if (returns) rpm(); // consent tick on the positive control only; silent fixture has no previous RPM
             byte[] packet = new byte[41];
@@ -297,21 +297,18 @@ public class RecoveryTest {
             reports.discard();
         }
         begin();
-        AdvancedLog log = reports.startAdvanced(OctaneEvidence.Phase.UNMARKED,
-                OctaneEvidence.CalibrationNote.UNKNOWN, "unmatched", "test", ms, "one.gendash", 42);
+        AdvancedLog log = reports.startAdvanced(LogNotes.Phase.UNMARKED,
+                LogNotes.CalibrationNote.UNKNOWN, "unmatched", "test", ms, "one.gendash", 42);
         feed.noteListener(log);
         ms++; current.onPowerTorqueTurboBoostReceived(new byte[7]);
-        require(feed.status(feed.readings(ms), ms).equals("N Mode  ·  Boost unavailable (7-byte packet)"),
-                "bad packet still reports size and missing boost");
+        require(feed.status(feed.readings(ms)).equals("Waiting for temperatures"), "a bad packet is not a reading");
         ms++; current.onPowerTorqueTurboBoostReceived(new byte[]{0,-1,0,0,0,0,0,0});
         ms++; current.onPowerTorqueTurboBoostReceived(new byte[]{0,20,0,0,0,-1,-1,0});
-        require(feed.status(feed.readings(ms), ms).equals("N Mode  ·  Awaiting boost"), "unavailable pressure stays distinct");
         log.poll(ms, stopped, ms, 0, 1);
         ms += 250; rpm(); temp();
-        require(feed.status(feed.readings(ms), ms).equals("N Mode  ·  Boost live"), "live zero has a plain feed status");
+        require(feed.status(feed.readings(ms)).equals("Temperatures live"), "live temperature has a plain feed status");
         log.poll(ms, stopped, ms, 0, 1);
         ms += 250; current.onPowerTorqueTurboBoostReceived(new byte[]{0,31,64,0,0,90,0,0});
-        require(feed.status(feed.readings(ms), ms).equals("N Mode  ·  Boost live"), "live pressure has a plain feed status");
         log.poll(ms, moving, ms, 0, 0);
         reports.stop(ms + 1, GearFeedback.End.USER);
         String s = reports.text(), overview = AdvancedLog.summary(s);
@@ -334,7 +331,7 @@ public class RecoveryTest {
     private static final String PRODUCT = "wp_daudioplus_cn7npe_ca", BUILD = "eng.vmadmin.20260507.105519";
 
     private static Object session() throws Exception {
-        java.lang.reflect.Field field = FactoryNModeFeed.class.getDeclaredField("session");
+        java.lang.reflect.Field field = FactoryEngineFeed.class.getDeclaredField("session");
         field.setAccessible(true);
         return field.get(feed);
     }
@@ -348,31 +345,31 @@ public class RecoveryTest {
     }
 
     private static void selectorArrivalOrder() throws Exception {
-        ConfirmedDctSelector.Receipt receipt = new ConfirmedDctSelector.Receipt();
+        ConfirmedSelector.Receipt receipt = new ConfirmedSelector.Receipt();
         PerformanceTelemetry.Frame empty = PerformanceTelemetry.vehicleUnavailable();
         for (boolean priorDrive : new boolean[]{false, true}) {
             begin();
-            AdvancedLog log = reports.startAdvanced(OctaneEvidence.Phase.UNMARKED,
-                    OctaneEvidence.CalibrationNote.UNKNOWN, PRODUCT, BUILD, ms);
+            AdvancedLog log = reports.startAdvanced(LogNotes.Phase.UNMARKED,
+                    LogNotes.CalibrationNote.UNKNOWN, PRODUCT, BUILD, ms);
             ms += 100;
             if (priorDrive) { current.onNAddInfoReceived(selector(5, 1)); ms += 100; }
             FutureTask<Void> earlier;
             synchronized (session()) {
                 earlier = queueSelector(selector(12, 2));
                 current.onNAddInfoReceived(selector(5, 3)); // Both clocks tie; the later callback wins Session.
-                require(feed.dctPreview(ms, 3, receipt) == Sample.DRIVE, "ordinary Drive before release");
+                require(feed.selectorPreview(ms, 3, receipt) == Sample.DRIVE, "ordinary Drive before release");
             }
             earlier.get(3, TimeUnit.SECONDS);
-            Sample shown = feed.dctPreview(ms, 3, receipt);
-            log.display(ms, ConfirmedDctSelector.Readout.UNAVAILABLE, shown, -1, new ConfirmedDctSelector.Receipt(), receipt);
+            Sample shown = feed.selectorPreview(ms, 3, receipt);
+            log.display(ms, ConfirmedSelector.Readout.UNAVAILABLE, shown, -1, new ConfirmedSelector.Receipt(), receipt);
             log.poll(ms, empty, -1, Float.NaN, Float.NaN);
             // Genuinely subsequent callbacks in the very same tick must still advance both paths.
             current.onNAddInfoReceived(selector(12, 2));
-            require(feed.dctPreview(ms, 3, receipt) == Sample.D2, "ordered same-tick D2");
+            require(feed.selectorPreview(ms, 3, receipt) == Sample.D2, "ordered same-tick D2");
             current.onNAddInfoReceived(selector(12, 3));
-            Sample next = feed.dctPreview(ms, 3, receipt);
+            Sample next = feed.selectorPreview(ms, 3, receipt);
             require(next == Sample.D3, "ordered same-tick D3");
-            log.display(ms, ConfirmedDctSelector.Readout.UNAVAILABLE, next, -1, new ConfirmedDctSelector.Receipt(), receipt);
+            log.display(ms, ConfirmedSelector.Readout.UNAVAILABLE, next, -1, new ConfirmedSelector.Receipt(), receipt);
             ms += 250; log.poll(ms, empty, -1, Float.NaN, Float.NaN);
             reports.stop(ms + 1, GearFeedback.End.USER);
             String report = reports.text(); reports.discard();
@@ -392,13 +389,13 @@ public class RecoveryTest {
                                           Renewal renewal) throws Exception {
         begin(); long start = ms;
         NModeListener original = current;
-        AdvancedLog log = reports.startAdvanced(OctaneEvidence.Phase.UNMARKED,
-                OctaneEvidence.CalibrationNote.UNKNOWN, PRODUCT, BUILD, start);
-        ConfirmedDctSelector.Receipt receipt = new ConfirmedDctSelector.Receipt();
+        AdvancedLog log = reports.startAdvanced(LogNotes.Phase.UNMARKED,
+                LogNotes.CalibrationNote.UNKNOWN, PRODUCT, BUILD, start);
+        ConfirmedSelector.Receipt receipt = new ConfirmedSelector.Receipt();
         ms++; temp();
         ms = start + 9680; current.onNAddInfoReceived(selector(5, 1));
         ms = start + 9700; current.onNAddInfoReceived(selector(12, 3));
-        require(feed.dctPreview(ms, Float.NaN, receipt) == Sample.D3, "original D3");
+        require(feed.selectorPreview(ms, Float.NaN, receipt) == Sample.D3, "original D3");
         if (renewal == Renewal.BEFORE_QUEUE) tick(301, true, false);
         ms += 10;
         FutureTask<Void> pending = null;
@@ -413,11 +410,11 @@ public class RecoveryTest {
             }
             ms += delay;
             current.onNAddInfoReceived(selector(12, 2));
-            before = feed.dctPreview(ms, Float.NaN, receipt);
+            before = feed.selectorPreview(ms, Float.NaN, receipt);
         }
         if (pending != null) pending.get(3, TimeUnit.SECONDS);
-        Sample after = feed.dctPreview(ms, Float.NaN, receipt);
-        log.display(ms, ConfirmedDctSelector.Readout.UNAVAILABLE, after, -1, new ConfirmedDctSelector.Receipt(), receipt);
+        Sample after = feed.selectorPreview(ms, Float.NaN, receipt);
+        log.display(ms, ConfirmedSelector.Readout.UNAVAILABLE, after, -1, new ConfirmedSelector.Receipt(), receipt);
         log.poll(ms, PerformanceTelemetry.vehicleUnavailable(), -1, Float.NaN, Float.NaN);
         reports.stop(ms + 1, GearFeedback.End.USER);
         String report = reports.text(); reports.discard();
@@ -426,15 +423,15 @@ public class RecoveryTest {
                 && (renewal == Renewal.NONE || report.contains("10001:TEMP_GAP;10001:REGISTERED")), "receipt accounting");
         String suffix = compatible ? "D2,PADDLE_CANDIDATE,D2" : ",PADDLE_CONTEXT_UNCONFIRMED,";
         require(before == (compatible ? Sample.D2 : Sample.UNAVAILABLE) && after == before
-                && row.endsWith(",0,41,12,2,2,8,1," + suffix), "intervening code=" + ConfirmedDctSelector.primaryCode(packet)
+                && row.endsWith(",0,41,12,2,2,8,1," + suffix), "intervening code=" + ConfirmedSelector.primaryCode(packet)
                 + " blocked=" + blocked + " delay=" + delay + " renewal=" + renewal + " live=" + before + "/" + after + " V9=" + row);
     }
 
     private static void multipleOvertakes() throws Exception {
         begin();
-        AdvancedLog log = reports.startAdvanced(OctaneEvidence.Phase.UNMARKED,
-                OctaneEvidence.CalibrationNote.UNKNOWN, PRODUCT, BUILD, ms);
-        ConfirmedDctSelector.Receipt receipt = new ConfirmedDctSelector.Receipt();
+        AdvancedLog log = reports.startAdvanced(LogNotes.Phase.UNMARKED,
+                LogNotes.CalibrationNote.UNKNOWN, PRODUCT, BUILD, ms);
+        ConfirmedSelector.Receipt receipt = new ConfirmedSelector.Receipt();
         ms++; current.onNAddInfoReceived(selector(5, 1));
         current.onNAddInfoReceived(selector(12, 3));
         FutureTask<Void> first, second, third;
@@ -444,13 +441,13 @@ public class RecoveryTest {
             third = queueSelector(selector(12, 4));
             current.onNAddInfoReceived(selector(12, 2));
             current.onNAddInfoReceived(selector(12, 1));
-            require(feed.dctPreview(ms, 3, receipt) == Sample.UNAVAILABLE, "lost intervening Neutral");
+            require(feed.selectorPreview(ms, 3, receipt) == Sample.UNAVAILABLE, "lost intervening Neutral");
             log.poll(ms, PerformanceTelemetry.vehicleUnavailable(), -1, Float.NaN, Float.NaN);
             current.onNAddInfoReceived(selector(5, 1));
             current.onNAddInfoReceived(selector(12, 5));
         }
         first.get(3, TimeUnit.SECONDS); second.get(3, TimeUnit.SECONDS); third.get(3, TimeUnit.SECONDS);
-        require(feed.dctPreview(ms, 3, receipt) == Sample.D5, "overtaken events rewrote new Drive");
+        require(feed.selectorPreview(ms, 3, receipt) == Sample.D5, "overtaken events rewrote new Drive");
         ms += 250; log.poll(ms, PerformanceTelemetry.vehicleUnavailable(), -1, Float.NaN, Float.NaN);
         reports.stop(ms + 1, GearFeedback.End.USER);
         String report = reports.text(); reports.discard();
@@ -483,8 +480,8 @@ public class RecoveryTest {
     private static void queuedDrive() throws Exception {
         for (int code : new int[]{6, 7}) {
             begin();
-            AdvancedLog log = reports.startAdvanced(OctaneEvidence.Phase.UNMARKED,
-                    OctaneEvidence.CalibrationNote.UNKNOWN, PRODUCT, BUILD, ms);
+            AdvancedLog log = reports.startAdvanced(LogNotes.Phase.UNMARKED,
+                    LogNotes.CalibrationNote.UNKNOWN, PRODUCT, BUILD, ms);
             ms++;
             FutureTask<Void> pending;
             synchronized (session()) {
@@ -492,11 +489,11 @@ public class RecoveryTest {
                 current.onNAddInfoReceived(selector(code, 0));
             }
             pending.get(3, TimeUnit.SECONDS);
-            ConfirmedDctSelector.Receipt receipt = new ConfirmedDctSelector.Receipt();
-            require(feed.dctPreview(ms, Float.NaN, receipt) == (code == 6 ? Sample.NEUTRAL : Sample.REVERSE),
+            ConfirmedSelector.Receipt receipt = new ConfirmedSelector.Receipt();
+            require(feed.selectorPreview(ms, Float.NaN, receipt) == (code == 6 ? Sample.NEUTRAL : Sample.REVERSE),
                     "queued Drive replaced newer code " + code);
             current.onNAddInfoReceived(selector(12, 2));
-            require(feed.dctPreview(ms, 3, receipt) == Sample.UNAVAILABLE, "queued Drive enabled a paddle");
+            require(feed.selectorPreview(ms, 3, receipt) == Sample.UNAVAILABLE, "queued Drive enabled a paddle");
             log.poll(ms, PerformanceTelemetry.vehicleUnavailable(), -1, Float.NaN, Float.NaN);
             reports.stop(ms + 1, GearFeedback.End.USER);
             String report = reports.text(); reports.discard();
@@ -505,68 +502,48 @@ public class RecoveryTest {
         }
     }
 
-    private static void delayedManualSelector() throws Exception {
-        begin();
-        reports.startAdvanced(OctaneEvidence.Phase.UNMARKED, OctaneEvidence.DriveModeNote.UNKNOWN,
-                OctaneEvidence.CalibrationNote.UNKNOWN, "wp_daudioplus_cn7npe_us", BUILD, ms, "one.gendash", 43,
-                GearFeedback.Transmission.MANUAL, UnifiedEvidence.Device.UNKNOWN);
-        byte[] early = selector(12, 2), late = selector(5, 3);
-        early[4] = 76; late[4] = 77;
-        current.onNAddInfoReceived(early); // consent tick
-        FutureTask<Void> pending;
-        synchronized (session()) {
-            ms += 10; pending = queueSelector(early);
-            ms++; current.onNAddInfoReceived(late);
-        }
-        pending.get(3, TimeUnit.SECONDS);
-        reports.stop(ms + 1, GearFeedback.End.USER);
-        String report = reports.text(); reports.discard();
-        require(report.contains("\nmanual_b4,10,41,76\nmanual_b4,11,41,77\n") && report.contains("\nmanual_b4_samples=2\n")
-                && report.contains("\ngear_callbacks=1\n") && !report.contains("\nshift,"), "late 6MT evidence and consent");
-    }
-
     private static void paddleRenewal() {
-        ConfirmedDctSelector.Receipt receipt = new ConfirmedDctSelector.Receipt();
+        ConfirmedSelector.Receipt receipt = new ConfirmedSelector.Receipt();
         for (int gap : new int[]{499, 500}) {
             begin(); temp();
             NModeListener retired = current;
             ms += 9400; current.onNAddInfoReceived(selector(5, 5));
             ms += 400; current.onNAddInfoReceived(selector(12, 4));
-            require(feed.dctPreview(ms, 3, receipt) == Sample.D4 && receipt.forLabel("D4") == ms, "pre-renewal D4");
+            require(feed.selectorPreview(ms, 3, receipt) == Sample.D4 && receipt.forLabel("D4") == ms, "pre-renewal D4");
             tick(200, true, false);
             require(current != retired && calls == 2 && feed.temperatureSamples().oil.state(ms) == HELD,
                     "real TEMP_GAP renewal");
             retired.onNAddInfoReceived(selector(12, 8));
-            Sample after = feed.dctPreview(ms, 3, receipt);
+            Sample after = feed.selectorPreview(ms, 3, receipt);
             require(after == Sample.UNAVAILABLE && receipt.forLabel("D4") < 0, "TEMP_GAP retained " + after);
             ms += gap - 200;
             current.onNAddInfoReceived(selector(12, 3));
-            Sample resumed = feed.dctPreview(ms, 3, receipt);
+            Sample resumed = feed.selectorPreview(ms, 3, receipt);
             require(resumed == (gap == 499 ? Sample.D3 : Sample.UNAVAILABLE), "original gap " + gap + ": " + resumed);
             if (gap == 499) require(receipt.forLabel("D3") == ms, "use replacement listener's receipt");
-            feed.restart(null, true); Handler.drain();
+            feed.restart(true); Handler.drain();
             current.onNAddInfoReceived(selector(12, 2));
-            require(feed.dctPreview(ms, 3, receipt) == Sample.OFF, "manual reconnect must require new D");
+            require(feed.selectorPreview(ms, 3, receipt) == Sample.OFF, "manual reconnect must require new D");
         }
         for (boolean power : new boolean[]{false, true}) {
             begin(); ms += 9800;
             current.onNAddInfoReceived(selector(5, 3));
             current.onNAddInfoReceived(selector(12, 3));
             tick(200, power, true); // SILENT or FIRST_TEMP, not TEMP_GAP.
-            require(calls == 2 && feed.dctPreview(ms, 3, receipt) == Sample.UNAVAILABLE, "other renewal retained target");
+            require(calls == 2 && feed.selectorPreview(ms, 3, receipt) == Sample.UNAVAILABLE, "other renewal retained target");
             current.onNAddInfoReceived(selector(12, 2));
-            require(feed.dctPreview(ms, 3, receipt) == Sample.UNAVAILABLE, "other renewal carried Drive context");
+            require(feed.selectorPreview(ms, 3, receipt) == Sample.UNAVAILABLE, "other renewal carried Drive context");
             current.onNAddInfoReceived(selector(5, 2));
             current.onNAddInfoReceived(selector(12, 2));
-            require(feed.dctPreview(ms, 3, receipt) == Sample.D2, "fresh Drive restores qualification");
+            require(feed.selectorPreview(ms, 3, receipt) == Sample.D2, "fresh Drive restores qualification");
         }
         System.out.println("PASS: paddle renewal, original 499/500 ms gap, retired listener, non-thermal and manual reset");
     }
 
     private static void queuedPaddle() throws Exception {
         begin();
-        AdvancedLog log = reports.startAdvanced(OctaneEvidence.Phase.UNMARKED,
-                OctaneEvidence.CalibrationNote.UNKNOWN, PRODUCT, BUILD, ms);
+        AdvancedLog log = reports.startAdvanced(LogNotes.Phase.UNMARKED,
+                LogNotes.CalibrationNote.UNKNOWN, PRODUCT, BUILD, ms);
         ms++;
         NModeListener source = current;
         source.onNAddInfoReceived(selector(5, 3));
@@ -577,15 +554,15 @@ public class RecoveryTest {
             ms += 100;
             pending = queueSelector(selector(12, 2));
             deliverRange(log, 3);
-            feed.retireDctPreviewConflict(Float.NaN); // Both polls before the queued callback acquires Session.
+            feed.retireSelectorPreviewConflict(Float.NaN); // Both polls before the queued callback acquires Session.
         }
         pending.get(3, TimeUnit.SECONDS);
-        ConfirmedDctSelector.Receipt receipt = new ConfirmedDctSelector.Receipt();
-        require(feed.dctPreview(ms, 3, receipt) == Sample.D3 && receipt.forLabel("D3") == original,
+        ConfirmedSelector.Receipt receipt = new ConfirmedSelector.Receipt();
+        require(feed.selectorPreview(ms, 3, receipt) == Sample.D3 && receipt.forLabel("D3") == original,
                 "matching poll must supersede the queued target without renewing the old one");
         log.poll(ms, PerformanceTelemetry.vehicleUnavailable(), -1, Float.NaN, Float.NaN);
         ms = original + 500;
-        require(feed.dctPreview(ms, 3, receipt) == Sample.UNAVAILABLE, "queued target extended expiry");
+        require(feed.selectorPreview(ms, 3, receipt) == Sample.UNAVAILABLE, "queued target extended expiry");
         source.onNAddInfoReceived(selector(12, 1));
         log.poll(ms, PerformanceTelemetry.vehicleUnavailable(), -1, Float.NaN, Float.NaN);
         reports.stop(ms + 1, GearFeedback.End.USER);
@@ -599,21 +576,21 @@ public class RecoveryTest {
         Frame frame = Frame.fromValues(new PerformanceTelemetry.Metric[]{SPEED, GEAR_SELECTOR}, new float[]{0, range});
         log.factoryRound(ms, ms, frame, Status.NOT_SEEN, Status.NOT_SEEN, Status.NOT_SEEN, Status.VALUE,
                 range == 0 ? Status.VALUE : Status.SKIPPED, range == 0 ? 1 : Float.NaN, Status.NOT_SEEN, Float.NaN);
-        feed.updateDctPreviewPark(range == 0 ? ms : -1);
-        feed.retireDctPreviewConflict(range);
+        feed.updateSelectorPreviewPark(range == 0 ? ms : -1);
+        feed.retireSelectorPreviewConflict(range);
         return frame;
     }
 
     private static void betweenPolls(int range, boolean newDrive, boolean matched) {
         begin(); long start = ms;
-        AdvancedLog log = reports.startAdvanced(OctaneEvidence.Phase.UNMARKED,
-                OctaneEvidence.CalibrationNote.UNKNOWN, matched ? PRODUCT : "unmatched", BUILD, start);
-        ConfirmedDctSelector.Receipt receipt = new ConfirmedDctSelector.Receipt();
+        AdvancedLog log = reports.startAdvanced(LogNotes.Phase.UNMARKED,
+                LogNotes.CalibrationNote.UNKNOWN, matched ? PRODUCT : "unmatched", BUILD, start);
+        ConfirmedSelector.Receipt receipt = new ConfirmedSelector.Receipt();
         ms++; temp();
         ms = start + 9750; current.onNAddInfoReceived(selector(5, 3));
         ms = start + 9870; current.onNAddInfoReceived(selector(12, 3));
         ms = start + 9876; Frame drive = deliverRange(log, 3);
-        require(feed.dctPreview(ms, 3, receipt) == Sample.D3, "pre-conflict D3");
+        require(feed.selectorPreview(ms, 3, receipt) == Sample.D3, "pre-conflict D3");
         log.poll(ms, drive, ms, 3, Float.NaN);
         ms = start + 9950; Frame intervening = deliverRange(log, range);
         ms = start + 10001; rpm(); feed.maintain(ms, -1);
@@ -622,8 +599,8 @@ public class RecoveryTest {
         ms = start + 10030; drive = deliverRange(log, 3);
         if (newDrive) { ms = start + 10040; current.onNAddInfoReceived(selector(5, 2)); }
         ms = start + 10050; current.onNAddInfoReceived(selector(12, 2));
-        ms = start + 10060; Sample shown = feed.dctPreview(ms, 3, receipt);
-        log.display(ms, ConfirmedDctSelector.Readout.UNAVAILABLE, shown, -1, new ConfirmedDctSelector.Receipt(), receipt);
+        ms = start + 10060; Sample shown = feed.selectorPreview(ms, 3, receipt);
+        log.display(ms, ConfirmedSelector.Readout.UNAVAILABLE, shown, -1, new ConfirmedSelector.Receipt(), receipt);
         ms = start + 10126; log.poll(ms, drive, start + 10030, 3, Float.NaN);
         reports.stop(ms + 1, GearFeedback.End.USER);
         String report = reports.text(); reports.discard();
@@ -649,24 +626,24 @@ public class RecoveryTest {
             betweenPolls(range, true, true);
 
             begin();
-            AdvancedLog log = reports.startAdvanced(OctaneEvidence.Phase.UNMARKED,
-                    OctaneEvidence.CalibrationNote.UNKNOWN, PRODUCT, BUILD, ms);
+            AdvancedLog log = reports.startAdvanced(LogNotes.Phase.UNMARKED,
+                    LogNotes.CalibrationNote.UNKNOWN, PRODUCT, BUILD, ms);
             ms++; current.onNAddInfoReceived(selector(5, 4));
             ms++; FutureTask<Void> pending;
             synchronized (session()) {
                 pending = queueSelector(selector(5, 3));
                 deliverRange(log, range);
-                feed.updateDctPreviewPark(-1);
-                feed.retireDctPreviewConflict(Float.NaN);
+                feed.updateSelectorPreviewPark(-1);
+                feed.retireSelectorPreviewConflict(Float.NaN);
             }
             pending.get(3, TimeUnit.SECONDS);
-            ConfirmedDctSelector.Receipt receipt = new ConfirmedDctSelector.Receipt();
+            ConfirmedSelector.Receipt receipt = new ConfirmedSelector.Receipt();
             current.onNAddInfoReceived(selector(12, 3));
-            require(feed.dctPreview(ms, Float.NaN, receipt) == Sample.UNAVAILABLE, "queued Drive survived range " + range);
+            require(feed.selectorPreview(ms, Float.NaN, receipt) == Sample.UNAVAILABLE, "queued Drive survived range " + range);
             log.poll(ms, PerformanceTelemetry.vehicleUnavailable(), -1, Float.NaN, Float.NaN);
             current.onNAddInfoReceived(selector(5, 2)); // Same tick, but genuinely after the conflict.
             current.onNAddInfoReceived(selector(12, 2));
-            require(feed.dctPreview(ms, Float.NaN, receipt) == Sample.D2, "new Drive after range " + range);
+            require(feed.selectorPreview(ms, Float.NaN, receipt) == Sample.D2, "new Drive after range " + range);
             ms += 250; log.poll(ms, PerformanceTelemetry.vehicleUnavailable(), -1, Float.NaN, Float.NaN);
             reports.stop(ms + 1, GearFeedback.End.USER);
             String report = reports.text(); reports.discard();
@@ -680,20 +657,20 @@ public class RecoveryTest {
     private static void queuedDriveAtExpiry() throws Exception {
         for (int range = 0; range <= 2; range++) for (int age : new int[]{499, 500}) {
             begin(); long start = ms;
-            AdvancedLog log = reports.startAdvanced(OctaneEvidence.Phase.UNMARKED,
-                    OctaneEvidence.CalibrationNote.UNKNOWN, PRODUCT, BUILD, start);
+            AdvancedLog log = reports.startAdvanced(LogNotes.Phase.UNMARKED,
+                    LogNotes.CalibrationNote.UNKNOWN, PRODUCT, BUILD, start);
             ms++; current.onNAddInfoReceived(selector(5, 1));
             ms++; deliverRange(log, range);
             FutureTask<Void> pending;
             synchronized (session()) {
                 ms += age; pending = queueSelector(selector(5, 2));
                 ms = start + 502; // The contrary observation has expired by processing time.
-                feed.updateDctPreviewPark(-1); feed.retireDctPreviewConflict(Float.NaN);
+                feed.updateSelectorPreviewPark(-1); feed.retireSelectorPreviewConflict(Float.NaN);
                 log.poll(ms, PerformanceTelemetry.vehicleUnavailable(), -1, Float.NaN, Float.NaN);
             }
             pending.get(3, TimeUnit.SECONDS);
             current.onNAddInfoReceived(selector(12, 2));
-            Sample shown = feed.dctPreview(ms, Float.NaN, new ConfirmedDctSelector.Receipt());
+            Sample shown = feed.selectorPreview(ms, Float.NaN, new ConfirmedSelector.Receipt());
             ms += 250; log.poll(ms, PerformanceTelemetry.vehicleUnavailable(), -1, Float.NaN, Float.NaN);
             reports.stop(ms + 1, GearFeedback.End.USER);
             String report = reports.text(); reports.discard();
@@ -707,13 +684,13 @@ public class RecoveryTest {
     private static void opposedBetweenDraws() {
         for (int range = 0; range <= 2; range++) for (boolean renew : new boolean[]{false, true}) {
             begin(); long start = ms;
-            AdvancedLog log = reports.startAdvanced(OctaneEvidence.Phase.UNMARKED,
-                    OctaneEvidence.CalibrationNote.UNKNOWN, PRODUCT, BUILD, start);
-            ConfirmedDctSelector.Receipt receipt = new ConfirmedDctSelector.Receipt();
+            AdvancedLog log = reports.startAdvanced(LogNotes.Phase.UNMARKED,
+                    LogNotes.CalibrationNote.UNKNOWN, PRODUCT, BUILD, start);
+            ConfirmedSelector.Receipt receipt = new ConfirmedSelector.Receipt();
             ms++; temp();
             ms = start + 9700; current.onNAddInfoReceived(selector(5, 3));
             current.onNAddInfoReceived(selector(12, 3));
-            require(feed.dctPreview(ms, 3, receipt) == Sample.D3, "qualified before opposing round");
+            require(feed.selectorPreview(ms, 3, receipt) == Sample.D3, "qualified before opposing round");
             ms = start + 9800; deliverRange(log, range);
             ms++; current.onNAddInfoReceived(selector(5, 3));
             ms++; current.onNAddInfoReceived(selector(12, 4));
@@ -721,11 +698,11 @@ public class RecoveryTest {
             // No frame or diagnostic tick observed the opposed D4. HSCAN D cannot validate it.
             ms = start + 10030; Frame drive = deliverRange(log, 3);
             current.onNAddInfoReceived(selector(12, 2));
-            Sample after = feed.dctPreview(ms, 3, receipt);
+            Sample after = feed.selectorPreview(ms, 3, receipt);
             log.poll(ms, drive, ms, 3, Float.NaN);
             current.onNAddInfoReceived(selector(5, 1)); current.onNAddInfoReceived(selector(12, 1));
-            Sample fresh = feed.dctPreview(ms, 3, receipt);
-            log.display(ms, ConfirmedDctSelector.Readout.UNAVAILABLE, fresh, -1, new ConfirmedDctSelector.Receipt(), receipt);
+            Sample fresh = feed.selectorPreview(ms, 3, receipt);
+            log.display(ms, ConfirmedSelector.Readout.UNAVAILABLE, fresh, -1, new ConfirmedSelector.Receipt(), receipt);
             ms += 250; log.poll(ms, drive, start + 10030, 3, Float.NaN);
             reports.stop(ms + 1, GearFeedback.End.USER);
             String report = reports.text(); reports.discard();
@@ -740,24 +717,24 @@ public class RecoveryTest {
 
     private static void paddleReportRenewal() {
         begin();
-        AdvancedLog log = reports.startAdvanced(OctaneEvidence.Phase.UNMARKED,
-                OctaneEvidence.CalibrationNote.UNKNOWN, "unmatched", "test", ms);
-        ConfirmedDctSelector.Receipt main = new ConfirmedDctSelector.Receipt();
-        ConfirmedDctSelector.Receipt receipt = new ConfirmedDctSelector.Receipt();
+        AdvancedLog log = reports.startAdvanced(LogNotes.Phase.UNMARKED,
+                LogNotes.CalibrationNote.UNKNOWN, "unmatched", "test", ms);
+        ConfirmedSelector.Receipt main = new ConfirmedSelector.Receipt();
+        ConfirmedSelector.Receipt receipt = new ConfirmedSelector.Receipt();
         PerformanceTelemetry.Frame empty = PerformanceTelemetry.vehicleUnavailable();
         ms++; temp();
         ms += 9800; current.onNAddInfoReceived(selector(5, 4));
         ms += 200; current.onNAddInfoReceived(selector(12, 3));
-        Sample shown = feed.dctPreview(ms, 3, receipt);
+        Sample shown = feed.selectorPreview(ms, 3, receipt);
         require(shown == Sample.D3, "paddle before replacement");
-        log.display(ms, ConfirmedDctSelector.Readout.DRIVE, shown, ms, main, receipt);
+        log.display(ms, ConfirmedSelector.Readout.DRIVE, shown, ms, main, receipt);
         tick(0, true, false);
         log.poll(ms, empty, ms, 3, 0); // No redraw yet. Never report the pre-retry receipt.
-        log.display(ms, ConfirmedDctSelector.Readout.DRIVE, shown, ms, main, receipt); // In-flight old frame.
+        log.display(ms, ConfirmedSelector.Readout.DRIVE, shown, ms, main, receipt); // In-flight old frame.
         current.onNAddInfoReceived(selector(12, 3)); // Even same tick and number must await a new presentation.
         ms += 250; log.poll(ms, empty, ms, 3, 0);
         current.onNAddInfoReceived(selector(12, 2));
-        log.display(ms, ConfirmedDctSelector.Readout.DRIVE, feed.dctPreview(ms, 3, receipt), ms, main, receipt);
+        log.display(ms, ConfirmedSelector.Readout.DRIVE, feed.selectorPreview(ms, 3, receipt), ms, main, receipt);
         ms += 250; log.poll(ms, empty, ms, 3, 0);
         reports.stop(ms + 1, GearFeedback.End.USER);
         String report = reports.text(); reports.discard();
@@ -770,22 +747,22 @@ public class RecoveryTest {
     }
 
     private static AdvancedLog capture(boolean matched) {
-        AdvancedLog log = reports.startAdvanced(OctaneEvidence.Phase.UNMARKED,
-                OctaneEvidence.CalibrationNote.UNKNOWN, matched ? PRODUCT : "other", BUILD, ms);
+        AdvancedLog log = reports.startAdvanced(LogNotes.Phase.UNMARKED,
+                LogNotes.CalibrationNote.UNKNOWN, matched ? PRODUCT : "other", BUILD, ms);
         require(log != null, "armed");
         feed.noteListener(log);
         return log;
     }
 
     private static String finishSelector(AdvancedLog log, Sample expected, String status) {
-        ConfirmedDctSelector.Receipt receipt = new ConfirmedDctSelector.Receipt();
-        Sample shown = feed.dctPreview(ms, Float.NaN, receipt);
+        ConfirmedSelector.Receipt receipt = new ConfirmedSelector.Receipt();
+        Sample shown = feed.selectorPreview(ms, Float.NaN, receipt);
         require(shown == expected, "live: expected " + expected + " but got " + shown);
         if (log == null) {
             require(!reports.active(), "no capture");
             return "";
         }
-        log.display(ms, ConfirmedDctSelector.Readout.UNAVAILABLE, shown, -1, new ConfirmedDctSelector.Receipt(), receipt);
+        log.display(ms, ConfirmedSelector.Readout.UNAVAILABLE, shown, -1, new ConfirmedSelector.Receipt(), receipt);
         log.poll(ms, PerformanceTelemetry.vehicleUnavailable(), -1, Float.NaN, Float.NaN);
         reports.stop(ms + 1, GearFeedback.End.USER);
         String report = reports.text(); reports.discard();
@@ -800,7 +777,7 @@ public class RecoveryTest {
     private static void consentBoundary() {
         for (int park : new int[]{-1, 0, 1}) for (boolean rescue : new boolean[]{false, true}) {
             begin();
-            feed.updateDctPreviewPark(ms);
+            feed.updateSelectorPreviewPark(ms);
             current.onNAddInfoReceived(selector(0, 0));
             ms += 150;
             AdvancedLog log = capture(true);
@@ -810,10 +787,10 @@ public class RecoveryTest {
                 Frame p = Frame.fromValues(new PerformanceTelemetry.Metric[]{SPEED, GEAR_SELECTOR}, new float[]{0, 0});
                 log.factoryRound(ms, at, p, Status.NOT_SEEN, Status.NOT_SEEN, Status.NOT_SEEN, Status.VALUE,
                         Status.VALUE, 1, Status.NOT_SEEN, Float.NaN);
-                feed.updateDctPreviewPark(at);
+                feed.updateSelectorPreviewPark(at);
             }
             ms += 10; current.onNAddInfoReceived(selector(5, 3)); current.onNAddInfoReceived(selector(12, 4));
-            require(feed.dctPreview(ms, 0, new ConfirmedDctSelector.Receipt()) == Sample.UNAVAILABLE, "Park veto");
+            require(feed.selectorPreview(ms, 0, new ConfirmedSelector.Receipt()) == Sample.UNAVAILABLE, "Park veto");
             ms += 100; deliverRange(log, 3);
             if (rescue) { current.onNAddInfoReceived(selector(5, 1)); current.onNAddInfoReceived(selector(12, 2)); }
             String report = finishSelector(log, rescue ? Sample.D2 : Sample.UNAVAILABLE,
@@ -841,8 +818,8 @@ public class RecoveryTest {
             ms += 1200;
             log.factoryRound(ms, at, frame, Status.NOT_SEEN, Status.NOT_SEEN, Status.NOT_SEEN, Status.VALUE,
                     Status.SKIPPED, Float.NaN, Status.NOT_SEEN, Float.NaN);
-            feed.updateDctPreviewPark(-1);
-            feed.retireDctPreviewConflict(range);
+            feed.updateSelectorPreviewPark(-1);
+            feed.retireSelectorPreviewConflict(range);
             ms = at + 1500; current.onNAddInfoReceived(selector(5, 1));
             ms++; current.onNAddInfoReceived(selector(12, 2));
             String report = finishSelector(log, Sample.D2, matched ? "PADDLE_CANDIDATE,D2" : "UNVALIDATED_LAYOUT,");
@@ -855,7 +832,7 @@ public class RecoveryTest {
         reports.factoryObservation.begin(at, f);
         if (log != null) log.recordFactoryRound(ms, at, f, Status.NOT_SEEN, Status.NOT_SEEN, Status.NOT_SEEN,
                 Status.VALUE, range == 0 ? Status.VALUE : Status.SKIPPED, range == 0 ? 1 : Float.NaN, Status.NOT_SEEN, Float.NaN);
-        feed.updateDctPreview(ms, range == 0 ? at : -1, range);
+        feed.updateSelectorPreview(ms, range == 0 ? at : -1, range);
     }
 
     private static void timestampedRange() {
@@ -874,7 +851,7 @@ public class RecoveryTest {
                 ms = observed + age; current.onNAddInfoReceived(selector(5, 2));
                 ms++; current.onNAddInfoReceived(selector(12, 2));
                 if (age < 1500) {
-                    require(feed.dctPreview(ms, range, new ConfirmedDctSelector.Receipt()) == Sample.UNAVAILABLE,
+                    require(feed.selectorPreview(ms, range, new ConfirmedSelector.Receipt()) == Sample.UNAVAILABLE,
                             "still visible legacy conflict");
                     ms++; factoryDelivery(log, ms, 3);
                 }
@@ -912,8 +889,8 @@ public class RecoveryTest {
             ms += 100;
             log.factoryRound(ms, at, f, Status.NOT_SEEN, Status.NOT_SEEN, Status.NOT_SEEN,
                     Status.VALUE, Status.SKIPPED, Float.NaN, Status.NOT_SEEN, Float.NaN);
-            ms++; feed.updateDctPreviewPark(-1);
-            ms++; feed.retireDctPreviewConflict(range); // A clock tick isn't a new observation.
+            ms++; feed.updateSelectorPreviewPark(-1);
+            ms++; feed.retireSelectorPreviewConflict(range); // A clock tick isn't a new observation.
             ms = at + age; current.onNAddInfoReceived(selector(5, 2));
             ms++; current.onNAddInfoReceived(selector(12, 2));
             ms++; deliverRange(log, 3);
@@ -928,7 +905,7 @@ public class RecoveryTest {
             AdvancedLog log = capture(true);
             ms++; current.onNAddInfoReceived(selector(5, 1)); current.onNAddInfoReceived(selector(12, 2));
             ms++;
-            require(feed.dctPreview(ms, 2, new ConfirmedDctSelector.Receipt()) == Sample.UNAVAILABLE,
+            require(feed.selectorPreview(ms, 2, new ConfirmedSelector.Receipt()) == Sample.UNAVAILABLE,
                     "first contrary reading supplied at presentation");
             ms++; deliverRange(log, 3);
             if (further) current.onNAddInfoReceived(selector(12, 1));
@@ -966,8 +943,8 @@ public class RecoveryTest {
             ms += 100; Frame prior = deliverRange(log, range);
             log.poll(ms, prior, ms, range, range == 0 ? 1 : Float.NaN);
             ms += 50;
-            if (restart) { feed.restart(null, true); Handler.drain(); }
-            feed.updateDctPreviewPark(-1); // Failed read, not a successful round with a timestamp.
+            if (restart) { feed.restart(true); Handler.drain(); }
+            feed.updateSelectorPreviewPark(-1); // Failed read, not a successful round with a timestamp.
             if (early) log.poll(ms, PerformanceTelemetry.vehicleUnavailable(), -1, Float.NaN, Float.NaN);
             ms++; current.onNAddInfoReceived(selector(5, 2)); current.onNAddInfoReceived(selector(12, 2));
             if (!early) log.poll(ms, PerformanceTelemetry.vehicleUnavailable(), -1, Float.NaN, Float.NaN);
@@ -1010,19 +987,19 @@ public class RecoveryTest {
         reports.factoryObservation.begin(ms, f);
         if (log != null) log.recordFactoryRound(ms, ms, f, Status.SKIPPED, Status.SKIPPED, Status.SKIPPED,
                 Status.VALUE, Status.SKIPPED, Float.NaN, Status.SKIPPED, Float.NaN);
-        feed.updateDctPreview(ms, -1, range);
+        feed.updateSelectorPreview(ms, -1, range);
         return f;
     }
 
-    private static void checkPresentation(AdvancedLog log, Frame f, long at, ConfirmedDctSelector.Readout expected) {
+    private static void checkPresentation(AdvancedLog log, Frame f, long at, ConfirmedSelector.Readout expected) {
         float range = f.get(GEAR_SELECTOR);
-        ConfirmedDctSelector.Receipt main = new ConfirmedDctSelector.Receipt(), auto = new ConfirmedDctSelector.Receipt();
-        ConfirmedDctSelector.Readout base = feed.displaySelector(ms, range, false, main);
-        Sample preview = feed.dctPreview(ms, range, auto);
-        if (base != ConfirmedDctSelector.Readout.UNAVAILABLE && base.label.equals(preview.label)) preview = Sample.OFF;
-        ConfirmedDctSelector.Readout shown = MyDashData.displayedSelector(base, preview);
+        ConfirmedSelector.Receipt main = new ConfirmedSelector.Receipt(), auto = new ConfirmedSelector.Receipt();
+        ConfirmedSelector.Readout base = feed.displaySelector(ms, range, false, main);
+        Sample preview = feed.selectorPreview(ms, range, auto);
+        if (base != ConfirmedSelector.Readout.UNAVAILABLE && base.label.equals(preview.label)) preview = Sample.OFF;
+        ConfirmedSelector.Readout shown = MyDashData.displayedSelector(base, preview);
         require(shown == expected, "range=" + range + " expected " + expected + " but dashboard showed " + shown);
-        if (log != null) log.display(ms, base, preview, ConfirmedDctSelector.Readout.position(range) == base ? at : -1, main, auto);
+        if (log != null) log.display(ms, base, preview, ConfirmedSelector.Readout.position(range) == base ? at : -1, main, auto);
     }
 
     private static void opposedLabels() {
@@ -1038,20 +1015,20 @@ public class RecoveryTest {
                 if (!first) {
                     ms++; Frame drive = movingRange(log, 5);
                     current.onNAddInfoReceived(selector(5, 1));
-                    checkPresentation(log, drive, ms, ConfirmedDctSelector.Readout.DRIVE);
+                    checkPresentation(log, drive, ms, ConfirmedSelector.Readout.DRIVE);
                 }
                 ms += 125; long at = ms; Frame contrary = movingRange(log, raw);
                 ms += 15; current.onNAddInfoReceived(selector(first ? 5 : 8, 3));
-                if (draw) checkPresentation(log, contrary, at, ConfirmedDctSelector.Readout.UNAVAILABLE);
+                if (draw) checkPresentation(log, contrary, at, ConfirmedSelector.Readout.UNAVAILABLE);
                 if (first) {
                     ms++; current.onNAddInfoReceived(selector(12, 3));
-                    checkPresentation(log, contrary, at, ConfirmedDctSelector.Readout.UNAVAILABLE);
+                    checkPresentation(log, contrary, at, ConfirmedSelector.Readout.UNAVAILABLE);
                 }
                 ms += 120; Frame released = movingRange(log, first ? 5 : 0);
-                checkPresentation(log, released, ms, ConfirmedDctSelector.Readout.UNAVAILABLE);
+                checkPresentation(log, released, ms, ConfirmedSelector.Readout.UNAVAILABLE);
                 if (record) reports.pollAdvanced(ms, released, ms, first ? 5 : 0, Float.NaN);
                 ms++; current.onNAddInfoReceived(selector(first ? 5 : 8, 4));
-                checkPresentation(log, released, ms - 1, first ? ConfirmedDctSelector.Readout.DRIVE : ConfirmedDctSelector.Readout.M4);
+                checkPresentation(log, released, ms - 1, first ? ConfirmedSelector.Readout.DRIVE : ConfirmedSelector.Readout.M4);
                 if (!record) continue;
                 ms += 250; reports.pollAdvanced(ms, released, ms - 251, first ? 5 : 0, Float.NaN);
                 reports.stop(ms + 1, GearFeedback.End.USER);
@@ -1083,7 +1060,7 @@ public class RecoveryTest {
             begin();
             if (previous) {
                 if (advanced) capture(true);
-                else require(reports.start(GearFeedback.Transmission.DCT, PRODUCT, BUILD, ms), "first gear capture");
+                else require(reports.start(GearFeedback.Transmission.AUTOMATIC, PRODUCT, BUILD, ms), "first gear capture");
             }
             FutureTask<Void> pending;
             AdvancedLog log = null;
@@ -1092,12 +1069,12 @@ public class RecoveryTest {
                 if (previous) { reports.stop(ms, GearFeedback.End.USER); reports.discard(); }
                 ms++;
                 if (advanced) log = capture(true);
-                else require(reports.start(GearFeedback.Transmission.DCT, PRODUCT, BUILD, ms), "gear capture");
+                else require(reports.start(GearFeedback.Transmission.AUTOMATIC, PRODUCT, BUILD, ms), "gear capture");
                 ms++;
             }
             pending.get(3, TimeUnit.SECONDS);
             Frame empty = PerformanceTelemetry.vehicleUnavailable();
-            checkPresentation(log, empty, -1, ConfirmedDctSelector.Readout.DRIVE); // Live is independent of consent.
+            checkPresentation(log, empty, -1, ConfirmedSelector.Readout.DRIVE); // Live is independent of consent.
             if (advanced) reports.pollAdvanced(ms, empty, -1, Float.NaN, Float.NaN);
             ms++; current.onNAddInfoReceived(selector(12, 6));
             ms += 249;
@@ -1152,13 +1129,13 @@ public class RecoveryTest {
                 if (previous) { reports.stop(ms, GearFeedback.End.USER); reports.discard(); }
                 // The arming timestamp precedes publication of the new consumer. An
                 // apparently recent M3 still belongs only to its original scope.
-                log = reports.startAdvanced(OctaneEvidence.Phase.UNMARKED,
-                        OctaneEvidence.CalibrationNote.UNKNOWN, PRODUCT, BUILD, armAt);
+                log = reports.startAdvanced(LogNotes.Phase.UNMARKED,
+                        LogNotes.CalibrationNote.UNKNOWN, PRODUCT, BUILD, armAt);
                 require(log != null, "start delayed capture");
             }
             pending.get(3, TimeUnit.SECONDS);
             Frame missing = PerformanceTelemetry.vehicleUnavailable();
-            checkPresentation(log, missing, -1, ConfirmedDctSelector.Readout.M3);
+            checkPresentation(log, missing, -1, ConfirmedSelector.Readout.M3);
             reports.pollAdvanced(ms, missing, -1, Float.NaN, Float.NaN);
             ms += 250; current.onNAddInfoReceived(selector(8, 4));
             String report = finishSelector(log, Sample.M4, "M_TARGET,");
@@ -1186,7 +1163,7 @@ public class RecoveryTest {
                 if (returnToDrive || rescue) current.onNAddInfoReceived(selector(5, 4));
                 if (retry) tick(start + 10001 - ms, true, false);
                 if (!returnToDrive) current.onNAddInfoReceived(selector(12, 6));
-                require(feed.dctPreview(ms, Float.NaN, new ConfirmedDctSelector.Receipt()) == expected,
+                require(feed.selectorPreview(ms, Float.NaN, new ConfirmedSelector.Receipt()) == expected,
                         "entry evidence lost before release: " + code + " retry=" + retry + " rescue=" + rescue);
             }
             earlier.get(3, TimeUnit.SECONDS);
@@ -1233,14 +1210,14 @@ public class RecoveryTest {
                 FutureTask<Void> pending;
                 ms++;
                 synchronized (selectorEntry()) {
-                    if (tied) require(reports.start(GearFeedback.Transmission.DCT, PRODUCT, BUILD, ms, true), "expanded");
+                    if (tied) require(reports.start(GearFeedback.Transmission.AUTOMATIC, PRODUCT, BUILD, ms, true), "expanded");
                     pending = queueSelector(selector(8, 3));
-                    if (!tied) require(reports.start(GearFeedback.Transmission.DCT, PRODUCT, BUILD, ms - 1, true), "late publication");
+                    if (!tied) require(reports.start(GearFeedback.Transmission.AUTOMATIC, PRODUCT, BUILD, ms - 1, true), "late publication");
                     ms++;
                 }
                 pending.get(3, TimeUnit.SECONDS);
                 Frame f = PerformanceTelemetry.vehicleUnavailable();
-                checkPresentation(null, f, -1, ConfirmedDctSelector.Readout.M3);
+                checkPresentation(null, f, -1, ConfirmedSelector.Readout.M3);
                 feed.sampleFeedback(ms, Float.NaN, Float.NaN, 12, f, Float.NaN, false);
                 ms += 250; current.onNAddInfoReceived(selector(8, 4));
                 feed.sampleFeedback(ms, Float.NaN, Float.NaN, 12, f, Float.NaN, false);
@@ -1272,7 +1249,7 @@ public class RecoveryTest {
                 ms = start + 9400; movingRange(log, 5);
                 ms += 100; current.onNAddInfoReceived(selector(5, 1));
                 ms += 50; current.onNAddInfoReceived(selector(12, 3));
-                checkPresentation(log, PerformanceTelemetry.vehicleUnavailable(), -1, ConfirmedDctSelector.Readout.D3);
+                checkPresentation(log, PerformanceTelemetry.vehicleUnavailable(), -1, ConfirmedSelector.Readout.D3);
                 // Replay the samples of two overlapping callbacks in entry order. The first
                 // yielded before reading its clock, the second immediately after reading it.
                 long secondAt = start + 9650;
@@ -1285,9 +1262,9 @@ public class RecoveryTest {
                 }
                 second.get(3, TimeUnit.SECONDS);
                 ms = secondAt + 20;
-                ConfirmedDctSelector.Readout expected = next == 12 ? ConfirmedDctSelector.Readout.UNAVAILABLE
-                        : ConfirmedDctSelector.Readout.DRIVE;
-                ConfirmedDctSelector.Receipt receipt = new ConfirmedDctSelector.Receipt();
+                ConfirmedSelector.Readout expected = next == 12 ? ConfirmedSelector.Readout.UNAVAILABLE
+                        : ConfirmedSelector.Readout.DRIVE;
+                ConfirmedSelector.Receipt receipt = new ConfirmedSelector.Receipt();
                 require(feed.displaySelector(ms, Float.NaN, false, receipt) == expected,
                         "main ignored later entry with earlier stamp");
                 if (next != 12) require(receipt.forLabel("D") == secondAt, "original Drive stamp");
@@ -1341,7 +1318,7 @@ public class RecoveryTest {
             }
             ms = frameAt; moving = movingRange(log, 0);
             base = feed.displaySelector(ms, Float.NaN, false, main);
-            prior = feed.dctPreview(ms, Float.NaN, auto);
+            prior = feed.selectorPreview(ms, Float.NaN, auto);
             require(prior == (fence == ReturnFence.NEWER_ENTRY ? Sample.D8 : first == 8 ? Sample.M2 : Sample.D2)
                     && base == (prior == Sample.M2 ? Readout.M2 : Readout.UNAVAILABLE), "prior main/automatic target");
             presented = prior.readout == base ? Sample.OFF : prior;
@@ -1352,11 +1329,11 @@ public class RecoveryTest {
         if (inFlight) log.display(frameAt, base, presented, -1, main, auto);
         reports.pollAdvanced(ms, moving, frameAt, 0, Float.NaN); // No redraw since B.
         Readout afterMain = feed.displaySelector(ms, Float.NaN, false, new Receipt());
-        Sample after = feed.dctPreview(ms, Float.NaN, new Receipt());
+        Sample after = feed.selectorPreview(ms, Float.NaN, new Receipt());
         if (retry) tick(start + 10001 - ms, true, false);
         if (retry || age >= 500) ms++;
         current.onNAddInfoReceived(selector(12, 6));
-        Sample next = feed.dctPreview(ms, Float.NaN, auto);
+        Sample next = feed.selectorPreview(ms, Float.NaN, auto);
         log.display(ms, Readout.UNAVAILABLE, next, -1, new Receipt(), auto);
         ms += 250; reports.pollAdvanced(ms, moving, frameAt, 0, Float.NaN);
         ms += 250; current.onNAddInfoReceived(selector(5, 2)); current.onNAddInfoReceived(selector(12, 7));
@@ -1405,12 +1382,12 @@ public class RecoveryTest {
                 begin();
                 AdvancedLog log = capture(matched);
                 ms++; Frame drive = movingRange(log, 5);
-                checkPresentation(log, drive, ms, ConfirmedDctSelector.Readout.DRIVE);
+                checkPresentation(log, drive, ms, ConfirmedSelector.Readout.DRIVE);
                 ms++; current.onNAddInfoReceived(selector(code, 3));
                 ms++; current.onNAddInfoReceived(selector(5, 1)); // Not another presentation.
                 ms++; Frame missing = movingRange(log, 0);
                 reports.pollAdvanced(ms, missing, ms, 0, Float.NaN);
-                ms++; checkPresentation(log, missing, ms - 1, ConfirmedDctSelector.Readout.DRIVE);
+                ms++; checkPresentation(log, missing, ms - 1, ConfirmedSelector.Readout.DRIVE);
                 ms += 250; reports.pollAdvanced(ms, missing, ms - 251, 0, Float.NaN);
                 reports.stop(ms + 1, GearFeedback.End.USER);
                 String report = reports.text(); reports.discard();
@@ -1436,9 +1413,9 @@ public class RecoveryTest {
                 begin(); ms++;
                 current.onNAddInfoReceived(selector(0, 0));
                 factoryDelivery(null, ms, 0); feed.observePark(ms);
-                ConfirmedDctSelector.Receipt receipt = new ConfirmedDctSelector.Receipt();
-                require(feed.selectorDetection() == ConfirmedDctSelector.Detection.CONFIRMED_PARK
-                        && feed.dctPreview(ms, 0, receipt) == Sample.OFF, "main-only independent Park");
+                ConfirmedSelector.Receipt receipt = new ConfirmedSelector.Receipt();
+                require(feed.selectorDetection() == ConfirmedSelector.Detection.CONFIRMED_PARK
+                        && feed.selectorPreview(ms, 0, receipt) == Sample.OFF, "main-only independent Park");
                 ms += 125; movingRange(null, 0);
                 ms += 125; FutureTask<Void> pending = null;
                 synchronized (session()) {
@@ -1450,11 +1427,11 @@ public class RecoveryTest {
                 }
                 if (pending != null) pending.get(3, TimeUnit.SECONDS);
                 ms += 125; Frame missing = movingRange(null, 0);
-                require(feed.displaySelector(ms, Float.NaN, false, receipt) == ConfirmedDctSelector.Readout.UNAVAILABLE,
+                require(feed.displaySelector(ms, Float.NaN, false, receipt) == ConfirmedSelector.Readout.UNAVAILABLE,
                         "opposed main survived range=" + raw + " code=" + code + " queued=" + queued);
-                checkPresentation(null, missing, ms, ConfirmedDctSelector.Readout.UNAVAILABLE);
+                checkPresentation(null, missing, ms, ConfirmedSelector.Readout.UNAVAILABLE);
                 current.onNAddInfoReceived(selector(code, 4));
-                checkPresentation(null, missing, ms, code == 5 ? ConfirmedDctSelector.Readout.DRIVE : ConfirmedDctSelector.Readout.M4);
+                checkPresentation(null, missing, ms, code == 5 ? ConfirmedSelector.Readout.DRIVE : ConfirmedSelector.Readout.M4);
             }
         } finally {
             android.os.Build.PRODUCT = product;
@@ -1484,7 +1461,7 @@ public class RecoveryTest {
         supersededSequence();
         missingRound();
         supersededDisagreement();
-        delayedManualSelector();
+
         selectorArrivalOrder();
         selectorInterruptions();
         queuedDrive();
@@ -1539,20 +1516,19 @@ public class RecoveryTest {
         require(calls==1 && current==null,"pause cancels queued renewal");
         failures=1; begin(); tick(10000,false,false); require(current!=null && calls==2,"transient registration failure");
         denied=true; begin(); tick(90000,false,true); require(current==null && calls==1,"do not retry permission denial");
-        String denial = feed.selectorStatus(ms);
+        String denial = feed.status(feed.readings(ms));
         denied=false; radio.absent=true; begin(); tick(90000,false,true);
-        String missing = feed.selectorStatus(ms);
-        require(current==null && calls==0 && denial.contains("access denied") && missing.contains("interface unavailable"),
+        String missing = feed.status(feed.readings(ms));
+        require(current==null && calls==0 && denial.contains("access denied") && missing.contains("unavailable"),
                 "terminal selector statuses: " + denial + " / " + missing);
         radio.absent=false; denied=true; failDetach=true; begin(); tick(90000,false,true);
         require(calls==1 && current==null,"no retry after denied registration and failed cleanup");
-        String failedCleanup = feed.selectorStatus(ms);
-        require(failedCleanup.startsWith("Factory gear data unavailable"),"failed cleanup without listener: " + failedCleanup);
+        String failedCleanup = feed.status(feed.readings(ms));
+        require(failedCleanup.contains("connection failed"),"failed cleanup without listener: " + failedCleanup);
         denied=false; failDetach=false; begin();
         NModeListener retained = current;
         failDetach=true; tick(10000,true,false); tick(60000,true,false);
         require(calls==1 && current==retained && feed.readings(ms).get(RPM)==1280,"no duplicate on failed unregister");
-        require(!feed.selectorStatus(ms).startsWith("Factory gear data unavailable"),"failed unregister kept listener active");
         failDetach=false; begin(); failures=1;
         NModeListener replaced = current;
         tick(10000,true,false);
@@ -1560,7 +1536,7 @@ public class RecoveryTest {
         require(feed.temperatureSamples().oil.state(ms)==UNSEEN,"retired listener cannot publish after fallback");
         require(current!=null && feed.readings(ms).get(RPM)==1280,"restore on failed refresh");
         begin();
-        AdvancedLog log = reports.startAdvanced(OctaneEvidence.Phase.UNMARKED, OctaneEvidence.CalibrationNote.UNKNOWN,
+        AdvancedLog log = reports.startAdvanced(LogNotes.Phase.UNMARKED, LogNotes.CalibrationNote.UNKNOWN,
                 "test", "test", ms);
         require(log != null,"arm advanced");
         tick(10000,true,false);
@@ -1589,7 +1565,7 @@ public class RecoveryTest {
         begin(); temp();
         for (int i=0; i<5; i++) { tick(10000,true,false); temp(); }
         require(calls == 6, "five retries already used");
-        log = reports.startAdvanced(OctaneEvidence.Phase.UNMARKED, OctaneEvidence.CalibrationNote.UNKNOWN,
+        log = reports.startAdvanced(LogNotes.Phase.UNMARKED, LogNotes.CalibrationNote.UNKNOWN,
                 "test", "test", ms);
         feed.noteListener(log);
         tick(12000,true,false); temp();

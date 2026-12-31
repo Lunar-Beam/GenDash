@@ -35,13 +35,13 @@ class CanvasIntegration(unittest.TestCase):
         self.assertIn('myDashDraft = null;', create)
 
     def test_one_automatic_selector_before_canvas_and_editor(self):
-        self.assertEqual(display.count('engine.dctPreview('), 1)
-        self.assertLess(display.index('engine.dctPreview('), display.index('myDashData.update('))
+        self.assertEqual(display.count('engine.selectorPreview('), 1)
+        self.assertLess(display.index('engine.selectorPreview('), display.index('myDashData.update('))
         self.assertRegex(display, r'boolean showSelector = live != null \|\| track != null \|\| myDashEditor != null\s+'
                                   r'\|\| \(myDashView != null && myDashSelector\);')
         self.assertIn('myDashSelector |= gauge == MyDashLayout.Gauge.DCT;', activity)
-        self.assertRegex(display, r'preview = showSelector && !gearFeedback.manualTestActive\(\)\s+'
-                                  r'\? engine.dctPreview\(now, legacy, previewReceipt\) : DctSelectorPreview.Sample.OFF;')
+        self.assertRegex(display, r'preview = showSelector\s+'
+                                  r'\? engine.selectorPreview\(now, legacy, previewReceipt\) : SelectorPreview.Sample.OFF;')
         self.assertIn('myDashData.update(fresh, dash.temperatures, now, displayedSelector);', display)
         self.assertLess(display.index('myDashData.update('), display.index('myDashEditor.show('))
         self.assertIn('live.previewSelector(preview);', display)
@@ -51,7 +51,7 @@ class CanvasIntegration(unittest.TestCase):
     def test_selector_only_data_counts_for_banner_not_graphs(self):
         self.assertIn('displayedSelector = MyDashData.displayedSelector(shownSelector, preview);', display)
         banner = display.split('boolean hasReadings = ')[1].split(';')[0]
-        self.assertIn('displayedSelector != ConfirmedDctSelector.Readout.UNAVAILABLE', banner)
+        self.assertIn('displayedSelector != ConfirmedSelector.Readout.UNAVAILABLE', banner)
         self.assertIn('connection.setVisibility(hasReadings ? View.GONE : View.VISIBLE);', display)
         self.assertNotIn('graphHistory.add(', display)
         self.assertIn('if (sample && g.numeric()) trace[next][i] = x;', (java / 'MyDashData.java').read_text())
@@ -62,12 +62,12 @@ class CanvasIntegration(unittest.TestCase):
         self.assertLess(display.index('myDashEditor.show('), display.index('token.display('))
         self.assertEqual(display.count('freshLegacySelector(now)'), 1)
         self.assertIn('engine.displaySelector(now, legacy, factoryParkConfirmed(now), mainReceipt)', display)
-        fold = 'if (hasSelector && hasPreview && selector.label.equals(preview.label)) preview = DctSelectorPreview.Sample.OFF;'
+        fold = 'if (hasSelector && hasPreview && selector.label.equals(preview.label)) preview = SelectorPreview.Sample.OFF;'
         self.assertLess(display.index(fold), display.index('MyDashData.displayedSelector('))
         self.assertEqual(display.count('token.display('), 1)
         self.assertRegex(display, r'if \(showSelector\) \{\s+AdvancedLog token = gearFeedback.advancedScope\(\);\s+if \(token != null\)')
         self.assertIn('factorySpeedAt == polledHealth.last(Metric.GEAR_SELECTOR)', display)
-        self.assertIn('ConfirmedDctSelector.Readout.position(legacy) == selector;', display)
+        self.assertIn('ConfirmedSelector.Readout.position(legacy) == selector;', display)
         self.assertIn('token.display(now, selector, preview, paired ? factorySpeedAt : -1, mainReceipt, previewReceipt);', display)
         self.assertNotIn('startAdvanced(', display)
         self.assertIn('clearRecordedSelector();', activity.split('private void render() {')[1].split('if (dashboard) {')[0])
@@ -171,7 +171,7 @@ class CanvasIntegration(unittest.TestCase):
         self.assertIn('ui.post(', loader)
         for name in ('MyDashView', 'MyDashEditor', 'MyDashData'):
             source = (java / (name + '.java')).read_text()
-            for token in ('RunHistory.list(', 'FactoryTelemetryFeed', 'FactoryNModeFeed', 'android.os.Handler', 'java.io.File'):
+            for token in ('RunHistory.list(', 'FactoryTelemetryFeed', 'FactoryEngineFeed', 'android.os.Handler', 'java.io.File'):
                 self.assertNotIn(token, source, name)
 
     def test_v9_fractional_translation_checks_real_edges_before_rounding(self):

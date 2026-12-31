@@ -12,18 +12,18 @@ final class SimCarTest {
                 double t = tick * 0.05;
                 SimCar car = SimCar.at(scene, t);
                 String at = scene + " " + t;
-                Frame power = PerformanceTelemetry.nModePower(car.powerPacket());
+                Frame power = PerformanceTelemetry.enginePower(car.powerPacket());
                 near(power.get(Metric.RPM), car.rpm, 0.2, at + " rpm");
                 // The app hides pressure below 5.5 kPa.
                 near(power.get(Metric.BOOST), car.boost, car.boost < 0.85 ? 0.85 : 0.05, at + " boost");
-                Frame heat = PerformanceTelemetry.nModeTemperatures(car.temperaturePacket());
+                Frame heat = PerformanceTelemetry.engineTemperatures(car.temperaturePacket());
                 near(heat.get(Metric.OIL_TEMP), car.oil, 0.4, at + " oil");
                 near(heat.get(Metric.COOLANT_TEMP), car.coolant, 0.4, at + " coolant");
                 GForceSignal chassis = new GForceSignal();
                 chassis.accept(car.chassisPacket(), 0);
                 near(chassis.readings(0).get(Metric.G_LATERAL), car.lateral, 0.001, at + " lateral");
                 near(chassis.readings(0).get(Metric.G_LONGITUDINAL), car.longitudinal, 0.001, at + " longitudinal");
-                PerformanceTelemetry.NModeOutput output = new PerformanceTelemetry.NModeOutput();
+                PerformanceTelemetry.EngineOutput output = new PerformanceTelemetry.EngineOutput();
                 output.acceptPower(car.powerPacket(), power.get(Metric.RPM), 1);
                 output.acceptFriction(car.chassisPacket(), 1);
                 float hp = output.readings(1).get(Metric.POWER);

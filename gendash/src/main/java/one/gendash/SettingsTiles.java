@@ -20,7 +20,7 @@ import android.widget.TextView;
 final class SettingsTiles {
     /** Each has a drawn symbol, used when the build has no factory art. */
     enum Icon {
-        TUNE("hom_theme_layout_66"), GARAGE("hom_userprofile_66"), RPM("hom_indi_mode_66"),
+        TUNE("hom_theme_layout_66"), RPM("hom_indi_mode_66"),
         LOGS("hom_calendar_66x66"), SIGNAL("hom_ve_diag_66"), GENERAL("hom_set_general_66");
         private final String art;
         Icon(String art) { this.art = art; }
@@ -65,6 +65,11 @@ final class SettingsTiles {
         style.below(card, name, compact ? 6 : 12, -2);
         style.share(row, card, 1, slot == 0 ? 0 : 7, -1);
         slot = (slot + 1) % columns;
+    }
+
+    /** Keeps the tiles in a short last row as wide as the others. */
+    void finish() {
+        for (; slot != 0; slot = (slot + 1) % columns) style.share(row, new View(body.getContext()), 1, 7, -1);
     }
 
     interface Change { void set(boolean enabled); }
@@ -186,9 +191,6 @@ final class SettingsTiles {
                         line(c,2,y,x-2,y); ink.setColor(detail); c.drawCircle(x,y,2,ink); ink.setColor(main); line(c,x+2,y,22,y);
                     }
                     break;
-                case GARAGE:
-                    line(c,2,8,12,2); line(c,12,2,22,8); line(c,3,8,3,21); line(c,21,8,21,21);
-                    rect(c,6,10,18,21); ink.setColor(detail); line(c,6,14,18,14); line(c,6,17,18,17); break;
                 case RPM:
                     box.set(2,4,22,24); c.drawArc(box,155,230,false,ink);
                     ink.setColor(detail); line(c,12,14,18,8); c.drawCircle(12,14,1.5f,ink); ink.setColor(main); line(c,8,20,16,20); break;

@@ -20,7 +20,7 @@ final class ComparisonEvidence {
             + "temperature_callbacks,temperature_valid,gear_callbacks,gear_41,gear41_pairs,gear41_changes,"
             + "pos20_changes,pos21_changes,chassis_callbacks,mode_events\n";
     private static final String WINDOW = "# 10000 ms windows from consent. Callbacks by receipt, not polling rate. Valid temperature = either channel.\n"
-            + "# N Add Info: consecutive 41-byte pairs, counted at second receipt. Positions 20/21 zero-based, changes only; no decoding.\n"
+            + "# Gear data: consecutive 41-byte pairs, counted at second receipt. Positions 20/21 zero-based, changes only; no decoding.\n"
             + "# comparison_window,start_ms,stopped_polls,moving_polls,unknown_polls," + COUNTERS;
     private static final String LISTENER = "# First automatic listener attempt in this log: by receipt, ties in recorder order. Includes later manual reconnects."
             + " Registration is not a receipt or proof of recovery.\n"
@@ -425,7 +425,7 @@ final class ComparisonEvidence {
         } catch (NumberFormatException invalid) { return ""; }
         if (!text.startsWith(LISTENER, pos)) return "";
         String windows = moving == 0 ? "" : "10 s windows with movement: " + moving
-                + "  ·  Power in " + power + "  ·  N Add Info in " + gear + "\n";
+                + "  ·  Power in " + power + "  ·  Gear data in " + gear + "\n";
         return windows + listenerSummary(text, pos + LISTENER.length());
     }
 
@@ -444,7 +444,7 @@ final class ComparisonEvidence {
         } catch (NumberFormatException invalid) { return ""; }
         int[] a = rows[0], b = rows[1];
         String attempts = split ? "Before → after first auto attempt: power messages " + a[POWER] + " → " + b[POWER]
-                + "  ·  N Add Info " + a[GEAR] + " → " + b[GEAR]
+                + "  ·  Gear data " + a[GEAR] + " → " + b[GEAR]
                 + "  ·  Valid RPM " + a[RPM] + " → " + b[RPM] + "  ·  Boost " + a[BOOST] + " → " + b[BOOST]
                 : "No automatic listener attempt in this log.";
         int pairs = a[PAIRS] + b[PAIRS];
@@ -454,8 +454,8 @@ final class ComparisonEvidence {
         String power = messages > 0 ? "Power messages: " + messages
                 + "  ·  Valid RPM: " + (a[RPM] + b[RPM]) + " (" + (a[RPM_ZERO] + b[RPM_ZERO]) + " zero)"
                 + "  ·  Valid boost: " + (a[BOOST] + b[BOOST]) + " (" + (a[BOOST_ZERO] + b[BOOST_ZERO]) + " zero)\n"
-                : a[GEAR] + b[GEAR] > 0 ? "N Add Info arrived, but there was no power input for RPM/boost.\n" : "";
-        return power + attempts + "\nN Add Info (41 bytes) · " + changes + "\n";
+                : a[GEAR] + b[GEAR] > 0 ? "Gear data arrived, but there was no power input for RPM/boost.\n" : "";
+        return power + attempts + "\nGear data (41 bytes) · " + changes + "\n";
     }
 
     static String summary(String text) {

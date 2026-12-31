@@ -1,10 +1,10 @@
 // Copyright (C) 2026 TheStarLordz (MDVibeCode7) and NDash contributors.  SPDX-License-Identifier: GPL-3.0-only
 package one.gendash;
-import one.gendash.ConfirmedDctSelector.Readout;
-import one.gendash.ConfirmedDctSelector.Receipt;
+import one.gendash.ConfirmedSelector.Readout;
+import one.gendash.ConfirmedSelector.Receipt;
 
-/** Automatic DCT recognition and target continuity. Neither authorizes parked work. */
-final class DctSelectorPreview {
+/** Automatic gearbox recognition and target continuity. Neither authorizes parked work. */
+final class SelectorPreview {
     enum Sample {
         OFF(Readout.UNAVAILABLE), UNAVAILABLE(Readout.UNAVAILABLE), PARK(Readout.PARK),
         REVERSE(Readout.REVERSE), NEUTRAL(Readout.NEUTRAL), DRIVE(Readout.DRIVE),
@@ -183,7 +183,7 @@ final class DctSelectorPreview {
     ParkSnapshot parkSnapshot() { return park; }
 
     static int confirmedCode(byte[] packet) {
-        return ConfirmedDctSelector.isDctPacket(packet) ? ConfirmedDctSelector.primaryCode(packet) : -1;
+        return ConfirmedSelector.isGearPacket(packet) ? ConfirmedSelector.primaryCode(packet) : -1;
     }
 
     static final class Decision {
@@ -218,17 +218,17 @@ final class DctSelectorPreview {
             if (detected) clearRange();
             return new Decision(changed, Veto.EXPIRED, false);
         }
-        // Check DCT type and confirmation on every sample, independent of firmware identity.
+        // Check gearbox type and confirmation on every sample, independent of firmware identity.
         int next = confirmedCode(packet);
-        int nextTarget = next == ConfirmedDctSelector.M_MODE_CANDIDATE || next == PADDLE_CODE
-                ? ConfirmedDctSelector.agreedTarget(packet) : 0;
+        int nextTarget = next == ConfirmedSelector.M_MODE_CANDIDATE || next == PADDLE_CODE
+                ? ConfirmedSelector.agreedTarget(packet) : 0;
         boolean driveContext = paddles.observe(receivedAt, next, nextTarget > 0, veto, interrupted);
         if (veto == Veto.SUPERSEDED) return new Decision(interrupted && dropPaddleTarget(), veto, false);
         // Park must already have been observed when this callback arrived and still be current.
         if (next == 0 && (parkAtReceive != park || !freshAt(parkAtReceive.observedAt, receivedAt)
                 || !freshAt(parkAtReceive.observedAt, processedAt))) next = -1;
         if (next == PADDLE_CODE && !driveContext) nextTarget = 0;
-        // A valid but contradicted range identifies the DCT, not a usable label. Mask
+        // A valid but contradicted range identifies the gearbox, not a usable label. Mask
         // fallback even on the first such receipt; a later missing poll cannot revive it.
         boolean first = !detected && (next == 0 || (next >= 5 && next <= 7) || nextTarget > 0);
         if (first) detected = true;
@@ -237,7 +237,7 @@ final class DctSelectorPreview {
             nextTarget = 0;
         }
         boolean changed = first || next != selector || nextTarget != target
-                || receivedAt - observedAt >= ConfirmedDctSelector.DISPLAY_AGE_MS;
+                || receivedAt - observedAt >= ConfirmedSelector.DISPLAY_AGE_MS;
         selector = next;
         target = nextTarget;
         observedAt = receivedAt;
@@ -276,7 +276,7 @@ final class DctSelectorPreview {
         switch (selector) {
             case 5:
             case PADDLE_CODE:
-            case ConfirmedDctSelector.M_MODE_CANDIDATE: matching = 3; break;
+            case ConfirmedSelector.M_MODE_CANDIDATE: matching = 3; break;
             case 6: matching = 2; break;
             case 7: matching = 1; break;
             default: return false;
@@ -310,7 +310,7 @@ final class DctSelectorPreview {
     }
 
     private Sample current(boolean factoryPark) {
-        if (selector == ConfirmedDctSelector.M_MODE_CANDIDATE || selector == PADDLE_CODE) {
+        if (selector == ConfirmedSelector.M_MODE_CANDIDATE || selector == PADDLE_CODE) {
             if (factoryPark || target == 0) return Sample.UNAVAILABLE;
             return (selector == PADDLE_CODE ? PADDLE_TARGETS : MANUAL_TARGETS)[target - 1];
         }
@@ -324,6 +324,6 @@ final class DctSelectorPreview {
     }
 
     static boolean freshAt(long timestamp, long now) {
-        return timestamp >= 0 && timestamp <= now && now - timestamp < ConfirmedDctSelector.DISPLAY_AGE_MS;
+        return timestamp >= 0 && timestamp <= now && now - timestamp < ConfirmedSelector.DISPLAY_AGE_MS;
     }
 }

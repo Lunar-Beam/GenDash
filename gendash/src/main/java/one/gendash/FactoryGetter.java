@@ -57,7 +57,7 @@ final class FactoryGetter {
     }
 
     /**
-     * Engine speed on cars that send no N Mode packets. The factory call is named setCanSignalValue, but its
+     * Engine speed on cars that send no engine packets. The factory call is named setCanSignalValue, but its
      * CAN_GET_RPM type only returns the last engine speed. Every other type stores a value, so the car's own
      * library must name this one, with the number that was checked on a 2022+ G70.
      */
