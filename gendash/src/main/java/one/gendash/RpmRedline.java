@@ -6,7 +6,7 @@ final class RpmRedline {
     static final int MIN_RPM = 5000;
     static final int MAX_RPM = 7800;
     static final int STEP_RPM = 100;
-    static final int DEFAULT_RPM = 6200;
+    static final int DEFAULT_RPM = 6500;
     static final int STEPS = (MAX_RPM - MIN_RPM) / STEP_RPM;
 
     static int restore(int rpm) {
