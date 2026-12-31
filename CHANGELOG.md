@@ -1,5 +1,14 @@
 # Changelog
 
+## GenDash 0.5.2 · Android build 52
+
+- Live graphs now move while you watch them. Touching or zooming the graph holds it still, and **Live** starts it again.
+- The gear shows D, R and N on the G70, not only P. The factory gear call always returns zero on gas cars, so GenDash now listens for the position the radio announces. Nothing is sent to the car.
+- G-force works on cars that send no G-force data. It is estimated from speed and steering, and labeled as an estimate.
+- **Signal recorder** keeps the result of **Save to USB** on screen, including the folder the file went to.
+- Renamed the DCT gauge to **Gear**.
+- Turbo boost, power and torque are still blank on the G70.
+
 ## GenDash 0.5.1 · Android build 51
 
 - RPM now works from the G70's own engine reading when the car sends no N Mode data. This also covers the shift light, peaks, graphs and logs. It was found in the G70's software and still needs a check in the car.

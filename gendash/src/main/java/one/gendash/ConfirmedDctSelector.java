@@ -20,7 +20,7 @@ final class ConfirmedDctSelector {
         Readout(String label) { this(label, false); }
         Readout(String label, boolean targetGear) { this.label = label; this.targetGear = targetGear; }
 
-        String dctCaption() { return targetGear ? "DCT target" : "DCT selector"; }
+        String dctCaption() { return targetGear ? "Gear target" : "Gear"; }
 
         static Readout position(float value) {
             if (value == 0) return PARK;

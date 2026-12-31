@@ -327,7 +327,9 @@ final class FactoryTelemetryFeed {
                 if (!INTERFACE_NAME.equals(binder.getInterfaceDescriptor())) return unavailable(FactoryGetter.Status.NOT_EXPOSED);
                 Class<?> stub = Class.forName(INTERFACE_NAME + "$Stub", false, loader);
                 Object source = stub.getMethod("asInterface", IBinder.class).invoke(null, binder);
-                return api.isInstance(source) ? new ParkReader(source, api) : unavailable(FactoryGetter.Status.NOT_EXPOSED);
+                if (!api.isInstance(source)) return unavailable(FactoryGetter.Status.NOT_EXPOSED);
+                GearAnnouncement.listen(api, source, binder);
+                return new ParkReader(source, api);
             } catch (SecurityException denied) {
                 return unavailable(FactoryGetter.Status.DENIED);
             } catch (InvocationTargetException failure) {
@@ -350,6 +352,7 @@ final class FactoryTelemetryFeed {
         private final Object service;
         private final Method getCarSpeed;
         private final ParkReader park;
+        private final GForceEstimate force = new GForceEstimate();
         private boolean engineSeen;
         private final EnumMap<FactoryChannel, FactoryGetter> extraGetters = new EnumMap<>(FactoryChannel.class);
 
@@ -428,7 +431,13 @@ final class FactoryTelemetryFeed {
             }
             FactoryGetter.Sample verifiedPark = PerformanceTelemetry.canConfirmPark(speed, FactoryChannel.SELECTOR.displayValue(selector.raw))
                     ? park.read(observedAt) : SKIPPED;
+            float position = PerformanceTelemetry.selectorCode(selector.raw, verifiedPark.raw, GearAnnouncement.code());
+            if (Float.compare(position, selector.raw) != 0) {
+                selector = FactoryGetter.Sample.value(position);
+                data.put(FactoryChannel.SELECTOR, position);
+            }
             Frame frame = PerformanceTelemetry.factoryReadings(speed, data, verifiedPark.raw);
+            frame = frame.withReadingsFrom(force.add(observedAt, speed, frame.get(Metric.STEERING_ANGLE)));
             // The speed timestamp bounds the entire round including the optional lever read.
             SelectorBatteryDetails details = new SelectorBatteryDetails(observedAt, frame, selector, verifiedPark, battery,
                     pedal, brake, steering);

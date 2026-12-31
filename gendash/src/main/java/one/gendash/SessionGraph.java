@@ -15,23 +15,25 @@ import android.widget.LinearLayout;
 import one.gendash.PerformanceTelemetry.Metric;
 import one.gendash.PerformanceTelemetry.Unit;
 
-/** Frozen review data with a moveable time window and an exact-sample cursor. */
+/** Review data with a moveable time window and an exact-sample cursor. A live graph holds still while it is inspected. */
 final class SessionGraph extends View {
     interface Cursor { void show(long time, float reading); }
     interface CompareCursor { void show(long time, float first, float second); }
 
     private final DashStyle style;
-    private final Timeline series;
+    private Timeline series;
     private final Timeline second;
     private final Metric metric;
     private final CompareCursor update;
-    private final GraphViewport viewport;
-    private final long peakTime;
-    private final float peak;
-    private final float low, high;
+    private final Unit unit;
+    private final boolean live;
+    private GraphViewport viewport;
+    private long peakTime;
+    private float peak;
+    private float low, high;
     private final String[] axis;
     private final String[] times = new String[5];
-    private final boolean hasData;
+    private boolean hasData;
     private boolean dirty = true;
     private boolean windowHasData;
     private final Path trace = new Path();
@@ -47,26 +49,40 @@ final class SessionGraph extends View {
     private final DashPathEffect dash;
 
     SessionGraph(Context context, DashStyle style, Timeline series, Metric metric, Unit unit,
-                 long from, long to, float peak, long peakTime, Cursor update) {
-        this(context, style, series, null, metric, unit, from, to, peak, peakTime, (time, reading, unused) -> update.show(time, reading));
+                 long from, long to, float peak, long peakTime, boolean live, Cursor update) {
+        this(context, style, series, null, metric, unit, from, to, peak, peakTime, live, (time, reading, unused) -> update.show(time, reading));
     }
 
     SessionGraph(Context context, DashStyle style, Timeline series, Timeline second, Metric metric, Unit unit,
                  long from, long to, CompareCursor update) {
-        this(context, style, series, second, metric, unit, from, to, Float.NaN, -1, update);
+        this(context, style, series, second, metric, unit, from, to, Float.NaN, -1, false, update);
     }
 
     private SessionGraph(Context context, DashStyle style, Timeline series, Timeline second, Metric metric, Unit unit,
-                         long from, long to, float peak, long peakTime, CompareCursor update) {
+                         long from, long to, float peak, long peakTime, boolean live, CompareCursor update) {
         super(context);
         this.style = style;
         this.series = series;
         this.second = second;
         this.metric = metric;
+        this.unit = unit;
+        this.live = live;
         viewport = new GraphViewport(from, to);
         this.peak = peak;
         this.peakTime = peakTime;
         this.update = update;
+        axis = new String[metric.numeric() ? 5 : 4];
+        rescale();
+
+        dash = new DashPathEffect(new float[]{style.dp(7), style.dp(4)}, 0);
+        ink.setTypeface(DashStyle.LABEL);
+        ink.setTextSize(13 * getResources().getDisplayMetrics().scaledDensity);
+        setFocusable(true);
+        setClickable(true);
+        setContentDescription(metric.label + (second != null ? " comparison" : " graph") + ". Tap or drag to inspect samples.");
+    }
+
+    private void rescale() {
         float top = Float.NEGATIVE_INFINITY;
         float bottom = Float.POSITIVE_INFINITY;
         for (Timeline line : new Timeline[]{series, second}) {
@@ -79,24 +95,36 @@ final class SessionGraph extends View {
                 bottom = Math.min(bottom, value);
             }
         }
+        // A live trace keeps its scale until the readings leave it or no longer fill a third of it.
+        if (hasData && metric.numeric() && bottom >= low && top <= high && top - bottom > (high - low) / 3) return;
         hasData = bottom <= top;
-        axis = new String[metric.numeric() ? 5 : 4];
         float[] range = metric.numeric() && hasData ? GraphViewport.scale(unit, bottom, top, axis.length)
                 : new float[]{0, metric.numeric() ? 1 : 3};
         low = range[0];
         high = range[1];
         for (int i = 0; i < axis.length; i++) axis[i] = GraphViewport.label(unit, low, high, i, axis.length);
+    }
 
-        dash = new DashPathEffect(new float[]{style.dp(7), style.dp(4)}, 0);
-        ink.setTypeface(DashStyle.LABEL);
-        ink.setTextSize(13 * getResources().getDisplayMetrics().scaledDensity);
-        setFocusable(true);
-        setClickable(true);
-        setContentDescription(metric.label + (second != null ? " comparison" : " graph") + ". Tap or drag to inspect samples.");
+    boolean following() { return live && selected < 0 && viewport.isFull(); }
+
+    /** Move a live graph on to newer readings. */
+    void follow(Timeline next, long from, long to, float peak, long peakTime) {
+        series = next;
+        viewport = new GraphViewport(from, to);
+        this.peak = peak;
+        this.peakTime = peakTime;
+        rescale();
+        fit(getWidth(), getHeight());
+        updateControls();
+        postInvalidateOnAnimation();
     }
 
     @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
         super.onSizeChanged(w, h, oldW, oldH);
+        fit(w, h);
+    }
+
+    private void fit(int w, int h) {
         float left = style.dp(14);
         for (String label : axis) left = Math.max(left, ink.measureText(label) + style.dp(14));
         plot.set(left, style.dp(17), w - style.dp(19), h - style.dp(32));
@@ -107,7 +135,11 @@ final class SessionGraph extends View {
         LinearLayout row = style.row();
         earlier = control(row, "‹ Window", "Earlier window", () -> pan(-1));
         zoomOut = control(row, "Zoom −", "Zoom out", () -> zoom(2));
-        full = control(row, "Full", "Full window", () -> { if (viewport.reset()) windowChanged(); });
+        full = control(row, live ? "Live" : "Full", live ? "Live" : "Full window", () -> {
+            boolean moved = viewport.reset();
+            if (live) selected = -1;
+            if (moved || live) windowChanged();
+        });
         zoomIn = control(row, "Zoom +", "Zoom in", () -> zoom(.5));
         later = control(row, "Window ›", "Later window", () -> pan(1));
         updateControls();
@@ -128,7 +160,7 @@ final class SessionGraph extends View {
         enabled(later, viewport.canPan(1));
         enabled(zoomIn, viewport.canZoomIn());
         enabled(zoomOut, !viewport.isFull());
-        enabled(full, !viewport.isFull());
+        enabled(full, live ? !following() : !viewport.isFull());
     }
 
     private static void enabled(Button button, boolean enabled) {
@@ -147,7 +179,7 @@ final class SessionGraph extends View {
     }
 
     private void windowChanged() {
-        if ((selected >= 0 && !viewport.contains(series.timeAt(selected)))
+        if ((live && selected < 0) || (selected >= 0 && !viewport.contains(series.timeAt(selected)))
                 || (comparedAt >= 0 && !viewport.contains(comparedAt))) {
             selected = -1;
             comparedAt = -1;
@@ -361,6 +393,7 @@ final class SessionGraph extends View {
         if (index < 0 || index >= series.size() || index == selected || !viewport.contains(series.timeAt(index))) return;
         selected = index;
         update.show(series.timeAt(index), series.valueAt(index, metric), Float.NaN);
+        updateControls();
         invalidate();
     }
 

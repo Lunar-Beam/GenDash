@@ -69,8 +69,8 @@ final class PerformanceTelemetry {
         PEDAL_INPUT("Accelerator input", Unit.RAW),
         BRAKE_INPUT("Brake input", Unit.RAW),
         GEAR_SELECTOR("Gear selector", Unit.SELECTOR),
-        G_LONGITUDINAL("Longitudinal G", Unit.G, Unit.ACCELERATION_SI),
-        G_LATERAL("Lateral G", Unit.G, Unit.ACCELERATION_SI);
+        G_LONGITUDINAL("Longitudinal G estimate", Unit.G, Unit.ACCELERATION_SI),
+        G_LATERAL("Lateral G estimate", Unit.G, Unit.ACCELERATION_SI);
 
         final String label;
         private final Unit[] units;
@@ -219,6 +219,12 @@ final class PerformanceTelemetry {
             frame.set(Metric.GEAR_SELECTOR, canConfirmPark(kmh, frame.get(Metric.GEAR_SELECTOR)) ? 0 : Float.NaN);
         }
         return frame;
+    }
+
+    /** Prefer the getter, then a confirmed Park, then the position the radio last announced. Zero is never Park here. */
+    static float selectorCode(float getter, float parkStatus, int announced) {
+        boolean known = !Float.isNaN(FactoryChannel.SELECTOR.displayValue(getter));
+        return known || parkStatus == 1 || Float.isNaN(FactoryChannel.SELECTOR.displayValue(announced)) ? getter : announced;
     }
 
     static boolean canConfirmPark(float kmh, float decodedSelector) {

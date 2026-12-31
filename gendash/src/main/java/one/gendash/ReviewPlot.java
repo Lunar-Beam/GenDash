@@ -32,7 +32,7 @@ final class ReviewPlot extends LinearLayout {
         };
         SessionGraph graph = b != null
                 ? new SessionGraph(context, style, a, TraceAlignment.shifted(b, offset), metric, unit, 0, end, update)
-                : new SessionGraph(context, style, a, metric, unit, 0, end, a.peaks.high(metric), a.peaks.at(metric),
+                : new SessionGraph(context, style, a, metric, unit, 0, end, a.peaks.high(metric), a.peaks.at(metric), false,
                         (time, value) -> update.show(time, value, Float.NaN));
         graph.setBackground(style.box(style.theme.panel, style.theme.border));
         graph.setMinimumHeight(style.dp(120));

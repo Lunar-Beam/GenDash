@@ -1,4 +1,4 @@
-# Build GenDash 0.5.1
+# Build GenDash 0.5.2
 
 This is the source for the read-only GenDash app (`one.gendash`). See the [README](README.md#status) for vehicle compatibility and test status. No N Glow code, retired lighting experiments, signing material, or Hyundai binaries are needed to build this tree.
 
@@ -22,9 +22,9 @@ The JVM suites run without an Android device or vehicle. They cover moving and s
 
 The Python checks cover Android and NEMESIS versions and filters, the app-only descriptor, listing icon, unified logs, My Dash, parking-brake indicator, header and gauge captions. They also simulate normal and denied Exit calls and reopen a drive log to verify the first charge reading. These are host tests, not Android window tests.
 
-The last command builds `build/GenDash-0.5.1-unsigned.apk`; it does not sign or install it. The hand-written OEM declarations in `gendash/src/compile-stubs/` are compile-time only. The real optional interfaces are supplied by the head unit at runtime, not bundled into the APK.
+The last command builds `build/GenDash-0.5.2-unsigned.apk`; it does not sign or install it. The hand-written OEM declarations in `gendash/src/compile-stubs/` are compile-time only. The real optional interfaces are supplied by the head unit at runtime, not bundled into the APK.
 
-Check the six compiled launcher icons with `python3 tests/test_launcher_icons.py /path/to/build-tools/35.0.0/aapt build/GenDash-0.5.1-unsigned.apk`. The PNGs are included; building the APK does not need image tools. To change the icon, replace `gendash/packaging/icon.png` (256x256) and run `scripts/render-icons.py`, which needs Pillow.
+Check the six compiled launcher icons with `python3 tests/test_launcher_icons.py /path/to/build-tools/35.0.0/aapt build/GenDash-0.5.2-unsigned.apk`. The PNGs are included; building the APK does not need image tools. To change the icon, replace `gendash/packaging/icon.png` (256x256) and run `scripts/render-icons.py`, which needs Pillow.
 
 ## Factory art
 
@@ -53,8 +53,8 @@ This sets the version in every file, raises the Android build number by one, the
 ## Package an already signed APK
 
 ```sh
-./scripts/package.sh /path/to/signed/GenDash-0.5.1.apk
-python3 tests/test_package_compat.py build/bundles/one.gendash-0.5.1-nemesis-package.zip
+./scripts/package.sh /path/to/signed/GenDash-0.5.2.apk
+python3 tests/test_package_compat.py build/bundles/one.gendash-0.5.2-nemesis-package.zip
 ```
 
 The packager checks the app ID, version, launch activity, API 19 signature, and embedded icon. It writes the inner NEMESIS package, USB bundle, APK, and SHA-256 manifest under `build/bundles/`; it does not access a signing key. This packages the app for an already configured NEMESIS head unit and does not install or modify firmware.
@@ -65,7 +65,7 @@ Signed Android checks use a dedicated emulator with synthetic readings. Their in
 
 ```sh
 python3 tests/test_dashboard_header.py
-python3 tests/test_package_outputs.py /path/to/signed/GenDash-0.5.1.apk
+python3 tests/test_package_outputs.py /path/to/signed/GenDash-0.5.2.apk
 ./scripts/build-radio.sh
 python3 scripts/verify-apk.py build/GenDash-Settings-1.0.0-unsigned.apk /path/to/signed/GenDash-Settings-1.0.0.apk
 ./scripts/package-radio.sh /path/to/signed/GenDash-Settings-1.0.0.apk

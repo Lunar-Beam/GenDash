@@ -10,8 +10,8 @@ final class DashboardLayout {
         CHARGE(Metric.BATTERY_CHARGE, "12V charge"), STEERING(Metric.STEERING_ANGLE, "Steering angle"),
         ACCELERATOR(Metric.PEDAL_INPUT, "Accelerator"), BRAKE(Metric.BRAKE_INPUT, "Brake"),
         POWER(Metric.POWER, "Power est."), TORQUE(Metric.TORQUE, "Torque est."),
-        BOOST(Metric.BOOST, "Turbo boost"), LONG_G(Metric.G_LONGITUDINAL, "Longitudinal G"),
-        LAT_G(Metric.G_LATERAL, "Lateral G"), PEAK_RPM(Metric.RPM, "Peak RPM"),
+        BOOST(Metric.BOOST, "Turbo boost"), LONG_G(Metric.G_LONGITUDINAL, "Long. G est."),
+        LAT_G(Metric.G_LATERAL, "Lateral G est."), PEAK_RPM(Metric.RPM, "Peak RPM"),
         OCTANE_LEARNING(null, "Octane Learning"), EMPTY(null, "Empty");
 
         final Metric metric;

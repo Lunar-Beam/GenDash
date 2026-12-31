@@ -30,6 +30,7 @@ final class FactoryGetter {
             this.raw = raw;
             this.nonFinite = nonFinite;
         }
+        static Sample value(float raw) { return new Sample(Status.VALUE, raw, false); }
         static Sample only(Status status) { return new Sample(status, Float.NaN, false); }
     }
 

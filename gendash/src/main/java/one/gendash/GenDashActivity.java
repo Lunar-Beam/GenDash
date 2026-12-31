@@ -179,6 +179,8 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     private DashboardLayout homeLayout;
     private ShiftLab shiftLab;
     private LiveGraphWindow liveGraphWindow;
+    private Runnable graphRefresh;
+    private long nextGraphAt;
     private ShiftPattern shiftPattern;
     private ShiftLabEditor shiftEditor;
     private GarageProfiles garage;
@@ -293,6 +295,11 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
                 else if (!recorder.offer(since, values)) stopLog("Log writer could not keep up. ");
             }
             if (live != null) live.updateTraces(elapsed);
+            if (graphRefresh != null && now >= nextGraphAt) {
+                // No faster than the trace can move by about a pixel.
+                nextGraphAt = now + Math.max(250, liveGraphWindow.millis / 600);
+                graphRefresh.run();
+            }
             // Also check for readings that have gone stale while the feeds are quiet.
             requestRefresh();
             updateRecording(now);
@@ -765,6 +772,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         accelerationPanel = null;
         warmupPanel = null;
         signalPanel = null;
+        graphRefresh = null;
         octaneMonitor = null;
         connection = oilReminder = null;
         if (parkingBrake != null && page != Page.DASH) car.clearParkingBrake();
@@ -1741,6 +1749,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         if (isDestroyed()) return;
         if (page == Page.LOGS) { logNotice = notice; render(); }
         else if (page == Page.RUNS) { runsNotice = notice; render(); }
+        else if (page == Page.SIGNAL_RECORDER) { signalNotice = notice; render(); }
         else toast(notice);
     }
 
@@ -2074,6 +2083,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
 
     private SignalRecorder signalRecorder;
     private TextView signalRecorderStatus;
+    private String signalNotice;
     private final Runnable signalRecorderTick = this::updateSignalRecorder;
 
     private File signalRecording() { return new File(getFilesDir(), "signals.csv"); }
@@ -2116,7 +2126,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         ui.removeCallbacks(signalRecorderTick);
         if (page != Page.SIGNAL_RECORDER || signalRecorderStatus == null) return;
         if (signalRecorder == null) {
-            signalRecorderStatus.setText(signalRecording().exists() ? "Recording saved · " + date(signalRecording().lastModified())
+            signalRecorderStatus.setText(signalNotice != null ? signalNotice : signalRecording().exists() ? "Recording saved · " + date(signalRecording().lastModified())
                     : "No recording");
             return;
         }
@@ -2129,6 +2139,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         if (signalRecorder != null) { signalRecorder.stop(); return; }
         if (!foreground || page != Page.SIGNAL_RECORDER || documentBusy) return;
         if (!freshAdvancedPark(SystemClock.elapsedRealtime())) { toast("Park before recording signals."); return; }
+        signalNotice = null;
         android.content.Context app = getApplicationContext();
         SignalRecorder[] own = new SignalRecorder[1];
         own[0] = signalRecorder = new SignalRecorder(() -> FactoryTelemetryFeed.recorderSource(app), signalRecording(),
@@ -3680,7 +3691,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         long at = review.peaks.at(metric);
         TextView reading = style.number("—", 30, palette.accent);
         TextView timestamp = style.label("", 16, palette.dim);
-        SessionGraph graph = new SessionGraph(this, style, review.series, metric, unit, review.from, review.to, peak, at,
+        SessionGraph graph = new SessionGraph(this, style, review.series, metric, unit, review.from, review.to, peak, at, !review.saved(),
                 (time, value) -> {
                     reading.setText(unit.displayWithUnit(value));
                     timestamp.setText(time < 0 ? ""
@@ -3691,20 +3702,35 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         style.fill(plot, graph);
         if (review.saved()) ((LinearLayout.LayoutParams) graph.getLayoutParams()).topMargin = style.dp(6);
         style.below(plot, graph.navigation(), 6, -2);
-        View cursor = stat("Cursor", reading, timestamp);
+        View cursor = stat(review.saved() ? "Cursor" : "Reading", reading, timestamp);
+        TextView high = style.number("", 30, palette.accent), highAt = style.label("", 16, palette.dim);
+        TextView low = style.number("", 30, palette.accent);
+        Runnable readings = () -> {
+            high.setText(unit.displayWithUnit(review.peaks.high(metric)));
+            long time = review.peaks.at(metric);
+            highAt.setText(time < 0 ? "No reading" : "At " + DashTime.scrub(time) + (time < review.from ? " · before this graph" : ""));
+            low.setText(unit.displayWithUnit(review.peaks.low(metric)));
+            if (graph.following()) {
+                int last = review.series.size() - 1;
+                reading.setText(unit.displayWithUnit(last < 0 ? Float.NaN : review.series.valueAt(last, metric)));
+                timestamp.setText("Now");
+            }
+        };
+        readings.run();
+        if (!review.saved()) graphRefresh = () -> {
+            if (!graph.following()) return;
+            review = liveReview();
+            graph.follow(review.series, review.from, review.to, review.peaks.high(metric), review.peaks.at(metric));
+            readings.run();
+        };
         if (!metric.numeric()) {
             style.graphPage(body, plot, cursor);
             return;
         }
         style.graphPage(body, plot,
-                stat(review.saved() ? "Session peak" : "Peak since opening", unit.displayWithUnit(peak), at < 0 ? "No reading"
-                        : "At " + DashTime.scrub(at) + (at < review.from ? " · before this graph" : "")),
-                stat(review.saved() ? "Session low" : "Low since opening", unit.displayWithUnit(review.peaks.low(metric)), ""),
+                stat(review.saved() ? "Session peak" : "Peak since opening", high, highAt),
+                stat(review.saved() ? "Session low" : "Low since opening", low, style.label("", 16, palette.dim)),
                 cursor);
-    }
-
-    private View stat(String label, String value, String footer) {
-        return stat(label, style.number(value, 30, palette.accent), style.label(footer, 16, palette.dim));
     }
 
     private View stat(String label, TextView number, TextView footer) {
@@ -3752,7 +3778,10 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
             checkingNames = false;
             engineNames = null;
         }
-        if (page == Page.SIGNAL_RECORDER && next != page && signalRecorder != null) signalRecorder.stop();
+        if (page == Page.SIGNAL_RECORDER && next != page) {
+            signalNotice = null;
+            if (signalRecorder != null) signalRecorder.stop();
+        }
         if (page == Page.GEAR_REVIEW && next != Page.GEAR_REVIEW) {
             revokeAdvancedSafety();
             if (dialog != null) dialog.dismiss();

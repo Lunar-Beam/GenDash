@@ -25,7 +25,7 @@ final class DragDashboard extends LinearLayout {
         boost = new DashboardReadout(context, style, Metric.BOOST, units.get(Metric.BOOST), "Turbo boost",
                 null, null, digits, null);
         acceleration = new DashboardReadout(context, style, Metric.G_LONGITUDINAL, units.get(Metric.G_LONGITUDINAL),
-                "Longitudinal G", null, null, digits, null);
+                "Longitudinal G est.", null, null, digits, null);
         style.share(strip, engine, 1, 0, -1);
         style.share(strip, boost, 1, 7, -1);
         style.share(strip, acceleration, 1, 7, -1);
