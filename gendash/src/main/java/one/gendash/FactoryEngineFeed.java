@@ -241,14 +241,8 @@ final class FactoryEngineFeed {
         final TemperatureSamples temperatures;
         final ShiftPattern.Cue cue;
 
-        final long rpmAt;
-        final long tributeNs;
-
-        DashboardFrame(long at, Frame readings, TemperatureSamples temperatures, ShiftPattern.Cue cue,
-                       long rpmAt, long tributeNs) {
+        DashboardFrame(long at, Frame readings, TemperatureSamples temperatures, ShiftPattern.Cue cue) {
             this.temperatures = temperatures;
-            this.rpmAt = rpmAt;
-            this.tributeNs = tributeNs;
             this.at = at;
             this.readings = readings;
             this.cue = cue;
@@ -258,7 +252,7 @@ final class FactoryEngineFeed {
     private static DashboardFrame noDashboard(ShiftPattern pattern, long now) {
         pattern.reset();
         return new DashboardFrame(now, PerformanceTelemetry.vehicleUnavailable(), TemperatureSamples.EMPTY,
-                ShiftPattern.Cue.NORMAL, -1, -1);
+                ShiftPattern.Cue.NORMAL);
     }
 
     TemperatureSamples temperatureSamples() { return session == null ? TemperatureSamples.EMPTY : session.temperatures; }
@@ -364,7 +358,6 @@ final class FactoryEngineFeed {
         volatile TemperatureSamples temperatures = TemperatureSamples.EMPTY;
         volatile float peakBoost = Float.NaN;
         private final EngineOutput output = new EngineOutput();
-        private final RpmTribute.Receipts tribute = new RpmTribute.Receipts();
         private final GForceSignal acceleration = new GForceSignal();
         private final SignalHealth health = new SignalHealth();
         private final FeedHealth feeds = new FeedHealth();
@@ -407,7 +400,6 @@ final class FactoryEngineFeed {
                 Frame readings = PerformanceTelemetry.enginePower(packet);
                 float rpm = readings.get(Metric.RPM);
                 boolean outputChanged = output.acceptPower(packet, rpm, newest, receivedNs, now);
-                tribute.observe(rpm, newest, receivedNs);
                 if (log != null) log.powerNs(receivedNs, readings, packet, newest, now);
                 if (newest) {
                     TimedFrame observation = new TimedFrame(readings, packet, receivedNs);
@@ -531,8 +523,7 @@ final class FactoryEngineFeed {
 
         synchronized DashboardFrame dashboard(boolean enabled, ShiftPattern pattern, float polledRpm, long polledAt) {
             // Capture time inside the existing read lock. Reception cannot change RPM between the tach and cue.
-            long nowNs = SystemClock.elapsedRealtimeNanos();
-            long now = nowNs / 1_000_000L;
+            long now = SystemClock.elapsedRealtime();
             if (closed) return noDashboard(pattern, now);
             Frame readings = mergeReadings(now);
             float rpm = readings.get(Metric.RPM);
@@ -542,8 +533,7 @@ final class FactoryEngineFeed {
                 rpmAt = polledAt;
             }
             ShiftPattern.Cue cue = pattern.step(enabled, rpm, rpmAt, now);
-            return new DashboardFrame(now, readings, temperatures, cue,
-                    rpmAt, tribute.freshAt(nowNs));
+            return new DashboardFrame(now, readings, temperatures, cue);
         }
 
         private Frame mergeReadings(long now) {

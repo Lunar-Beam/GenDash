@@ -20,7 +20,7 @@ class CanvasIntegration(unittest.TestCase):
             for text in path.read_text().split('"')[1::2]:
                 self.assertNotRegex(text, r'(?i)park safely|safely park|when parked|park (before|to) |factory park\.', path.name)
         self.assertNotIn('gearLastMoving', activity)
-        for name in ('canEditMyDash', 'toggleSignalRecorder', 'canUseSavedFiles', 'gearControlsAllowed', 'canSetTributeStyle'):
+        for name in ('canEditMyDash', 'toggleSignalRecorder', 'canUseSavedFiles', 'gearControlsAllowed'):
             body = activity.split(' ' + name + '(', 1)[1].split('\n    }', 1)[0]
             self.assertNotIn('Park', body)
             self.assertNotIn('Metric.SPEED', body)
@@ -148,19 +148,9 @@ class CanvasIntegration(unittest.TestCase):
         settle = swipe.split('private void settle(long ms) {', 1)[1].split('\n    }', 1)[0]
         self.assertNotIn('scrolled.run();', settle)  # Zero offset can't increase clipping.
 
-    def test_full_screen_attachment_clears_the_previous_selector(self):
-        attach = activity.split('private void updateTribute(', 1)[1].split('private void showTributeSettings(', 1)[0]
-        self.assertRegex(attach, r'if \(tributeLayer\.getParent\(\) == null\) \{\s+'
-                                 r'clearRecordedSelector\(\);\s+addContentView\(tributeLayer,')
+    def test_one_selector_record_per_frame(self):
         clear = activity.split('private void clearRecordedSelector() {', 1)[1].split('\n    }', 1)[0]
         self.assertIn('if (token != null) token.hideDisplay();', clear)
-
-    def test_cover_blocks_only_evidence_until_a_visible_present(self):
-        # A preloaded but unattached layer must not suppress a visible selector.
-        after_draw = display.split('myDashView.show(myDashData);', 1)[1].split('if (showSelector) {', 1)[0]
-        self.assertIn('if (tributeLayer != null && tributeLayer.getParent() != null) return;', after_draw)
-        dismiss = activity.split('private void clearTribute() {', 1)[1].split('\n    }', 1)[0]
-        self.assertNotIn('present();', dismiss)
         self.assertEqual(activity.count('token.display('), 1)
 
     def test_no_run_disk_access_in_presentation(self):

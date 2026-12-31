@@ -28,10 +28,7 @@ def verify(aapt, path):
     launcher = re.search(r"^launchable-activity: name='one.gendash\.GenDashActivity'\s+label='[^']*'\s+icon='([^']+)'", badging, re.M)
     assert launcher and launcher[1] in icons.values(), "The launcher activity must name the same icon as the application"
     with ZipFile(path) as archive:
-        assert {p.split("/")[-1] for p in archive.namelist() if "drawable-nodpi" in p} == {
-            "manifold.jpg", "panel_mask.png"}
-        masks = [p for p in archive.namelist() if p.endswith('/panel_mask.png')]
-        assert len(masks) == 1 and struct.unpack_from('>II', archive.read(masks[0]), 16) == (960, 480)
+        assert not [p for p in archive.namelist() if "drawable-nodpi" in p], "GenDash ships no pictures but its icon"
         for density, size in DENSITIES.items():
             data = archive.read(icons[density])
             assert data.startswith(b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR"), f"Not a PNG in the compiled APK: {icons[density]}"

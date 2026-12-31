@@ -72,8 +72,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         GENERAL("General", INDEX, "App version and credits.", "set_bg_general_img"),
         THEMES("Themes & Colors", CUSTOM, "Choose the theme or your own colors.", "set_bg_theme_black"),
         MY_DASH("My Dash", CUSTOM, "Arrange a gauge page of your own.", "pro_bg_split_screen"),
-        UNITS("Units & Graphs", CUSTOM, "Choose the unit for each reading.", "set_bg_unit_img"),
-        TRIBUTE("Easter egg", GENERAL, "One surprise per use.", null);
+        UNITS("Units & Graphs", CUSTOM, "Choose the unit for each reading.", "set_bg_unit_img");
 
         final String title, about, art;
         final SettingsGroup parent;
@@ -288,8 +287,6 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     private boolean interacted;
 
     private void readDisplaySettings() {
-        tributeTime = RpmTribute.Duration.restore(preferences.getString(RpmTribute.TIME_KEY, null));
-        tributePulse = preferences.getBoolean(RpmTribute.PULSE_KEY, false);
         garage = GarageProfiles.restore(preferences.getString(GarageProfiles.PREF, null));
         pages = DashboardPages.restore(preferences.getString(DashboardPages.KEY, null), preferences.getBoolean(MY_DASH_ENABLED, false));
         dashboard = pages.start;
@@ -359,7 +356,6 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     @Override protected void onResume() {
         super.onResume();
         foreground = true;
-        updateTributeWindow(hasWindowFocus());
         interacted = false;
         radioBackup.start();
         immersive();
@@ -376,12 +372,10 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     }
 
     @Override public void onWindowFocusChanged(boolean hasFocus) {
-        updateTributeWindow(hasFocus);
         if (!hasFocus) {
             clearRecordedSelector();
             car.clearParkingBrake();
             if (dashboardScroll != null) dashboardScroll.cancelHold();
-            hideTribute.run();
         }
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) immersive();
@@ -396,8 +390,6 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         AdvancedLog token = gearFeedback.advancedScope();
         if (token != null) token.seal();
         engine.suspendRecovery();
-        updateTributeWindow(false);
-        hideTribute.run();
         if (dashboardScroll != null) dashboardScroll.cancelHold();
         long now = SystemClock.elapsedRealtime();
         foreground = false;
@@ -538,7 +530,6 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         if (warmupPanel != null) { warmupPanel.show(engine.temperatureSamples(), now); return; }
         if (signalPanel != null) { signalPanel.show(now, hscan, polledHealth, carStatus, engine, engine.feeds(), charge.current(now)); return; }
         if (dash == null) return;
-        if (page == Page.DASH && tributeLayer != null && hasWindowFocus()) updateTribute(dash);
         Frame values = charge.apply(hscan.withReadingsFrom(dash.readings), now);
         mainReceipt.clear();
         previewReceipt.clear();
@@ -589,8 +580,6 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
             myDashView.show(myDashData);
             if (myDashCue != null) myDashCue.show(shift);
         }
-        // Keep the dashboard live underneath, but record only a selector the user can see.
-        if (tributeLayer != null && tributeLayer.getParent() != null) return;
         if (showSelector) {
             AdvancedLog token = gearFeedback.advancedScope();
             if (token != null) {
@@ -640,8 +629,6 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
             myDashDraft = myDashEditor.snapshot();
             requestId++;
         }
-        updateTributeWindow(hasWindowFocus());
-        if (page != Page.DASH) hideTribute.run();
         if (dashboardScroll != null) dashboardScroll.cancelHold();
         closeSteeringDirection();
         int settingsY = page == Page.SETTINGS && settingsScroll != null && renderedSettingsGroup == settingsGroup
@@ -1097,96 +1084,6 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         chrome.beside(header, recordingClock, 8);
     }
 
-    private final RpmTribute tribute = new RpmTribute();
-    private RpmTribute.Duration tributeTime = RpmTribute.Duration.STANDARD;
-    private boolean tributePulse;
-    private long tributeUntil;
-    private TributeLayer tributeLayer;
-    private final Runnable hideTribute = this::clearTribute;
-    private void updateTributeWindow(boolean focused) {
-        tribute.dashboard(foreground && page == Page.DASH && focused, SystemClock.elapsedRealtimeNanos());
-    }
-
-    private void clearTribute() {
-        ui.removeCallbacks(hideTribute);
-        tributeUntil = 0;
-        if (tributeLayer == null) return;
-        tributeLayer.setPulseDeadline(0);
-        if (tributeLayer.getParent() instanceof android.view.ViewGroup)
-            ((android.view.ViewGroup)tributeLayer.getParent()).removeView(tributeLayer);
-        if (!tribute.armed()) tributeLayer = null;
-    }
-
-    private void updateTribute(FactoryEngineFeed.DashboardFrame dash) {
-        long now = dash.at;
-        if (tribute.accept(dash.tributeNs)) {
-            if (dashboardScroll != null) dashboardScroll.cancelHold();
-            tributeUntil = now + tributeTime.ms;
-            ui.postDelayed(hideTribute, tributeUntil - SystemClock.elapsedRealtime());
-            if (tributePulse) {
-                tributeLayer.setPulseDeadline(tributeUntil);
-                tributeLayer.startPulse(now);
-            }
-        }
-        if (tributeUntil == 0) return;
-        if (SystemClock.elapsedRealtime() >= tributeUntil) {
-            clearTribute();
-            return;
-        }
-        float speed = freshMyDashPoll(now) ? hscan.get(Metric.SPEED) : Float.NaN;
-        float revs = dash.rpmAt >= 0 && dash.rpmAt <= now && now - dash.rpmAt < 500
-                ? hscan.withReadingsFrom(dash.readings).get(Metric.RPM) : Float.NaN;
-        tributeLayer.display(units.get(Metric.SPEED), speed, revs, shiftLab, dash.cue, samplingLog);
-        // Stay inside GenDash. An automatic theme change can rebuild this activity's content.
-        if (tributeLayer.getParent() == null) {
-            clearRecordedSelector();
-            addContentView(tributeLayer, new android.view.ViewGroup.LayoutParams(-1, -1));
-        }
-    }
-
-    private void showTributeSettings(LinearLayout body) {
-        LinearLayout switches = style.row();
-        style.below(body, switches, 8, -2);
-        Button arm = settingsButton("Easter egg: " + (tribute.armed() ? "On" : "Off"), v -> {
-            if (!foreground) return;
-            // Decode only while opting in, not on the live tachometer path.
-            tributeLayer = tribute.armed() ? null : new TributeLayer(this, style, tributePulse);
-            tribute.toggle(SystemClock.elapsedRealtimeNanos());
-            render();
-        });
-        arm.setSelected(tribute.armed());
-        if (tribute.armed()) arm.setTextColor(palette.accent);
-        style.share(switches, arm, 1, 0, -2);
-        Button pulse = settingsButton("Color pulse: " + (tributePulse ? "On" : "Off"), v -> {
-            if (!canSetTributeStyle()) return;
-            tributePulse = !tributePulse;
-            if (tributeLayer != null) tributeLayer.preparePulse(tributePulse);
-            preferences.edit().putBoolean(RpmTribute.PULSE_KEY, tributePulse).apply();
-            render();
-        });
-        pulse.setSelected(tributePulse);
-        if (tributePulse) pulse.setTextColor(palette.accent);
-        style.share(switches, pulse, 1, 8, -2);
-        style.below(body, style.title("Duration", 20), 13, -2);
-        LinearLayout choices = style.row();
-        style.below(body, choices, 6, -2);
-        for (RpmTribute.Duration duration : RpmTribute.Duration.values()) {
-            Button choice = style.button(duration.label, v -> {
-                if (!canSetTributeStyle() || duration == tributeTime) return;
-                tributeTime = duration;
-                preferences.edit().putString(RpmTribute.TIME_KEY, duration.name()).apply();
-                render();
-            });
-            choice.setSelected(tributeTime == duration);
-            if (choice.isSelected()) choice.setTextColor(palette.accent);
-            style.share(choices, choice, 1, choices.getChildCount() == 0 ? 0 : 6, -2);
-        }
-    }
-
-    private boolean canSetTributeStyle() {
-        return page == Page.SETTINGS && settingsGroup == SettingsGroup.TRIBUTE && hasWindowFocus();
-    }
-
     private void showLogSettings(LinearLayout body) {
         recordButton = settingsButton("Start log", v -> toggleLog());
         style.below(body, recordButton, 0, -2);
@@ -1582,7 +1479,6 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
             case DIAGNOSTICS: showDiagnosticsSettings(body); break;
             case LOGS: showLogSettings(body); break;
             case GENERAL: showGeneral(body); break;
-            case TRIBUTE: showTributeSettings(body); break;
         }
     }
 
@@ -1733,7 +1629,6 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
                         }));
             }), 0, -2);
         }
-        style.below(body, settingsButton("Easter egg  ›", v -> openSettingsGroup(SettingsGroup.TRIBUTE)), 0, -2);
         section(body, "About & credits", "GenDash " + GearFeedback.APP_VERSION + " · Build " + installedAppBuild());
         style.below(body, credit("GenDash for Genesis by", GENDASH_AUTHOR, "GenDash", GENDASH_AUTHOR + "/GenDash"), 6, -2);
         style.below(body, credit("Based on NDash by", "TheStarLordz", NDASH_AUTHOR, NDASH_AUTHOR), 0, -2);
@@ -3328,7 +3223,6 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     }
 
     @Override public void onBackPressed() {
-        if (tributeUntil > 0) { clearTribute(); return; }
         switch (page) {
             case DASH:
                 if (dashboard == pages.start) super.onBackPressed();

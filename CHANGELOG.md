@@ -9,7 +9,8 @@
 - The Garage menu is gone. **Garage profiles** and **Share a Look** are under **Customization**.
 - **RPM & Shift** is now **Engine & Shift**, because it also has the warm-up page.
 - **Dashboard Pages** has arrows to move a page, **Default** for the page that opens first, and **Hide** at the far right.
-- The default redline is 6,500 rpm.
+- The default redline is 6,200 rpm.
+- The Easter egg is gone. It could never appear on a G70.
 
 ## GenDash 0.5.6 · Android build 56
 
