@@ -3,8 +3,6 @@
 [![Downloads](https://img.shields.io/github/downloads/Lunar-Beam/GenDash/total)](https://github.com/Lunar-Beam/GenDash/releases)
 [![Latest release](https://img.shields.io/github/v/release/Lunar-Beam/GenDash)](https://github.com/Lunar-Beam/GenDash/releases/latest)
 
-<img src="gendash/packaging/icon.png" width="96" alt="GenDash icon">
-
 Dash gauges for the Genesis G70.
 
 ![Street page](docs/screenshots/street.png)
