@@ -62,20 +62,18 @@ final class FactoryNModeFeed {
     DriveModeLink.Mode driveMode() {
         Session s = session;
         DriveModeLink link = s == null || s.closed ? null : s.driveLink;
-        return link == null ? null : link.current(SystemClock.elapsedRealtime());
+        return link == null ? null : link.current();
     }
 
-    void start() { start(null); }
-
-    void restart(DriveModeLink.Last last, boolean manual) {
+    void restart(boolean manual) {
         // A resume follows pause(), which already retired the old callback. Manual reconnect starts clean.
         if (manual || session != null) stop();
         AdvancedLog log = manual ? feedback.advancedScope() : null;
         if (log != null) log.listener(SystemClock.elapsedRealtime(), "MANUAL", false);
-        start(last);
+        start();
     }
 
-    void start(DriveModeLink.Last last) {
+    void start() {
         if (session != null) return;
         if (thread == null) {
             thread = new HandlerThread("GenDash N Mode");
@@ -85,7 +83,7 @@ final class FactoryNModeFeed {
         final Session opening = new Session(main, onUpdate, feedback);
         opening.temperatures = pausedTemperatures.forResume(SystemClock.elapsedRealtime());
         pausedTemperatures = TemperatureSamples.EMPTY;
-        if (followMode) opening.driveLink = new DriveModeLink(SystemClock.elapsedRealtimeNanos(), last);
+        if (followMode) opening.driveLink = new DriveModeLink(SystemClock.elapsedRealtimeNanos());
         session = opening;
         DriveModeLink initial = opening.driveLink;
         worker.post(() -> {
@@ -129,21 +127,20 @@ final class FactoryNModeFeed {
 
     void stop() { disconnect(false); }
 
-    DriveModeLink.Last pause() { return disconnect(true); }
+    void pause() { disconnect(true); }
 
-    private DriveModeLink.Last disconnect(boolean rememberForResume) {
+    private void disconnect(boolean rememberForResume) {
         suspendRecovery();
         feedback.factoryObservation.clear();
         pausedTemperatures = TemperatureSamples.EMPTY;
         final Session closing = session;
         session = null;
-        if (closing == null) return null;
-        DriveModeLink.Last last = closing.detach(rememberForResume);
+        if (closing == null) return;
+        closing.detach();
         if (rememberForResume) pausedTemperatures = closing.temperatures;
         worker.post(new Runnable() {
             @Override public void run() { closing.unregister(); }
         });
-        return last;
     }
 
     void close() {
@@ -469,9 +466,6 @@ final class FactoryNModeFeed {
                     recovery.rpm(observation.timestamp, rpm);
                     peakBoost = PerformanceTelemetry.retainPeak(peakBoost, readings.get(Metric.BOOST));
                     power = observation;
-                    if (recoveryEligible && driveLink != null && !Float.isNaN(rpm)) {
-                        driveLink.heartbeat(observation.timestamp);
-                    }
                 }
                 if (outputChanged) health.observe(output.readings(now), now);
                 if (newest || outputChanged) notifyChanged();
@@ -614,16 +608,13 @@ final class FactoryNModeFeed {
         }
 
 
-        synchronized DriveModeLink.Last detach(boolean rememberMode) {
-            DriveModeLink.Last last = rememberMode && !closed && driveLink != null
-                    ? driveLink.remember(SystemClock.elapsedRealtime()) : null;
+        synchronized void detach() {
             closed = true;
             activeListener = null;
             driveLink = null;
             dctPreview.stop();
             onUpdate = null;
             main.removeCallbacks(notification);
-            return last;
         }
 
         private synchronized void notifyChanged() {

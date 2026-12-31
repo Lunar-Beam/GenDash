@@ -68,8 +68,6 @@ final class AdvancedLog {
     private long gearHistoryAt = -1;
     private long modeAtNs = -1;
     // A few accepted events from this consent session only. Never parse a report on the live path.
-    private static final int RECENT = 4;
-    private final int[] recentCodes = new int[RECENT], recentTimes = new int[RECENT];
     private int powerCount, gearCount, tempCount, chassisCount, modeCount, rows, speedRows, rpmRows;
     private final boolean[] seen = new boolean[256];
     private int distinct, lowest = 256, highest = -1;
@@ -98,13 +96,6 @@ final class AdvancedLog {
     static boolean isV7(String s) { return s != null && s.startsWith(V7_HEADER); }
     static boolean hasDiscovery(String s) { return hasDeep(s) || isV7(s); }
     static boolean isUnified(String s) { return hasDiscovery(s) || s != null && s.startsWith(V6_HEADER); }
-    static boolean manualReport(String s) {
-        if (!isUnified(s)) return false;
-        String field = "\ncapture_rule=";
-        int pos = s.indexOf(field);
-        return pos >= 0 && s.startsWith("manual_stopped\n", pos + field.length());
-    }
-
     static boolean isReport(String s) { return s != null && (hasHistory(s) || s.startsWith(V1_HEADER)); }
     static boolean hasHistory(String s) { return hasTrace(s) || s.startsWith(V2_HEADER); }
     private static boolean hasEvidence(String s) { return isUnified(s) || s.startsWith(V5_HEADER); }
@@ -466,9 +457,6 @@ final class AdvancedLog {
         modeAtNs = receivedNs;
         modeAt = at; modeCount++; driveMode = raw >= 0 && raw <= 255 ? raw : -1;
         latestProfileMask = profileMask;
-        int slot = (modeCount - 1) % RECENT;
-        recentCodes[slot] = driveMode;
-        recentTimes[slot] = (int) (at - start);
         DriveModeLink.Mode known = DriveModeLink.Mode.decode(driveMode);
         coverage.mode(at - start, known != null);
         comparison.mode(at - start);
@@ -631,34 +619,6 @@ final class AdvancedLog {
         body.append('\n');
     }
     int elapsedSeconds(long now) { return (int) (Math.max(0, Math.min(now - start, LIMIT_MS)) / 1000); }
-    String passengerStatus(long now) {
-        int[] times = new int[RECENT], codes = new int[RECENT];
-        int count, samples, n;
-        synchronized (this) {
-            if (sealed) return "Finishing private capture…";
-            count = modeCount;
-            samples = rows;
-            n = Math.min(RECENT, count);
-            for (int i = 0; i < n; i++) {
-                int slot = (count - 1 - i) % RECENT;
-                times[i] = recentTimes[slot];
-                codes[i] = recentCodes[slot];
-            }
-        }
-        // Format away from the factory callback lock. The event list is not the live badge.
-        StringBuilder text = new StringBuilder("Advanced  ·  ").append(DashTime.elapsed(elapsedSeconds(now) * 1000L))
-                .append("  ·  ").append(samples).append(" samples  ·  ").append(count)
-                .append(count == 1 ? " mode event" : " mode events");
-        for (int i = 0; i < n; i++) {
-            DriveModeLink.Mode mode = DriveModeLink.Mode.decode(codes[i]);
-            text.append('\n').append(DashTime.precise(times[i])).append("  ·  ");
-            if (mode != null) text.append(mode.title);
-            else if (codes[i] >= 0) text.append("Unknown (").append(codes[i]).append(')');
-            else text.append("Unknown");
-        }
-        return text.toString();
-    }
-
     synchronized String status(long now) {
         return DashTime.elapsed(Math.max(0, Math.min(now - start, LIMIT_MS))) + "  ·  " + rows + " samples  ·  "
                 + powerCount + " power / " + gearCount + " gear callbacks";

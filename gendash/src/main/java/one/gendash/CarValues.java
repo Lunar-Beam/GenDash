@@ -12,6 +12,7 @@ final class CarValues {
     private static final Metric[] METRICS = {Metric.BOOST, Metric.G_LATERAL, Metric.G_LONGITUDINAL};
     private static final int ENGINE = 0x20, AIR = 0x22, TURBO = 0x26, STABILITY = 0x30, LEVER = 0x5e, GEARBOX = 0x5f;
     private static final int BUNDLE = 264, HEADER = 11, MESSAGE = 8;
+    private static final int DRIVE = 5, MANUAL = 12;
     private static final long MAX_AGE_MS = 1000;
     private static final double G = 9.80665;
 
@@ -72,7 +73,13 @@ final class CarValues {
     }
 
     /** The lever as the gearbox sees it: 0 P, 5 D, 6 N, 7 R. -1 without a current reading. */
-    synchronized int lever(long now) { return fresh(LEVER, now) ? bits(LEVER, 8, 4) : -1; }
+    synchronized int lever(long now) {
+        int lever = fresh(LEVER, now) ? bits(LEVER, 8, 4) : -1;
+        return lever == MANUAL ? DRIVE : lever;
+    }
+
+    /** Whether the driver is shifting with the paddles. The lever is still in D. */
+    synchronized boolean manual(long now) { return fresh(LEVER, now) && bits(LEVER, 8, 4) == MANUAL; }
 
     /** The engaged forward gear, or 0 when there is none. */
     synchronized int gear(long now) {

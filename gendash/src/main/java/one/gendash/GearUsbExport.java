@@ -88,7 +88,7 @@ final class GearUsbExport {
     }
 
     String saveAdvanced(String report, AppDirectories directories, SaveGuard guard, SupportAttachments attachments) throws IOException {
-        if (!AdvancedLog.isReport(report)) throw new Unavailable("Review a completed advanced report while safely parked.");
+        if (!AdvancedLog.isReport(report)) throw new Unavailable("Review a completed advanced report.");
         return saveReport(report, directories, guard, attachments);
     }
 
@@ -98,7 +98,7 @@ final class GearUsbExport {
 
     String saveReport(String report, AppDirectories directories, SaveGuard guard, SupportAttachments attachments) throws IOException {
         if (guard == null || (!attachments.empty() && !AdvancedLog.isUnified(report))) {
-            throw new Unavailable("Review a completed report while safely parked.");
+            throw new Unavailable("Review a completed report.");
         }
         guard.check();
         if (!GearReportStore.complete(report)) throw new Unavailable("The report is incomplete and was not exported.");

@@ -13,7 +13,7 @@ GenDash shows live gauges on the factory head unit. It only reads from the car a
 
 **Early work.** Get it from the [releases page](https://github.com/Lunar-Beam/GenDash/releases).
 
-GenDash runs on a 2022+ G70. Speed, RPM, steering, accelerator, brake and oil and coolant temperature have been read with the engine running. Turbo boost, G-force and the engaged gear come from the [car's own messages](docs/car-messages.md). Boost and G-force show live in the car, but the direction of the G-force dot and the gear still need a check on a drive. Drive mode is blank for now. Power and torque are hidden until their real values are found.
+GenDash runs on a 2022+ G70. Speed, RPM, steering, accelerator, brake and oil and coolant temperature have been read with the engine running. Turbo boost, G-force and the engaged gear come from the [car's own messages](docs/car-messages.md). These have been checked on a drive, in gears 1 to 6. The drive mode appears after its first change. Power and torque are hidden until their real values are found.
 
 NDash was made for the Hyundai Elantra N. Some gauges use that car's N Mode data, so they may stay blank on a G70 until another source is found.
 

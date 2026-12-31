@@ -12,7 +12,10 @@ public class NModeManager {
 
     public NModeManager(Context context) {}
 
-    public DriveMode getIndividualDriveMode() { return new DriveMode(PcApp.now().mode); }
+    public DriveMode getIndividualDriveMode() {
+        int mode = PcApp.now().mode;
+        return mode < 0 ? null : new DriveMode(mode);
+    }
 
     public void registerNModeListener(NModeListener next) {
         listener = next;
@@ -33,7 +36,7 @@ public class NModeManager {
                     target.onGForceDataReceived(car.chassisPacket());
                 }
                 if (tick % 20 == 0) target.onOilCoolantTemperature(car.temperaturePacket());
-                if (car.performance && car.mode != mode) target.onIndividualDriveModeChanged(new DriveMode(mode = car.mode));
+                if (car.mode >= 0 && car.mode != mode) target.onIndividualDriveModeChanged(new DriveMode(mode = car.mode));
             }
             SystemClock.sleep(50);
         }

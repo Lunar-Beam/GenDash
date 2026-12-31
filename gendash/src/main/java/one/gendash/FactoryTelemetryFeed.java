@@ -122,6 +122,8 @@ final class FactoryTelemetryFeed {
     /** The engaged forward gear, or 0 when there is none. */
     int gear() { return poll == null ? 0 : values.gear(CarMessages.now()); }
 
+    boolean manualShifting() { return poll != null && values.manual(CarMessages.now()); }
+
     boolean isRunning() {
         return poll != null;
     }

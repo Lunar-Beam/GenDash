@@ -28,11 +28,5 @@ final class MyDashDraft {
         history.addFirst(new Past(layout, selected));
     }
 
-    boolean recoverableFor(MyDashLayout current) {
-        // Undo can exhaust a trimmed stack before reaching the saved layout.
-        if (saved != current) return false;
-        return !history.isEmpty() || (layout != saved && !layout.encode().equals(saved.encode()));
-    }
-
     ArrayDeque<Past> copyHistory() { return new ArrayDeque<>(history); }
 }

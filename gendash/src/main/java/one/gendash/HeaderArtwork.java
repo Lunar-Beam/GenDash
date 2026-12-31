@@ -2,7 +2,6 @@
 package one.gendash;
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.os.SystemClock;
@@ -11,61 +10,6 @@ import android.widget.ImageButton;
 
 /** API 19-compatible header artwork. No external logo asset or icon font is needed. */
 final class HeaderArtwork {
-    /** The winged crest, drawn as paths on a 950 by 202 grid. The lettering is left out: it is unreadable at this size. */
-    static final class Emblem extends View {
-        private static final float WIDTH = 950, HEIGHT = 202;
-        private final Paint ink = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path mark = new Path();
-
-        Emblem(Context context, int color) {
-            super(context);
-            ink.setColor(color);
-            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
-            Path wing = new Path();
-            // Upper feather, continuing into the crest's outer edge.
-            wing.moveTo(475, 0);
-            wing.cubicTo(520, 0, 548, 18, 582, 27);
-            wing.cubicTo(640, 30, 800, 19, 950, 14);
-            wing.cubicTo(943, 27, 930, 33, 912, 35);
-            wing.lineTo(652, 62);
-            wing.cubicTo(612, 67, 602, 78, 588, 101);
-            wing.cubicTo(562, 148, 530, 178, 475, 202);
-            wing.lineTo(475, 183);
-            wing.cubicTo(525, 160, 568, 112, 576, 58);
-            wing.cubicTo(577, 48, 572, 43, 562, 39);
-            wing.cubicTo(536, 27, 505, 16, 475, 16);
-            wing.close();
-            // The three lower feathers.
-            wing.moveTo(920, 46);
-            wing.lineTo(660, 74);
-            wing.cubicTo(625, 78, 613, 88, 602, 106);
-            wing.cubicTo(585, 134, 566, 154, 541, 172);
-            wing.cubicTo(578, 169, 610, 160, 638, 150);
-            wing.lineTo(596, 146);
-            wing.cubicTo(598, 140, 603, 137, 612, 137);
-            wing.lineTo(686, 137);
-            wing.lineTo(782, 111);
-            wing.lineTo(648, 112);
-            wing.cubicTo(650, 107, 655, 104, 663, 104);
-            wing.lineTo(822, 96);
-            wing.cubicTo(866, 92, 892, 74, 920, 46);
-            wing.close();
-            mark.addPath(wing);
-            Matrix mirror = new Matrix();
-            mirror.setScale(-1, 1, WIDTH / 2, 0);
-            mark.addPath(wing, mirror);
-        }
-
-        @Override protected void onDraw(Canvas canvas) {
-            float scale = Math.min(getWidth() / WIDTH, getHeight() / HEIGHT);
-            canvas.save();
-            canvas.translate((getWidth() - WIDTH * scale) / 2, (getHeight() - HEIGHT * scale) / 2);
-            canvas.scale(scale, scale);
-            canvas.drawPath(mark, ink);
-            canvas.restore();
-        }
-    }
-
     /** Back, Home and Menu, as in the factory status bar. */
     static final class BarIcon extends ImageButton {
         enum Kind { BACK("Back"), HOME("Dashboard"), MENU("Settings menu");

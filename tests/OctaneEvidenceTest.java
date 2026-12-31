@@ -32,16 +32,9 @@ final class OctaneEvidenceTest {
         public int getSpeed() { return 1; }
     }
 
-    public static final class ParkFixture {
-        private final boolean parked;
-        ParkFixture(boolean parked) { this.parked = parked; }
-        public boolean getGearPStatus() { return parked; }
-    }
-
     public static void main(String[] args) throws IOException {
         metadataNamesAreNotReadings();
         monitorShowsOnlyFreshContextFromTheCorrectSource();
-        currentPollMustConfirmStoppedAndIndependentPark();
         observationsAtConsentTickAreUnknown();
         modeAndCalibrationAreBoundedUserNotes();
         reportTypesShareOneSlotWithoutChangingTheirFormats();
@@ -99,26 +92,6 @@ final class OctaneEvidenceTest {
         run.stop(start + 551, GearFeedback.End.USER);
         require(run.text().contains("\npoll,50,,,,,,\n"), "do not export pre-consent observations tied to the consent tick");
         require(run.text().contains("\npoll,550,455,100000,1,4200,12500,1\n"), "later fresh readings remain eligible");
-    }
-
-    private static void currentPollMustConfirmStoppedAndIndependentPark() {
-        long cachedAt = 20_000;
-        Frame stopped = Frame.fromValues(new Metric[]{Metric.SPEED, Metric.GEAR_SELECTOR}, new float[]{0, 0});
-        Frame moving = Frame.fromValues(new Metric[]{Metric.SPEED, Metric.GEAR_SELECTOR}, new float[]{3, 0});
-        Frame conflicting = Frame.fromValues(new Metric[]{Metric.SPEED, Metric.GEAR_SELECTOR}, new float[]{0, 3});
-        FactoryGetter park = FactoryGetter.bind(ParkFixture.class, "getGearPStatus", true);
-        FactoryGetter.Sample yes = park.read(new ParkFixture(true), cachedAt);
-        FactoryGetter.Sample no = park.read(new ParkFixture(false), cachedAt);
-        FactoryGetter.Sample missing = FactoryGetter.Sample.only(FactoryGetter.Status.NOT_EXPOSED);
-        require(OctaneEvidence.freshPark(cachedAt + 1, stopped, cachedAt, stopped, cachedAt, yes), "fresh stopped speed and positive independent Park from one poll");
-        require(!OctaneEvidence.freshPark(cachedAt + 1, stopped, cachedAt, stopped, cachedAt, missing), "selector zero is not independent Park");
-        require(!OctaneEvidence.freshPark(cachedAt + 1, stopped, cachedAt, stopped, cachedAt, no), "negative Park is not positive evidence");
-        require(!OctaneEvidence.freshPark(cachedAt + 500, stopped, cachedAt, stopped, cachedAt, yes), "the same cached positive can expire before confirmation");
-        require(!OctaneEvidence.freshPark(cachedAt - 1, stopped, cachedAt, stopped, cachedAt, yes), "reject a future poll");
-        require(!OctaneEvidence.freshPark(cachedAt + 1, stopped, cachedAt + 1, stopped, cachedAt, yes), "do not combine different HSCAN rounds");
-        require(!OctaneEvidence.freshPark(cachedAt + 1, moving, cachedAt, stopped, cachedAt, yes), "a new moving frame can tie at the same clock tick");
-        require(!OctaneEvidence.freshPark(cachedAt + 1, moving, cachedAt, moving, cachedAt, yes), "Park indication cannot override moving speed");
-        require(!OctaneEvidence.freshPark(cachedAt + 1, conflicting, cachedAt, conflicting, cachedAt, yes), "Park indication cannot override a contradictory selector");
     }
 
     private static void modeAndCalibrationAreBoundedUserNotes() {

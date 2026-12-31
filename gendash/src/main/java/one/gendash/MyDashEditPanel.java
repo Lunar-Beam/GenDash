@@ -36,7 +36,7 @@ final class MyDashEditPanel extends LinearLayout {
     }
 
     private final DashStyle style;
-    private final MyDashEditor.ParkCheck current;
+    private final MyDashEditor.Gate current;
     private final Frame frame;
     private final int index;
     private final ScrollView scroll;
@@ -50,7 +50,7 @@ final class MyDashEditPanel extends LinearLayout {
     private MyDashLayout working;
 
     MyDashEditPanel(Context context, DashStyle style, DashboardUnits units, MyDashLayout base, int index,
-                    MyDashEditor.ParkCheck current, Frame frame) {
+                    MyDashEditor.Gate current, Frame frame) {
         super(context);
         this.style = style;
         this.index = index;

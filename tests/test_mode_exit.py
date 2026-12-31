@@ -1,4 +1,4 @@
-"""Run the real logo action and finish override against a simulated API 19 Activity."""
+"""Run the real drive mode tap and finish override against a simulated API 19 Activity."""
 from pathlib import Path
 import re
 import subprocess
@@ -6,13 +6,13 @@ import tempfile
 
 root = Path(__file__).resolve().parents[1]
 app = (root / 'gendash/src/main/java/one/gendash/GenDashActivity.java').read_text()
-click, = re.findall(r'brand\.setOnClickListener\(v -> (\w+\(\))\);', app)
+click, = re.findall(r'badge\.setOnClickListener\(v -> (\w+\(\))\);', app)
 method = re.findall(r'    @Override public void finish\(\) \{.*?\n    \}', app, re.S)
 assert len(method) <= 1
 assert 'GET_TASKS' not in (root / 'gendash/src/main/AndroidManifest.xml').read_text()
 
 # The denial happens inside Android finishActivity, before normal pause handling.
-# Back on KitKat and a tap on the logo both reach the same finish() method.
+# Back on KitKat and a tap on the drive mode both reach the same finish() method.
 harness = '''
 class Activity {
     int attempts, background, prompts, result;
@@ -33,17 +33,17 @@ class Activity {
     }
 }
 public final class ModeExit extends Activity {
-    void logo() { CLICK; }
+    void badge() { CLICK; }
     OVERRIDE
     public static void main(String[] args) {
         for (int r = 0; r <= 3; r++) for (int route = 0; route <= 1; route++) {
             ModeExit screen = new ModeExit();
             screen.result = r;
-            if (route == 0) screen.logo(); else screen.onBackPressed();
+            if (route == 0) screen.badge(); else screen.onBackPressed();
             if (screen.attempts != 1 || screen.background != (r == 0 ? 0 : 1)
                     || screen.prompts != (r >= 2 ? 1 : 0)) throw new AssertionError("exit result " + r);
         }
-        System.out.println("PASS: normal Exit, denied finish, refused and blocked backgrounding · logo and KitKat Back");
+        System.out.println("PASS: normal Exit, denied finish, refused and blocked backgrounding · drive mode and KitKat Back");
     }
 }
 '''.replace('CLICK', click).replace('OVERRIDE', ''.join(method))

@@ -16,14 +16,15 @@ public final class SimCar {
 
     // Units match what the app shows: km/h, rpm, psi, °C, degrees, g. Load is 0 to 1.
     public final double speed, rpm, boost, load, oil, coolant, steering, lateral, longitudinal;
-    public final boolean park, handbrake, signal, performance;
+    public final boolean park, handbrake, signal, performance, manual;
     public final int mode, gear; // The engaged forward gear, from 1.
 
     private SimCar(Scene scene, double t) {
         signal = scene != Scene.LOST || t % 25 < 12;
         performance = scene != Scene.G70; // A real G70 sent temperatures but no other N Mode packets.
         park = handbrake = scene == Scene.PARKED;
-        mode = scene == Scene.PULL ? 1 : 0; // Sport, Normal.
+        manual = scene == Scene.G70 && t % 40 > 20; // Half the time with the paddles.
+        mode = scene == Scene.G70 && t < 10 ? -1 : scene == Scene.PULL || scene == Scene.G70 ? 1 : 0; // Not announced yet, Sport, Normal.
         speed = speed(scene, t);
         double accel = (speed(scene, t + 0.05) - speed(scene, Math.max(0, t - 0.05))) / (t < 0.05 ? t + 0.05 : 0.1);
         longitudinal = accel / G_KMH_PER_S;
@@ -62,7 +63,8 @@ public final class SimCar {
         return from[1] + (to[1] - from[1]) * (1 - Math.cos(Math.PI * part)) / 2;
     }
 
-    public int selector() { return park ? 0 : 5; } // Raw 0 needs the separate Park signal. 5 is Drive.
+    public int selector() { return park || !performance ? 0 : 5; } // Raw 0 needs the separate Park signal. A real G70 always sends 0.
+    public int lever() { return park ? 0 : manual ? 12 : 5; }
     public int pedal() { return (int) Math.round(load * 200); }
     public int brake() { return longitudinal < -0.05 ? (int) Math.round(-longitudinal * 100) : 0; }
 
@@ -91,7 +93,7 @@ public final class SimCar {
         long[][] messages = {
                 {0x20, Math.round(rpm * 4) << 16}, {0x22, 28 << 3}, {0x26, (long) pressure << 20},
                 {0x30, Math.round((lateral * 9.80665 + 10.23) * 100) | Math.round((longitudinal * 9.80665 + 10.23) * 100) << 13},
-                {0x5e, (long) selector() << 8}, {0x5f, (park ? 0L : gear) << 8}};
+                {0x5e, (long) lever() << 8}, {0x5f, (park ? 0L : gear) << 8}};
         int at = header.length;
         for (long[] message : messages) {
             bundle[at++] = (byte) message[0];

@@ -8,7 +8,7 @@ work="$(mktemp -d build/test.XXXXXX)"
 trap 'rm -rf -- "$work"' EXIT
 src=gendash/src/main/java/one/gendash
 suites=(LivePollPaceTest PerformanceTelemetryTest GenDashSettingsTest CustomLookTest RpmRedlineTest GenDashLogTest GForceTest CarValuesTest AccelerationTimerTest
-        DashboardLayoutTest RunReviewTest BoostReferenceTest SignalHealthTest FeedHealthTest PassengerTest VolunteerHealthTest DeepInventoryTest AdvancedV9Test AdvancedV8Test AdvancedV7Test AdvancedV6Test AdvancedV5Test AdvancedV4Test AdvancedV3Test AdvancedV2Test TemperatureSamplesTest
+        DashboardLayoutTest RunReviewTest BoostReferenceTest SignalHealthTest FeedHealthTest VolunteerHealthTest DeepInventoryTest AdvancedV9Test AdvancedV8Test AdvancedV7Test AdvancedV6Test AdvancedV5Test AdvancedV4Test AdvancedV3Test AdvancedV2Test TemperatureSamplesTest
         FactoryGetterTest SignalRecorderTest ParkingBrakeLampTest ShiftLightTest ShiftPatternTest ConfirmedSelectorTest DctSelectorPreviewTest GearFeedbackTest ManualGearCaptureTest
         GearUsbExportTest SupportAttachmentsTest LiveGraphWindowTest GraphViewportTest OctaneEvidenceTest ShiftLabTest
         GarageProfilesTest MyDashLayoutTest MyDashDraftTest MyDashDataTest SteeringVisualTest LookCodeTest DashPresetTest AdvancedLogTest DriveModeLinkTest RadioSnapshotTest RpmTributeTest DashboardPagesTest SimCarTest)

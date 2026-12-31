@@ -23,9 +23,9 @@ Each message arrives about 11 times a second. Bits count from the lowest bit of 
 | `22` | EMS14 | Outside air: bits 3–7 × 10.73 + 458.98 mmHg |
 | `26` | EMS19 | Boost, absolute: bits 20–31 × 1.322 hPa |
 | `30` | ESP12 | Side G: bits 0–10. Forward G: bits 13–23. Both × 0.01 − 10.23 m/s² |
-| `5E` | TCU11 | Lever: bits 8–11. 0 P, 5 D, 6 N, 7 R |
+| `5E` | TCU11 | Lever: bits 8–11. 0 P, 5 D, 6 N, 7 R, 12 D while shifting with the paddles |
 | `5F` | TCU12 | Engaged gear: bits 8–11. 14 is reverse |
 
-RPM, brake pressure and every lever position matched the factory readings in a recording made at a standstill. Boost under load and the direction of both G axes still need a recorded drive. EMS11 also has engine torque, but only as a percentage. The message with its scale in N·m does not reach the radio.
+RPM, brake pressure and every lever position matched the factory readings in a recording made at a standstill. A recorded drive confirmed gears 1 to 6 with the paddles, and the driver confirmed them in D. Side G is positive in a left turn, and forward G is positive when speeding up. EMS11 also has engine torque, but only as a percentage. The message with its scale in N·m does not reach the radio.
 
 The numbers are specific to this car. The layout of each message comes from [opendbc](https://github.com/commaai/opendbc) (`hyundai_2015_ccan.dbc`).

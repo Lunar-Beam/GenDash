@@ -7,21 +7,21 @@ app = (root / 'GenDashActivity.java').read_text()
 header = app.split('private LinearLayout dashboardHeader(', 1)[1].split('return strip;', 1)[0]
 assert 'engine.followDriveMode(true)' in app, 'mode tracking not permanent'
 assert 'DriveModeLink.BADGE' not in app and 'modeBadgeEnabled' not in app, 'stale saved switch can hide mode'
-assert 'modeBrand = brand;' in header and 'updateModeBadge();' in header
-assert 'getBoolean(DASHBOARD_BUTTONS_HIDDEN, false)' in app, 'page buttons show by default'
-assert 'getBoolean(MODE_CLOCK, true)' in app, 'paired clock must be the default'
-assert 'putBoolean(MODE_CLOCK, clockBesideMode)' in app, 'respect an explicit placement choice'
+assert 'modeBadge = badge;' in header and 'updateModeBadge();' in header
+assert 'Emblem' not in app, 'no logo in the top bar'
+assert re.search(r'dashboardRow\(badge, inlineTabs \? tabs : null, clock,', header), 'mode, page buttons, clock'
+assert 'dashboard.buttons.hidden' not in app and 'driveModeClock' not in app, 'an old top bar choice can hide or move something'
 assert 'Theme by drive mode' not in app and 'Drive Mode Themes' not in app, 'one theme leaves nothing to switch by mode'
-assert '"Customization"' in app and '"Clock & Top Bar"' in app, 'missing customization hub'
-assert '"Clock beside mode"' in app
-assert '"Show page buttons"' in app and 'Dashboard buttons: Hidden' not in app
+assert '"Customization"' in app and '"Clock & Top Bar"' not in app
 assert 'My Dash tab: ' not in app and '"Profiles & Sharing"' not in app
 assert 'Show drive mode:' not in app and 'SettingsGear' in header
 index = app.split('private void showSettingsIndex(', 1)[1].split('private void showCustomization(', 1)
 assert re.findall(r'groupTile\(grid, Icon\.\w+, SettingsGroup\.(\w+)\)', index[0]) == [
     'CUSTOM', 'GARAGE', 'SHIFT', 'LOGS', 'DIAGNOSTICS', 'GENERAL']
 custom = index[1].split('private void showAssignedSettingsNote', 1)[0]
-assert custom.count('groupRow(body,') + custom.count('layoutChoice(') == 7
+assert custom.count('groupRow(body,') + custom.count('layoutChoice(') == 5
+for page in ['SIGNAL_RECORDER', 'ENGINE_CHECK', 'LAYOUT', 'PAGES', 'GARAGE', 'LOOK_SHARE', 'SHIFT_LIGHT']:
+    assert app.count(f'move(Page.{page})') == 1, f'{page} must have one place in the menus'
 assert 'openSettingsGroup(settingsGroup.parent)' in app
 assert 'new Switch(' in (root / 'SettingsTiles.java').read_text()
 assert 'HeaderArtwork.ParkingBrake' in app, 'missing shared mechanical parking-brake lamp'
@@ -31,7 +31,7 @@ assert 'getEPBStatus' not in (root / 'FactoryTelemetryFeed.java').read_text()
 assert 'getEPBStatus' not in (root / 'ParkingBrakeLamp.java').read_text()
 for path in ['GenDashActivity.java', 'DashboardTheme.java']:
     assert not re.search(r'"[^"\n]*\bPerformance\b', (root / path).read_text()), path
-print('PASS: six Settings sections, seven customization choices, permanent mode badge, no old wordmark, swipe-first navigation, paired clock by default, one theme.')
+print('PASS: six Settings sections, five customization choices, permanent mode badge, no logo, one theme.')
 
 # Check visible strings, including labels drawn on Canvas and spoken descriptions.
 notices = re.compile(r'\b(?:(?:un)?calibrated|scale (?:un)?verified|not a percentage)\b', re.I)

@@ -33,13 +33,11 @@ final class GaragePanel extends LinearLayout {
     private final LinearLayout list;
     private GarageProfiles profiles;
     private AlertDialog dialog;
-    private boolean moving, assigning;
 
-    GaragePanel(Context context, DashStyle style, GarageProfiles profiles, boolean moving, Actions actions) {
+    GaragePanel(Context context, DashStyle style, GarageProfiles profiles, Actions actions) {
         super(context);
         this.style = style;
         this.profiles = profiles;
-        this.moving = moving;
         this.actions = actions;
         setOrientation(VERTICAL);
 
@@ -70,18 +68,10 @@ final class GaragePanel extends LinearLayout {
 
     private TextView caption(String message) { return style.label(message, 15, style.theme.dim); }
 
-    // Only loading an existing setup and choosing tab assignments stay available in motion.
-    void setMoving(boolean next) {
-        if (moving == next) return;
-        moving = next;
-        if (moving && !assigning) dismiss();
-        refresh();
-    }
-
     private void refresh() {
         List<Profile> entries = profiles.profiles();
         count.setText("Saved profiles · " + entries.size() + " / " + GarageProfiles.MAX_PROFILES);
-        setEnabled(save, !moving && entries.size() < GarageProfiles.MAX_PROFILES);
+        setEnabled(save, entries.size() < GarageProfiles.MAX_PROFILES);
         updateTabButton(street, false, !entries.isEmpty());
         updateTabButton(track, true, !entries.isEmpty());
         list.removeAllViews();
@@ -114,7 +104,6 @@ final class GaragePanel extends LinearLayout {
         });
         load.setContentDescription("Load " + profile.name + " now");
         Button manage = style.button("Manage", view -> manage(profile));
-        setEnabled(manage, !moving);
         manage.setContentDescription("Manage " + profile.name);
         style.share(row, load, 1, 0, -2);
         style.share(row, manage, 1, 6, -2);
@@ -140,11 +129,9 @@ final class GaragePanel extends LinearLayout {
             dismiss();
             change(profiles.assign(isTrack, item == 0 ? null : entries.get(item - 1).name));
         }).setNegativeButton("Cancel", null).create());
-        assigning = true;
     }
 
     private void manage(Profile profile) {
-        if (moving) return;
         String[] choices = {"Update from current setup", "Rename", "Remove profile"};
         show(builder().setTitle(profile.name).setItems(choices, (window, item) -> {
             if (dialog != window) return;
@@ -165,7 +152,6 @@ final class GaragePanel extends LinearLayout {
     }
 
     private void editName(Profile profile) {
-        if (moving) return;
         boolean creating = profile == null;
         AlertDialog.Builder builder = builder();
         EditText input = new EditText(builder.getContext());
@@ -240,7 +226,7 @@ final class GaragePanel extends LinearLayout {
         dismiss();
         dialog = next;
         next.setOnDismissListener(window -> {
-            if (dialog == window) { dialog = null; assigning = false; }
+            if (dialog == window) dialog = null;
         });
         next.show();
         style.dress(next);
@@ -249,7 +235,6 @@ final class GaragePanel extends LinearLayout {
     void dismiss() {
         AlertDialog open = dialog;
         dialog = null;
-        assigning = false;
         if (open != null) open.dismiss();
     }
 

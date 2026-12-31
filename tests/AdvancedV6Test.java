@@ -37,7 +37,6 @@ public final class AdvancedV6Test {
         log.gear(300101, gear(41)); // Retain the earlier 6MT candidate window.
         feedback.stop(300123, GearFeedback.End.USER);
         String text = feedback.text();
-        require(AdvancedLog.manualReport(text), "review can recover the manual rule from private storage");
         has(text, "transmission_note=manual_owner_confirmed"); has(text, "manual_b4_samples=3");
         has(text, "manual_b4_distinct=1"); has(text, "manual_b4_rows=2");
         has(text, "manual_b4,1,41,77"); has(text, "manual_b4,30,41,77");

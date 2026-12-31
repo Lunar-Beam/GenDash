@@ -34,7 +34,7 @@ final class SimCarTest {
                 near(own.get(Metric.BOOST), car.boost, car.boost < 0.85 ? 0.85 : 0.05, at + " message boost");
                 near(own.get(Metric.G_LATERAL), car.lateral, 0.001, at + " message lateral");
                 near(own.get(Metric.G_LONGITUDINAL), car.longitudinal, 0.001, at + " message longitudinal");
-                require(messages.lever(5) == car.selector() && messages.gear(5) == (car.park ? 0 : car.gear), at + " message gear");
+                require(messages.lever(5) == (car.park ? 0 : 5) && messages.manual(5) == car.manual && messages.gear(5) == (car.park ? 0 : car.gear), at + " message gear");
                 require(PerformanceTelemetry.isSpeedSample((float) car.speed) && car.rpm < 6500, at + " range");
             }
         }

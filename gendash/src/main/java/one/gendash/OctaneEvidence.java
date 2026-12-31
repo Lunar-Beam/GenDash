@@ -99,14 +99,6 @@ final class OctaneEvidence {
         }
     }
 
-    static boolean freshPark(long now, Frame delivered, long deliveredAt, Frame polled, long pollAt, FactoryGetter.Sample park) {
-        // The normal HSCAN publication supplies the same immutable frame to the Activity and details cache.
-        return delivered == polled && deliveredAt == pollAt && recent(now, pollAt)
-                && park.status == FactoryGetter.Status.VALUE && park.raw == 1
-                && polled.get(Metric.GEAR_SELECTOR) == 0
-                && PerformanceTelemetry.canConfirmPark(polled.get(Metric.SPEED), Float.NaN);
-    }
-
     static String inventory(ClassLoader loader) {
         StringBuilder out = new StringBuilder();
         for (String[] api : APIS) out.append(api[0]).append('=').append(inspectApi(loader, api[1])).append('\n');

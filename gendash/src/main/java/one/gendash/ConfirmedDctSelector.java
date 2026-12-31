@@ -22,8 +22,10 @@ final class ConfirmedDctSelector {
 
         String dctCaption() { return "Gear"; }
 
-        /** D3 instead of D while the gearbox reports third gear. */
-        Readout inGear(int gear) { return this == DRIVE && gear >= 1 && gear <= 8 ? values()[D1.ordinal() + gear - 1] : this; }
+        /** D3 instead of D while the gearbox reports third gear, or M3 with the paddles. */
+        Readout inGear(int gear, boolean manual) {
+            return this == DRIVE && gear >= 1 && gear <= 8 ? values()[(manual ? M1 : D1).ordinal() + gear - 1] : this;
+        }
 
         static Readout position(float value) {
             if (value == 0) return PARK;

@@ -11,11 +11,8 @@ import one.gendash.ShiftPattern.Cue;
 
 /** Native cue replay using a private clock and synthetic RPM. Never updates the feed or logs. */
 final class ShiftPreview extends LinearLayout {
-    interface ParkGate { boolean allowed(); }
-    private static final String START = "Play parked preview";
+    private static final String START = "Play preview";
     private static final String IDLE = "Simulation";
-    private static final String NEED_PARK = "The preview needs zero speed and factory Park.";
-    private final ParkGate park;
     private final ShiftLamp lamp;
     private final ShiftAccent accent;
     private final TextView value, status;
@@ -28,7 +25,6 @@ final class ShiftPreview extends LinearLayout {
     private final Runnable frame = new Runnable() {
         @Override public void run() {
             if (started < 0) return;
-            if (!park.allowed()) { losePark(); return; }
             long now = SystemClock.elapsedRealtime();
             float rpm = ShiftPattern.previewRpm(lab, now - started);
             if (Float.isNaN(rpm)) { stop(); return; }
@@ -48,9 +44,8 @@ final class ShiftPreview extends LinearLayout {
         }
     };
 
-    ShiftPreview(Context context, DashStyle style, ShiftLab initial, ParkGate park) {
+    ShiftPreview(Context context, DashStyle style, ShiftLab initial) {
         super(context);
-        this.park = park;
         setOrientation(VERTICAL);
         LinearLayout row = style.row();
         row.setPadding(style.dp(12), style.dp(9), style.dp(12), style.dp(9));
@@ -70,7 +65,6 @@ final class ShiftPreview extends LinearLayout {
 
     private void toggle() {
         if (started >= 0) { stop(); return; }
-        if (!park.allowed()) { status.setText(NEED_PARK); return; }
         started = SystemClock.elapsedRealtime();
         button.setText("Stop preview");
         status.setText("SIMULATION · Below Get ready");
@@ -96,12 +90,6 @@ final class ShiftPreview extends LinearLayout {
         accent.show(Cue.NORMAL);
         status.setText(IDLE);
         button.setText(START);
-    }
-
-    void losePark() {
-        if (started < 0) return;
-        stop();
-        status.setText(NEED_PARK);
     }
 
     @Override protected void onDetachedFromWindow() {

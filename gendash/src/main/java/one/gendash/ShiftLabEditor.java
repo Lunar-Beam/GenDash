@@ -34,15 +34,15 @@ final class ShiftLabEditor extends LinearLayout {
     private ShiftLab draft;
     private boolean syncing;
 
-    ShiftLabEditor(Context context, DashStyle style, ShiftLab initial, boolean narrow, ShiftPreview.ParkGate park,
+    ShiftLabEditor(Context context, DashStyle style, ShiftLab initial, boolean narrow,
                    Picker picker, Save save, Runnable cancel) {
         super(context);
         draft = initial;
         setOrientation(VERTICAL);
 
         LinearLayout meter = style.panel(10);
-        style.below(meter, style.title("Parked preview", 17), 0, -2);
-        preview = new ShiftPreview(context, style, draft, park);
+        style.below(meter, style.title("Preview", 17), 0, -2);
+        preview = new ShiftPreview(context, style, draft);
         style.below(meter, preview, 0, -2);
         style.below(this, meter, 0, -2);
 
@@ -90,8 +90,6 @@ final class ShiftLabEditor extends LinearLayout {
     }
 
     void stopPreview() { preview.stop(); }
-
-    void losePreviewPark() { preview.losePark(); }
 
     private void choose(Picker picker, String title, String[] labels, int checked, Select listener) {
         stopPreview();

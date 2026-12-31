@@ -4,154 +4,35 @@ import unittest
 
 java = Path(__file__).resolve().parents[1] / 'gendash/src/main/java/one/gendash'
 activity = (java / 'GenDashActivity.java').read_text()
-display = activity.split('private void present() {')[1].split('private DriveModeLink.Mode dashboardMode()')[0]
+display = activity.split('private void present() {')[1].split('private DriveModeLink.Mode lastMode()')[0]
 
 
 class CanvasIntegration(unittest.TestCase):
-    def test_current_frame_feeds_live_canvas_and_parked_preview(self):
+    def test_current_frame_feeds_live_canvas_and_editor(self):
         self.assertIn('myDashView.show(myDashData)', display)
         self.assertIn('myDashEditor.show(myDashData)', display)
         self.assertIn('freshMyDashPoll(now)', display)
         self.assertEqual(display.count('engine.dashboard('), 1)
         self.assertIn('myDashData.disconnect();', activity)
-        self.assertIn('if (!continuousPark || lastLabParkAt < 0) discardParkedWork();', activity)
 
-    def test_editing_needs_park_and_ignores_the_handbrake(self):
-        feed = (java / 'FactoryTelemetryFeed.java').read_text()
-        self.assertNotIn('bindHandbrake', feed)
-        self.assertNotIn('getEPBStatus', feed)
-        self.assertIn('if (!continuousEdit) pauseMyDash();', activity)
-        self.assertIn('myDashView != null && myDashEditingAllowed(', activity)
-        self.assertIn('pausedMyDash.saved != myCanvas || !myDashEditingAllowed(', activity)
-        self.assertIn('if (page == Page.MY_DASH_EDIT && !myDashEditingAllowed(now)', display)
-        self.assertIn('dashboardScroll != null && !myDashEditingAllowed(now)', display)
-        gate = activity.split('private boolean myDashEditingAllowed(long now) {')[1].split('\n    }', 1)[0]
-        for check in ('myDashStop(now)', 'labParked(now)'):
-            self.assertIn(check, gate)
-        self.assertNotIn('handbrake', activity.lower().replace('handbrake set', ''))
+    def test_nothing_is_locked_while_driving(self):
+        for path in java.glob('*.java'):
+            for text in path.read_text().split('"')[1::2]:
+                self.assertNotRegex(text, r'(?i)park safely|safely park|when parked|park (before|to) |factory park\.', path.name)
+        self.assertNotIn('gearLastMoving', activity)
+        for name in ('canEditMyDash', 'toggleSignalRecorder', 'canUseSavedFiles', 'gearControlsAllowed', 'canSetTributeStyle'):
+            body = activity.split(' ' + name + '(', 1)[1].split('\n    }', 1)[0]
+            self.assertNotIn('Park', body)
+            self.assertNotIn('Metric.SPEED', body)
 
-    def test_live_edit_eligibility_matrix(self):
-        """Exercise the production gate, including the real Park and raw-speed checks."""
-        import os
-        import subprocess
-        import tempfile
-
-        def method(name):
-            line, = [line for line in activity.splitlines() if line.startswith('    private ')
-                     and ' ' + name + '(long now) {' in line]
-            return line + activity.split(line, 1)[1].split('\n    }', 1)[0] + '\n    }'
-
-        methods = [method(name) for name in ('myDashEditingAllowed', 'myDashStop', 'freshMyDashPoll',
-                                              'labParked', 'labParkedAt', 'factoryParkObservedAt')]
-        for signature in ('private long dctParkFromCurrentPoll(',):
-            methods.append(signature + activity.split(signature, 1)[1].split('\n    }', 1)[0] + '\n    }')
-        probe = r'''
-package one.gendash;
-import one.gendash.PerformanceTelemetry.Frame;
-import one.gendash.PerformanceTelemetry.Metric;
-import one.gendash.FactoryGetter.Sample;
-import one.gendash.FactoryGetter.Status;
-public final class EditCheck {
-    static final class FactoryTelemetryFeed {
-        enum Status { LIVE, WAITING }
-        static final class SelectorBatteryDetails {
-            Frame frame;
-            long observedAt = 1000;
-            Sample selector, park;
-        }
-        SelectorBatteryDetails details = new SelectorBatteryDetails();
-        SelectorBatteryDetails selectorBatteryDetails(long now) { return details; }
-    }
-    final FactoryTelemetryFeed car = new FactoryTelemetryFeed();
-    final EditCheck engine = this;
-    FactoryTelemetryFeed.Status carStatus = FactoryTelemetryFeed.Status.LIVE;
-    boolean foreground = true, gearLastMoving;
-    Frame hscan;
-    long factorySpeedAt = 1000, gearSpeedAt = 1000;
-    int signal;
-    public int value() { return signal; }
-    Sample raw(int value) {
-        signal = value;
-        return FactoryGetter.bind(EditCheck.class, "value", false).read(this, factorySpeedAt);
-    }
-    void poll(float speed, int selector, int park) {
-        car.details.selector = raw(selector);
-        car.details.park = raw(park);
-        java.util.EnumMap<PerformanceTelemetry.FactoryChannel, Float> inputs =
-                new java.util.EnumMap<>(PerformanceTelemetry.FactoryChannel.class);
-        inputs.put(PerformanceTelemetry.FactoryChannel.SELECTOR, (float) selector);
-        hscan = car.details.frame = PerformanceTelemetry.factoryReadings(speed, inputs, park);
-    }
-    void expect(boolean yes, String reason) {
-        if (myDashEditingAllowed(1499) != yes) throw new AssertionError(reason);
-    }
-    void run() {
-        for (float v : new float[]{-1, .01f, .5f, 1, 40, Float.NaN, Float.POSITIVE_INFINITY}) {
-            poll(v, 0, 1); expect(false, "bad speed " + v);
-        }
-        for (int range : new int[]{1, 2, 3, 5, 6, 7, 8}) {
-            poll(0, range, 0); expect(false, "range " + range);
-        }
-        poll(0, 0, 0); expect(false, "not in Park");
-        poll(0, 0, 1); expect(true, "paired poll at 499 ms");
-        if (myDashEditingAllowed(1500) || myDashEditingAllowed(999)) throw new AssertionError("receipt age");
-        foreground = false; expect(false, "background"); foreground = true;
-        carStatus = FactoryTelemetryFeed.Status.WAITING; expect(false, "not live");
-        carStatus = FactoryTelemetryFeed.Status.LIVE;
-        gearSpeedAt++; expect(false, "older speed"); gearSpeedAt--;
-        car.details.observedAt--; expect(false, "mixed polls"); car.details.observedAt++;
-        car.details.frame = PerformanceTelemetry.vehicleUnavailable(); expect(false, "different frame");
-        poll(0, 0, 1);
-        car.details.park = Sample.only(Status.NOT_EXPOSED); expect(false, "no Park signal");
-    }
-    public static void main(String[] args) { new EditCheck().run(); }
-''' + '\n'.join(methods) + '\n}\n'
-        build = Path(__file__).resolve().parents[1] / 'build'
-        build.mkdir(exist_ok=True)
-        jdk = Path(os.environ['JAVA_HOME']) / 'bin' if os.environ.get('JAVA_HOME') else Path('.')
-        with tempfile.TemporaryDirectory(dir=build) as directory:
-            path = Path(directory) / 'EditCheck.java'
-            path.write_text(probe)
-            subprocess.check_call([str(jdk / 'javac'), '--release', '8', '-proc:none', '-d', directory,
-                                   '-sourcepath', str(java.parents[1]), str(path)])
-            subprocess.check_call([str(jdk / 'java'), '-cp', directory, 'one.gendash.EditCheck'])
-
-    def test_park_lapse_suspends_completed_work_before_detaching_editor(self):
+    def test_editor_rebuild_keeps_the_draft(self):
         editor = (java / 'MyDashEditor.java').read_text()
-        pause = activity.split('private boolean pauseMyDash() {', 1)[1].split('\n    }', 1)[0]
-        self.assertIn('if (!continuousPark || lastLabParkAt < 0) discardParkedWork();', activity)
-        self.assertIn('DctSelectorPreview.freshAt(lastMyDashEditAt,', activity)
-        self.assertIn('if (!continuousEdit) pauseMyDash();', activity)
-        self.assertLess(pause.index('hideMyDashRecovery();'), pause.index('if (page != Page.MY_DASH_EDIT)'))
-        self.assertLess(pause.index('myDashEditor.snapshot()'), pause.index('move(Page.DASH);'))
-        self.assertIn('draft.recoverableFor(myCanvas)', pause)
         self.assertIn('new MyDashDraft(saved, draft, selected, history)', editor)
         self.assertIn('resume.copyHistory()', editor)
-        self.assertNotIn('preferences', pause)
-        self.assertIn('!myDashEditingAllowed(now) && pauseMyDash()) return;', display)
-        self.assertIn('if (!labParked(now)) discardParkedWork();', display)
-        self.assertIn('updateMyDashRecovery();', display)
+        self.assertIn('myDashDraft = myDashEditor.snapshot();', activity)
         create = activity.split('private MyDashEditor createMyDashEditor() {', 1)[1].split('\n    }', 1)[0]
-        gate, save = create.split('MyDashEditor editor = ', 1)
-        self.assertIn('myDashEditingAllowed(SystemClock.elapsedRealtime())', gate)
-        self.assertIn('pauseMyDash();', gate)  # A button can discover expiry before a frame.
-        self.assertLess(save.index('if (!allowed.allowed()) return;'), save.index('myCanvas = next;'))
-        self.assertIn('pausedMyDash = null;', save)
-
-    def test_recovery_controls_are_scoped_to_one_focused_park_interval(self):
-        for handler in ('void onWindowFocusChanged(boolean hasFocus)', 'private void render()'):
-            self.assertIn('hideMyDashRecovery();', activity.split(handler, 1)[1].split('\n    }', 1)[0])
-        for handler in ('void onPause()', 'void readDisplaySettings()', 'void applySharedPreset(DashPreset preset)'):
-            self.assertIn('clearMyDashDraft();', activity.split(handler, 1)[1].split('\n    }', 1)[0])
-        hold = activity.split('private void openMyDashEditor() {', 1)[1].split('\n    }', 1)[0]
-        self.assertIn('pausedMyDash == null && canEditMyDash()', hold)
-        recovery = activity.split('private boolean recoveryAllowed() {', 1)[1].split('private boolean freshMyDashPoll(', 1)[0]
-        for guard in ('pausedMyDash.saved == myCanvas', 'hasWindowFocus()', 'canEditMyDash()',
-                      'event.getDownTime()', 'row != myDashRecovery', 'view != myDashView', 'draft != pausedMyDash'):
-            self.assertIn(guard, recovery)
-        self.assertNotIn('preferences', recovery)
-        self.assertEqual(recovery.count('move(Page.MY_DASH_EDIT)'), 1)
-        self.assertIn('if (resume) move(Page.MY_DASH_EDIT);', recovery)
+        self.assertLess(create.index('if (!allowed.allowed()) return;'), create.index('myCanvas = next;'))
+        self.assertIn('myDashDraft = null;', create)
 
     def test_one_automatic_selector_before_canvas_and_editor(self):
         self.assertEqual(display.count('engine.dctPreview('), 1)

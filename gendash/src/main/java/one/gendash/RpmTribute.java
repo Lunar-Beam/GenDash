@@ -11,9 +11,8 @@ final class RpmTribute {
         THREE("3 s", 3000), FIVE("5 s", 5000);
 
         final String label;
-        private final int ms;
+        final int ms;
         Duration(String label, int ms) { this.label = label; this.ms = ms; }
-        int millis(boolean parked) { return parked ? ms : Math.min(ms, DISPLAY_MS); }
         static Duration restore(String name) {
             for (Duration value : values()) if (value.name().equals(name)) return value;
             return STANDARD;

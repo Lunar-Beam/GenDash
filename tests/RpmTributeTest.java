@@ -20,8 +20,7 @@ public final class RpmTributeTest {
         check(RpmTribute.Duration.values().length == times.length);
         for (RpmTribute.Duration d : RpmTribute.Duration.values()) {
             check(RpmTribute.Duration.restore(d.name()) == d);
-            check(d.millis(true) == times[d.ordinal()]);
-            check(d.millis(false) == Math.min(times[d.ordinal()], 1500));
+            check(d.ms == times[d.ordinal()]);
         }
         check(RpmTribute.pulseColor(0) == 0xa6ffac18);
         check(RpmTribute.pulseColor(600) == 0xa6ff2c18);

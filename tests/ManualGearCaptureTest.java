@@ -35,7 +35,6 @@ final class ManualGearCaptureTest {
         limitsClearTheActiveScope();
         pauseTrimsAFullBufferBeforeUiTick();
         sharesOnePrivateReportAndExportsExactBytes();
-        requiresFreshStoppedSpeed();
         System.out.println("PASS: 6MT v2 time alignment and freshness, exact B4 gates, five-minute bounds, summaries, and v1/v2 private recovery and USB bytes.");
     }
 
@@ -226,16 +225,6 @@ final class ManualGearCaptureTest {
         require(cap.text().contains("\nduration_ms=200\nstop=background\ncallbacks=8191\nrows=1\n")
                         && cap.text().endsWith(ManualGearCapture.COLUMNS + "gear,1,41,0,,,,\n"),
                 "pause cuts an already full buffer without counting the speculative same-tick receipt");
-    }
-
-    private static void requiresFreshStoppedSpeed() {
-        require(GearFeedback.manualTestStopped(0, START, START + 499) && GearFeedback.manualTestStopped(0.5f, START, START),
-                "use a fresh stopped-speed observation without selector or Park");
-        require(!GearFeedback.manualTestStopped(0, START, START + 500) && !GearFeedback.manualTestStopped(0, START + 1, START)
-                        && !GearFeedback.manualTestStopped(0, -1, START) && !GearFeedback.manualTestStopped(Float.NaN, START, START)
-                        && !GearFeedback.manualTestStopped(Float.POSITIVE_INFINITY, START, START)
-                        && !GearFeedback.manualTestStopped(-1, START, START) && !GearFeedback.manualTestStopped(0.501f, START, START),
-                "unavailable, future, expired or moving factory speed must not allow the manual test");
     }
 
     private static void requireFeed(ManualGearCapture log, long now, Feed feed, int code) {

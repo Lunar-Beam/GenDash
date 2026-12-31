@@ -41,9 +41,18 @@ final class CarValuesTest {
         near(boosted.get(Metric.G_LATERAL), 1, .001, "left turn");
         near(boosted.get(Metric.G_LONGITUDINAL), .5, .001, "acceleration");
         require(car.lever(2001) == 5 && car.gear(2001) == 3, "third gear in Drive");
-        require(ConfirmedDctSelector.Readout.DRIVE.inGear(3).label.equals("D3")
-                && ConfirmedDctSelector.Readout.DRIVE.inGear(0).label.equals("D")
-                && ConfirmedDctSelector.Readout.PARK.inGear(3).label.equals("P"), "the gear joins D only");
+        require(ConfirmedDctSelector.Readout.DRIVE.inGear(3, false).label.equals("D3")
+                && ConfirmedDctSelector.Readout.DRIVE.inGear(0, false).label.equals("D")
+                && ConfirmedDctSelector.Readout.PARK.inGear(3, false).label.equals("P"), "the gear joins D only");
+
+        require(!car.manual(2001), "Drive shifts by itself");
+
+        // Recorded on a drive while shifting with the paddles.
+        byte[] paddles = bundle("5e08004c80ff60482105 5f08ff943f00ff4c2170");
+        car.accept(paddles, paddles.length, 2002);
+        require(car.lever(2002) == 5 && car.manual(2002) && car.gear(2002) == 4, "the paddles keep the lever in Drive");
+        require(ConfirmedDctSelector.Readout.DRIVE.inGear(4, true).label.equals("M4"), "a paddle gear");
+        require(!car.manual(3002), "an old message is not a paddle shift");
 
         byte[] reverse = bundle("5e08004780ff6298098c 5f08fffe0000ff9c0900");
         car.accept(reverse, reverse.length, 2002);

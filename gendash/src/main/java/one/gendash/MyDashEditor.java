@@ -23,21 +23,21 @@ import one.gendash.MyDashLayout.Preset;
 import one.gendash.MyDashLayout.Slot;
 import one.gendash.MyDashLayout.Tile;
 
-/** Park-gated draft. Only Save hands a layout back to the owning page. */
+/** A draft. Only Save hands a layout back to the owning page. */
 final class MyDashEditor extends LinearLayout {
-    interface ParkCheck { boolean allowed(); }
+    interface Gate { boolean allowed(); }
     interface Save { void accept(MyDashLayout layout); }
     private interface Choice { void pick(int index); }
 
     private static final String DRAFT = "Not saved";
-    private static final String BLOCKED = "Park to edit My Dash. Draft not saved.";
+    private static final String BLOCKED = "Editing stopped. Draft not saved.";
     private static final String NO_MOVE = "No room there. Try a different spot or swap gauges.";
     private static final Gauge[] GAUGES = Gauge.shown();
     private static final Adjust[] STEPS = Adjust.values();
 
     private final DashStyle style;
     private final DashboardUnits units;
-    private final ParkCheck park;
+    private final Gate gate;
     private final Runnable resetPeaks;
     private final MyDashView canvas;
     private final int slop;
@@ -56,21 +56,21 @@ final class MyDashEditor extends LinearLayout {
     private boolean dismissed;
 
     MyDashEditor(Context context, DashStyle style, DashboardUnits units, MyDashLayout layout,
-                 ParkCheck park, Save save, Runnable cancel) {
-        this(context, style, units, layout, park, save, cancel, null);
+                 Gate gate, Save save, Runnable cancel) {
+        this(context, style, units, layout, gate, save, cancel, null);
     }
 
     MyDashEditor(Context context, DashStyle style, DashboardUnits units, MyDashLayout layout,
-                 ParkCheck park, Save save, Runnable cancel, Runnable resetPeaks) {
-        this(context, style, units, layout, park, save, cancel, resetPeaks, null);
+                 Gate gate, Save save, Runnable cancel, Runnable resetPeaks) {
+        this(context, style, units, layout, gate, save, cancel, resetPeaks, null);
     }
 
     MyDashEditor(Context context, DashStyle style, DashboardUnits units, MyDashLayout layout,
-                 ParkCheck park, Save save, Runnable cancel, Runnable resetPeaks, MyDashDraft resume) {
+                 Gate gate, Save save, Runnable cancel, Runnable resetPeaks, MyDashDraft resume) {
         super(context);
         this.style = style;
         this.units = units;
-        this.park = park;
+        this.gate = gate;
         this.resetPeaks = resetPeaks;
         data = new MyDashData(units);
         saved = layout == null ? MyDashLayout.EMPTY : layout;
@@ -81,7 +81,7 @@ final class MyDashEditor extends LinearLayout {
         setOrientation(VERTICAL);
         setMotionEventSplittingEnabled(false);
         cancelButton = style.button("Cancel", v -> {
-            if (menu != null || !parked()) return;
+            if (menu != null || !open()) return;
             dismiss();
             cancel.run();
         });
@@ -94,7 +94,7 @@ final class MyDashEditor extends LinearLayout {
         add.setTextColor(style.theme.accent);
         saveButton = action("Save My Dash", () -> {
             // Let the owner close us after its final check, including an expiry during Save.
-            if (park.allowed()) save.accept(draft);
+            if (gate.allowed()) save.accept(draft);
         });
 
         status = style.label("",
@@ -171,7 +171,7 @@ final class MyDashEditor extends LinearLayout {
     }
 
     void show(MyDashData frame) {
-        if (!parked()) return;
+        if (!open()) return;
         data = frame == null ? new MyDashData(units) : frame;
         canvas.show(data);
         if (preview != null) preview.show(data);
@@ -185,7 +185,7 @@ final class MyDashEditor extends LinearLayout {
 
     MyDashDraft snapshot() { return new MyDashDraft(saved, draft, selected, history); }
 
-    /** Final for this editor instance, even if a subsequent poll or page is parked again. */
+    /** Final for this editor instance, even if a subsequent poll or page would allow it again. */
     void dismiss() {
         dismissed = true;
         cancelGesture();
@@ -202,15 +202,15 @@ final class MyDashEditor extends LinearLayout {
         super.onWindowFocusChanged(focused);
     }
 
-    private boolean parked() {
+    private boolean open() {
         if (dismissed) return false;
-        if (park != null && park.allowed()) return true;
+        if (gate != null && gate.allowed()) return true;
         dismiss();
         status.setText(BLOCKED);
         return false;
     }
 
-    private boolean ready() { return menu == null && gesture == null && parked(); }
+    private boolean ready() { return menu == null && gesture == null && open(); }
 
     private Button action(String label, Runnable run) {
         return style.button(label, v -> { if (v.isEnabled() && ready()) run.run(); });
@@ -451,7 +451,7 @@ final class MyDashEditor extends LinearLayout {
     }
 
     private boolean owns(DialogInterface dialog, MyDashLayout before) {
-        return menu != null && menu == dialog && menu.isShowing() && draft == before && parked();
+        return menu != null && menu == dialog && menu.isShowing() && draft == before && open();
     }
 
     /** Release the exact window before chaining another chooser or calling the activity. */
@@ -491,7 +491,7 @@ final class MyDashEditor extends LinearLayout {
             return true;
         }
         if (action == MotionEvent.ACTION_MOVE || action == MotionEvent.ACTION_UP) {
-            if (!parked() || gesture != active) return true;
+            if (!open() || gesture != active) return true;
             preview(active, event);
             if (action == MotionEvent.ACTION_UP) {
                 cancelGesture();

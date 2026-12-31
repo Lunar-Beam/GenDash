@@ -9,7 +9,8 @@ class UnifiedLogsTest(unittest.TestCase):
     def test_settings_has_one_support_recorder(self):
         activity = (src / 'GenDashActivity.java').read_text()
         logs = activity.split('private void showLogSettings(', 1)[1].split('private String pageTitle(', 1)[0]
-        self.assertIn('openAdvanced(Page.SETTINGS)', logs)
+        self.assertIn('Page.SIGNAL_RECORDER', logs)
+        self.assertEqual(activity.count('openAdvanced(Page.SETTINGS)'), 1)
         self.assertIn('openLogs()', logs)
         self.assertIn('browseTimedRuns()', logs)
         self.assertEqual(activity.count('gearFeedback.startAdvanced('), 1)
@@ -33,10 +34,8 @@ class UnifiedLogsTest(unittest.TestCase):
     def test_every_report_has_the_same_review_and_export_boundary(self):
         activity = (src / 'GenDashActivity.java').read_text()
         self.assertIn('return page == Page.GEAR_REVIEW;', activity)
-        self.assertIn('ManualGearCapture.isReport(report) || AdvancedLog.manualReport(report)', activity)
         report_guard = activity.split('private boolean reportControlsAllowed(', 1)[1].split('private void openGearReview(', 1)[0]
-        self.assertIn('requireAdvancedSafety', report_guard)
-        self.assertNotIn('gearControlsAllowed()', report_guard)
+        self.assertIn('gearControlsAllowed()', report_guard)
         self.assertIn('gearUsb.saveReport(', activity)
         self.assertNotIn('gearUsb.save(report,', activity)
 

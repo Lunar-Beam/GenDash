@@ -9,11 +9,9 @@ import one.gendash.PerformanceTelemetry.Metric;
 /** A bounded, local, opt-in drive report. No I/O, wall clock, or raw frame storage. */
 final class GearFeedback {
     static final String HEADER = "GenDash gear feedback v1\n";
-    static final String APP_VERSION = "0.5.5";
+    static final String APP_VERSION = "0.5.6";
     static final int DURATION_MINUTES = 20;
     static final long DURATION_MS = 60_000L * DURATION_MINUTES;
-    private static final float TEST_STOPPED_KMH = 0.5f;
-    private static final long TEST_SPEED_AGE_MS = 500;
     private static final long GEAR_STEP_MS = 125;
     private static final long POLL_STEP_MS = 250;
     static final int ROW_LIMIT = (int) (DURATION_MS / GEAR_STEP_MS + DURATION_MS / POLL_STEP_MS);
@@ -157,20 +155,6 @@ final class GearFeedback {
     }
 
     boolean active() { return capturing; }
-    String passengerStatus(long now) {
-        AdvancedLog current;
-        String name;
-        long elapsed;
-        synchronized (this) {
-            if (!capturing) return finished == null ? "No private capture running" : "Private report ready  ·  Review when parked";
-            current = advanced;
-            name = manualTest != null ? "6MT" : octane != null ? "Octane test" : "Gear";
-            elapsed = manualTest != null ? manualTest.elapsedSeconds(now) * 1000L
-                    : Math.max(0, Math.min(now - started, DURATION_MS));
-        }
-        return current == null ? name + "  ·  " + DashTime.elapsed(elapsed) : current.passengerStatus(now);
-    }
-
     synchronized boolean legacyActive() { return capturing && manualTest == null && octane == null && advanced == null; }
     synchronized boolean manualTestActive() { return manualTest != null; }
     synchronized boolean octaneActive() { return octane != null; }
@@ -279,11 +263,6 @@ final class GearFeedback {
         body = new StringBuilder(2048);
         capturing = true;
         return true;
-    }
-
-    static boolean manualTestStopped(float kmh, long observedAt, long now) {
-        return kmh >= 0 && kmh <= TEST_STOPPED_KMH
-                && observedAt >= 0 && observedAt <= now && now - observedAt < TEST_SPEED_AGE_MS;
     }
 
     synchronized boolean startManualTest(String product, String build, long now, int appBuild) {

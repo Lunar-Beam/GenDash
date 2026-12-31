@@ -1,5 +1,14 @@
 # Changelog
 
+## GenDash 0.5.6 · Android build 56
+
+- The gear now shows while you shift with the paddles, such as **M3**. It showed a dash before.
+- The last drive mode stays on screen, also after you restart GenDash.
+- The top bar shows the last drive mode on the left, the clock in the middle and the page buttons halfway between them. The logo is gone, and so is **Clock & Top Bar** in the settings.
+- Nothing needs Park anymore. A passenger can start the signal recorder, edit My Dash, share a look or export files while the car is moving.
+- Each setting has one place in the menus. **Signal recorder** is under Logs, **Octane Learning monitor** under Diagnostics and **Steering graphic** under My Dash. Passenger view is gone, because its parts are in Logs and Diagnostics.
+- GenDash moved to github.com/Lunar-Beam/GenDash.
+
 ## GenDash 0.5.5 · Android build 55
 
 - Power and torque are hidden for now. The G70 sends torque only as a percentage, so they had no real values to show. They are gone from Street, My Dash, Live peaks, units and Signal check.

@@ -4,7 +4,6 @@ import android.app.AlertDialog;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
-import android.os.SystemClock;
 import android.text.Editable;
 import android.text.InputFilter;
 import android.text.InputType;
@@ -18,9 +17,8 @@ import android.widget.TextView;
 
 import java.util.List;
 
-/** Parked clipboard and USB sharing; preview is local and never changes settings without Apply. */
+/** Clipboard and USB sharing; preview is local and never changes settings without Apply. */
 final class LookSharePanel extends LinearLayout {
-    interface ParkCheck { boolean allowed(); }
     interface Apply { void use(DashPreset preset); }
     interface Usb {
         void save(LookSharePanel owner, DashPreset preset);
@@ -29,28 +27,18 @@ final class LookSharePanel extends LinearLayout {
         void confirm(LookSharePanel owner, GearUsbExport.PresetSource source, DashPreset previewed);
     }
 
-    /** UI-owned lease for one USB request. The worker reads only a published same-poll Park timestamp. */
+    /** One USB request. Leaving the page or editing the code cancels it. */
     static final class UsbRequest implements GearUsbExport.SaveGuard {
-        private volatile long parkedAt;
-        private final boolean manualStopped;
-        UsbRequest(long parkedAt) { this(parkedAt, false); }
-        UsbRequest(long parkedAt, boolean manualStopped) { this.parkedAt = parkedAt; this.manualStopped = manualStopped; }
-        void renew(long time) { if (parkedAt >= 0) parkedAt = time; }
-        void cancel() { parkedAt = -1; }
+        private volatile boolean canceled;
+        void cancel() { canceled = true; }
         @Override public void check() throws GearUsbExport.Unavailable {
-            long at = parkedAt, now = SystemClock.elapsedRealtime();
-            boolean valid = manualStopped ? GearFeedback.manualTestStopped(0, at, now)
-                    : at >= 0 && at <= now && now - at < ConfirmedDctSelector.DISPLAY_AGE_MS;
-            if (!valid) throw new GearUsbExport.Unavailable(manualStopped
-                    ? "GenDash can no longer confirm that the car is stopped. USB transfer canceled."
-                    : "The Park signal is unavailable. USB transfer canceled.");
+            if (canceled) throw new GearUsbExport.Unavailable("USB transfer canceled.");
         }
     }
 
     private final DashStyle style;
     private final DashboardUnits units;
     private final int redline;
-    private final ParkCheck park;
     private final Apply apply;
     private final Usb usb;
     private final EditText input;
@@ -58,22 +46,20 @@ final class LookSharePanel extends LinearLayout {
     private final TextView status;
     private DashPreset candidate;
     private AlertDialog usbChooser;
-    // A late USB result cannot restore the draft after any Park lapse, Back, or a manual edit.
+    // A late USB result cannot restore the draft after Back or a manual edit.
     private UsbRequest usbRequest;
 
     LookSharePanel(Context context, DashStyle style, DashboardUnits units, int redline, String ownCode,
-                   MyDashLayout ownCanvas, ParkCheck park, Apply apply, Usb usb) {
+                   MyDashLayout ownCanvas, Apply apply, Usb usb) {
         super(context);
         this.style = style;
         this.units = units;
         this.redline = redline;
-        this.park = park;
         this.apply = apply;
         this.usb = usb;
         setOrientation(VERTICAL);
         ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
         style.below(this, style.button("Copy my look code", view -> {
-            if (!park.allowed()) { statusText("Park safely to copy a code. GenDash must see zero speed and factory Park."); return; }
             if (clipboard == null) { statusText("The clipboard is unavailable."); return; }
             clipboard.setPrimaryClip(ClipData.newPlainText("GenDash look", ownCode));
             statusText("Look code copied.");
@@ -94,7 +80,6 @@ final class LookSharePanel extends LinearLayout {
         style.below(this, input, 7, -2);
         LinearLayout actions = style.row();
         style.share(actions, style.button("Paste code", view -> {
-            if (!park.allowed()) { statusText("Safely park to paste a code."); return; }
             ClipData clip = clipboard == null ? null : clipboard.getPrimaryClip();
             CharSequence text = clip == null || clip.getItemCount() == 0 ? null : clip.getItemAt(0).getText();
             if (text == null || text.length() > LookCode.MAX_LENGTH) { statusText("The clipboard has no supported look code."); return; }
@@ -106,15 +91,9 @@ final class LookSharePanel extends LinearLayout {
         style.below(this, actions, 7, -2);
         style.below(this, style.title("Share on USB", 16), 10, -2);
         LinearLayout transfer = style.row();
-        style.share(transfer, style.button("Export look to USB", view -> {
-            if (allowUsb()) usb.save(this, DashPreset.fromLook(ownCode));
-        }), 1, 0, -2);
-        style.share(transfer, style.button("Export My Dash to USB", view -> {
-            if (allowUsb()) usb.save(this, DashPreset.fromCanvas(ownCanvas));
-        }), 1, 6, -2);
-        style.share(transfer, style.button("Import from USB", view -> {
-            if (allowUsb()) usb.browse(this);
-        }), 1, 6, -2);
+        style.share(transfer, style.button("Export look to USB", view -> usb.save(this, DashPreset.fromLook(ownCode))), 1, 0, -2);
+        style.share(transfer, style.button("Export My Dash to USB", view -> usb.save(this, DashPreset.fromCanvas(ownCanvas))), 1, 6, -2);
+        style.share(transfer, style.button("Import from USB", view -> usb.browse(this)), 1, 6, -2);
         style.below(this, transfer, 5, -2);
         status = style.label("", 15, style.theme.dim);
         status.setAccessibilityLiveRegion(ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -135,30 +114,16 @@ final class LookSharePanel extends LinearLayout {
 
     void statusText(String text) { status.setText(text); }
 
-    private boolean allowUsb() {
-        if (park.allowed()) return true;
-        statusText("Park safely to share on USB. GenDash must see zero speed and factory Park.");
-        return false;
-    }
-
-    UsbRequest beginUsb(String status, long parkedAt) {
+    UsbRequest beginUsb(String status) {
         abandonUsb();
         clearPreview();
-        usbRequest = new UsbRequest(parkedAt);
+        usbRequest = new UsbRequest();
         statusText(status);
         return usbRequest;
     }
 
-    /** Publish only the worker's Park lease here; defer any dialog/view cleanup to checkPark. */
-    void updateUsbPark(long parkedAt) {
-        if (usbRequest == null) return;
-        if (parkedAt < 0) usbRequest.cancel();
-        else usbRequest.renew(parkedAt);
-    }
-
     boolean finishUsb(UsbRequest request) {
         if (usbRequest != request || !isAttachedToWindow()) return false;
-        if (!park.allowed()) { checkPark(false); return false; }
         abandonUsb();
         return true;
     }
@@ -176,7 +141,7 @@ final class LookSharePanel extends LinearLayout {
                 .setItems(labels, (window, which) -> {
                     if (usbChooser != window) return;
                     closeUsbChooser();
-                    if (allowUsb()) usb.open(this, sources.get(which));
+                    usb.open(this, sources.get(which));
                 }).setNegativeButton("Cancel", null).create();
         usbChooser.setOnDismissListener(window -> { if (usbChooser == window) usbChooser = null; });
         usbChooser.show();
@@ -201,16 +166,6 @@ final class LookSharePanel extends LinearLayout {
         super.onDetachedFromWindow();
     }
 
-    void checkPark(boolean allowed) {
-        if (!allowed && (candidate != null || usbRequest != null || usbChooser != null)) {
-            abandonUsb();
-            clearPreview();
-            statusText("The Park signal is unavailable. The look was not applied.");
-        }
-        if (input.hasFocus() && !allowed) input.clearFocus();
-        if (input.isEnabled() != allowed) input.setEnabled(allowed);
-    }
-
     private void clearPreview() {
         candidate = null;
         preview.removeAllViews();
@@ -219,7 +174,6 @@ final class LookSharePanel extends LinearLayout {
     private void preview() {
         abandonUsb();
         clearPreview();
-        if (!park.allowed()) { statusText("Park safely to preview a code. GenDash must see zero speed and factory Park."); return; }
         DashPreset preset = DashPreset.fromLook(input.getText().toString());
         if (preset == null) { statusText("The look code was not recognized. Nothing changed."); return; }
         showPreview(preset, null);
@@ -227,7 +181,6 @@ final class LookSharePanel extends LinearLayout {
 
     void showPreview(DashPreset preset, GearUsbExport.PresetSource source) {
         clearPreview();
-        if (!park.allowed()) return;
         candidate = preset;
         LookCode.Look look = preset.look;
         MyDashLayout canvas = preset.canvas.shown();
@@ -246,8 +199,7 @@ final class LookSharePanel extends LinearLayout {
         LinearLayout actions = style.row();
         style.share(actions, style.button("Cancel preview", view -> { clearPreview(); statusText("The look was not applied."); }), 1, 0, -2);
         style.share(actions, style.button(look == null ? "Apply My Dash layout" : "Apply this look", view -> {
-            if (!park.allowed()) checkPark(false);
-            else if (candidate == preset) {
+            if (candidate == preset) {
                 if (source == null) apply.use(preset);
                 else usb.confirm(this, source, preset);
             }
