@@ -44,14 +44,6 @@ Run it again after changing code. To switch what the simulated car is doing:
 python scripts/run-pc.py pull
 ```
 
-| Scene | What happens |
-| --- | --- |
-| `drive` | A relaxed drive on a loop. This is the default. |
-| `pull` | Full throttle from a stop to about 135 mph, then braking |
-| `parked` | Idling in P with the parking brake on |
-| `lost` | A drive where the readings drop out and come back |
-| `g70` | A drive with only the signals a real G70 has sent so far |
-
 You need Python 3, a JDK (17 or newer), and Android Studio with an SDK platform, build tools, the emulator and one system image. The simulated readings are made up, not taken from a G70. That code is in `gendash/src/pc` and never goes in the car build.
 
 The emulator uses the same screen size and density as a 2022+ G70. To see the factory pictures and font too, add them from your own car. See [Factory art](BUILDING.md#factory-art).
