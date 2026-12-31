@@ -1,7 +1,7 @@
 # GenDash
 
-[![Downloads](https://img.shields.io/github/downloads/christian45410/GenDash/total)](https://github.com/christian45410/GenDash/releases)
-[![Latest release](https://img.shields.io/github/v/release/christian45410/GenDash)](https://github.com/christian45410/GenDash/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/Lunar-Beam/GenDash/total)](https://github.com/Lunar-Beam/GenDash/releases)
+[![Latest release](https://img.shields.io/github/v/release/Lunar-Beam/GenDash)](https://github.com/Lunar-Beam/GenDash/releases/latest)
 
 <img src="gendash/packaging/icon.png" width="96" alt="GenDash icon">
 
@@ -13,7 +13,7 @@ GenDash shows live gauges on the factory head unit. It only reads from the car a
 
 ## Status
 
-**Early work.** Get it from the [releases page](https://github.com/christian45410/GenDash/releases).
+**Early work.** Get it from the [releases page](https://github.com/Lunar-Beam/GenDash/releases).
 
 GenDash runs on a 2022+ G70. Speed, RPM, steering, accelerator, brake and oil and coolant temperature have been read with the engine running. Turbo boost, G-force and the engaged gear come from the [car's own messages](docs/car-messages.md). Boost and G-force show live in the car, but the direction of the G-force dot and the gear still need a check on a drive. Drive mode is blank for now. Power and torque are hidden until their real values are found.
 
@@ -60,7 +60,7 @@ It needs Android SDK Platform 19 and your own signing key, which it creates the 
 
 ## Report a bug
 
-[Open an issue](https://github.com/christian45410/GenDash/issues/new?template=bug-report.yml) with your car's year, model and market, the head unit's software version, and the steps that led to the problem. Issues are public, so leave out your VIN and personal drive logs.
+[Open an issue](https://github.com/Lunar-Beam/GenDash/issues/new?template=bug-report.yml) with your car's year, model and market, the head unit's software version, and the steps that led to the problem. Issues are public, so leave out your VIN and personal drive logs.
 
 ## Changes from NDash
 
