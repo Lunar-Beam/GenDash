@@ -23,7 +23,7 @@ final class GForceSignal {
 
     private static Frame decode(byte[] bytes) {
         if (bytes == null || bytes.length != 8) return PerformanceTelemetry.vehicleUnavailable();
-        // Layout observed on the Veloster N N Mode callback; see docs/references.md.
+        // Layout observed on the Veloster N N Mode callback.
         int lat = unsignedWord(bytes, 0);
         int lon = unsignedWord(bytes, 4);
         if (lat == 0 && lon == 0) return PerformanceTelemetry.vehicleUnavailable(); // Padding, not neutral.

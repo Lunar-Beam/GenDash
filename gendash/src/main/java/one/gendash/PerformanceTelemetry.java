@@ -278,7 +278,7 @@ final class PerformanceTelemetry {
         return frame;
     }
 
-    /** Engine output derived from the observed N Mode fields documented in docs/references.md. */
+    /** Engine output derived from the observed N Mode fields. */
     static final class NModeOutput {
         private static final long REFERENCE_MAX_AGE_MS = 60000;
         private float rpm;

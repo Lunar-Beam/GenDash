@@ -63,17 +63,6 @@ python scripts/release.py
 
 It needs Android SDK Platform 19 and your own signing key, which it creates the first time. See [BUILDING.md](BUILDING.md).
 
-## Guides
-
-These came with NDash 0.4.12, the version GenDash started from. They still use the NDash name, and their test results are for NDash, not GenDash.
-
-- [Compatibility](COMPATIBILITY.md)
-- [Recording logs](FIELD-LOG-GUIDE.md)
-- [When a gauge stops updating](FEED-RECOVERY.md)
-- [First checks on a head unit](TESTER-NOTES.md)
-- [Verifying an official NDash download](VERIFY.md)
-- [Changelog](CHANGELOG.md)
-
 ## Report a bug
 
 [Open an issue](https://github.com/christian45410/GenDash/issues/new?template=bug-report.yml) with your car's year, model and market, the head unit's software version, and the steps that led to the problem. Issues are public, so leave out your VIN and personal drive logs.
@@ -99,5 +88,3 @@ You can copy, modify and redistribute NDash, including commercially, under [GPL-
 NDash by **TheStarLordz** ([MDVibeCode7](https://github.com/MDVibeCode7)). The optional palettes are inspired by [N Performance Dash](https://github.com/L3V3L-Z3R0/N-Performance-Dash); NDash draws its own instruments. Independent community software, not affiliated with Hyundai or Mobis.
 
 NDash is free and open source. If you’d like to support testing and updates, you can [buy me a coffee](https://buymeacoffee.com/mdvibecode7).
-
-[NEMESIS Store handoff](docs/store-submission.md)

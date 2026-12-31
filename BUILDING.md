@@ -1,6 +1,6 @@
 # Build GenDash 0.5.5
 
-This is the source for the read-only GenDash app (`one.gendash`). See the [README](README.md#status) for vehicle compatibility and test status. No N Glow code, retired lighting experiments, signing material, or Hyundai binaries are needed to build this tree.
+This is the source for the read-only GenDash app (`one.gendash`). See the [README](README.md#status) for vehicle compatibility and test status. You don't need a signing key or any files from a car to build it.
 
 ## Run the tests and build without a signing key
 
@@ -18,9 +18,7 @@ python3 tests/test_drag_actions.py
 ./scripts/build.sh
 ```
 
-The JVM suites run without an Android device or vehicle. They cover moving and stationary Drag arming, both 60 mph crossing directions, delayed samples, standing launches, saved traces, handbrake freshness, missing values and late replies. The receiver tests check drive-mode handoff, the optional profile read and the fresh-RPM retry. The battery fixture checks the registered service name, getter priority, timing and raw HSCAN isolation with simulated Android and BCM classes. It does not prove head-unit access.
-
-The Python checks cover Android and NEMESIS versions and filters, the app-only descriptor, listing icon, unified logs, My Dash, parking-brake indicator, header and gauge captions. They also simulate normal and denied Exit calls and reopen a drive log to verify the first charge reading. These are host tests, not Android window tests.
+The tests run on a PC, without an Android device or a car.
 
 The last command builds `build/GenDash-0.5.5-unsigned.apk`; it does not sign or install it. The hand-written OEM declarations in `gendash/src/compile-stubs/` are compile-time only. The real optional interfaces are supplied by the head unit at runtime, not bundled into the APK.
 
@@ -55,23 +53,19 @@ This sets the version in every file, raises the Android build number by one, the
 ```sh
 ./scripts/package.sh /path/to/signed/GenDash-0.5.5.apk
 python3 tests/test_package_compat.py build/bundles/one.gendash-0.5.5-nemesis-package.zip
+python3 tests/test_package_outputs.py /path/to/signed/GenDash-0.5.5.apk
 ```
 
 The packager checks the app ID, version, launch activity, API 19 signature, and embedded icon. It writes the inner NEMESIS package, USB bundle, APK, and SHA-256 manifest under `build/bundles/`; it does not access a signing key. This packages the app for an already configured NEMESIS head unit and does not install or modify firmware.
 
-Signed Android checks use a dedicated emulator with synthetic readings. Their installation and data-retention results are not a NEMESIS Manager upgrade or real head-unit test. This build archive includes the app and host-side suites, not private emulator fixtures or signing material.
-
-### Additional checks and optional settings companion
+### Optional settings app
 
 ```sh
-python3 tests/test_dashboard_header.py
-python3 tests/test_package_outputs.py /path/to/signed/GenDash-0.5.5.apk
 ./scripts/build-radio.sh
-python3 scripts/verify-apk.py build/GenDash-Settings-1.0.0-unsigned.apk /path/to/signed/GenDash-Settings-1.0.0.apk
 ./scripts/package-radio.sh /path/to/signed/GenDash-Settings-1.0.0.apk
 ```
 
-The helper is optional. It uses `one.gendash.settings`, not `one.gendash`. Sign the APKs separately with the same certificate for the two-way package and signature checks. The helper packager verifies a signed helper, not the signature relationship to a separate app. Do not distribute a local rebuild as an official update. Both apps support the Android 19 v1 signature scheme. The dashboard checksum list includes its documentation, matching source and Store icon.
+GenDash Settings (`one.gendash.settings`) keeps your GenDash settings when the app is reinstalled. Sign both apps with the same key.
 
 ## License and reporting
 
