@@ -471,6 +471,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
 
     @Override protected void onDestroy() {
         radioBackup.close();
+        if (signalRecorder != null) signalRecorder.stop();
         engine.close();
         // Give an already completed run queued for a disk write time to finish.
         files.shutdown();
@@ -2086,7 +2087,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     private String signalNotice;
     private final Runnable signalRecorderTick = this::updateSignalRecorder;
 
-    private File signalRecording() { return new File(getFilesDir(), "signals.csv"); }
+    private File signalRecording() { return new File(getFilesDir(), "signals.zip"); }
 
     private void showSignalRecorder(LinearLayout body) {
         boolean recording = signalRecorder != null;
@@ -2131,7 +2132,8 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
             return;
         }
         long seconds = signalRecorder.elapsedMs() / 1000;
-        signalRecorderStatus.setText(String.format(Locale.US, "Recording · %d:%02d", seconds / 60, seconds % 60));
+        signalRecorderStatus.setText(String.format(Locale.US, "Recording · %d:%02d · Car messages: %,d KB",
+                seconds / 60, seconds % 60, signalRecorder.messageBytes() / 1024));
         ui.postDelayed(signalRecorderTick, 500);
     }
 
@@ -2142,10 +2144,10 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         signalNotice = null;
         android.content.Context app = getApplicationContext();
         SignalRecorder[] own = new SignalRecorder[1];
-        own[0] = signalRecorder = new SignalRecorder(() -> FactoryTelemetryFeed.recorderSource(app), signalRecording(),
+        own[0] = signalRecorder = new SignalRecorder(() -> FactoryTelemetryFeed.recorderSource(app), FactoryTelemetryFeed.carMessages(), signalRecording(),
                 "app=" + GearFeedback.APP_VERSION + " firmware=" + Build.VERSION.INCREMENTAL, saved -> ui.post(() -> {
                     if (signalRecorder == own[0]) signalRecorder = null;
-                    if (!saved && foreground) toast("No factory readings to record.");
+                    if (!saved && foreground) toast("Could not record.");
                     if (foreground && page == Page.SIGNAL_RECORDER) render();
                 }));
         new Thread(signalRecorder, "GenDash signals").start();

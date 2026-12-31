@@ -4,6 +4,8 @@ package one.gendash;
 import android.app.Application;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.net.LocalServerSocket;
+import android.net.LocalSocket;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.SystemClock;
@@ -35,6 +37,7 @@ public final class PcApp extends Application {
         if (!"ranchu".equals(Build.HARDWARE) && !"goldfish".equals(Build.HARDWARE))
             throw new IllegalStateException("The PC build only runs in the Android emulator.");
         useMenuFont();
+        new Thread(PcApp::sendCarMessages, "Simulated car messages").start();
         try {
             addLibrary(getPackageManager());
             Field cache = Class.forName("android.os.ServiceManager").getDeclaredField("sCache");
@@ -44,6 +47,30 @@ public final class PcApp extends Application {
             services.put("com.hkmc.micom.system", new ISystemService.Stub());
         } catch (ReflectiveOperationException changed) {
             throw new IllegalStateException("This Android version needs a new way to add the simulated car.", changed);
+        }
+    }
+
+    /** Numbered blank messages at the size and address the radio uses. Like the radio, it waits for its listener. */
+    private static void sendCarMessages() {
+        try {
+            LocalServerSocket server = new LocalServerSocket("hscan_mux");
+            while (true) {
+                try (LocalSocket listener = server.accept()) {
+                    byte[] message = new byte[264];
+                    message[0] = (byte) 0xff;
+                    message[6] = 1;
+                    for (int i = 0; ; i++) {
+                        message[8] = (byte) (i >> 8);
+                        message[9] = (byte) i;
+                        listener.getOutputStream().write(message);
+                        SystemClock.sleep(10);
+                    }
+                } catch (IOException hungUp) {
+                    android.util.Log.i("GenDashPc", "Car message listener left: " + hungUp.getMessage());
+                }
+            }
+        } catch (IOException unavailable) {
+            // Another copy of the PC build already offers them.
         }
     }
 

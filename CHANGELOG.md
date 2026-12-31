@@ -1,5 +1,11 @@
 # Changelog
 
+## GenDash 0.5.3 · Android build 53
+
+- **Signal recorder** also saves the car's own messages, as the radio receives them. They should hold the real G-force, torque, boost and gear. It only listens, disconnects when the recording stops, and never sends anything. It still needs a check in the car.
+- The recorder screen shows how much has arrived. No KB means the radio did not share its messages.
+- A recording can now last 20 minutes, and **Save to USB** writes one ZIP file.
+
 ## GenDash 0.5.2 · Android build 52
 
 - Live graphs now move while you watch them. Touching or zooming the graph holds it still, and **Live** starts it again.

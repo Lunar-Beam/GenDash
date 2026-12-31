@@ -121,7 +121,7 @@ final class GearUsbExport {
     }
 
     String saveSignals(File recording, AppDirectories appDirectories) throws IOException {
-        return export("GenDash-signals-", ".csv", out -> {
+        return export("GenDash-signals-", ".zip", out -> {
             try (java.io.FileInputStream in = new java.io.FileInputStream(recording)) {
                 byte[] part = new byte[8192];
                 for (int n; (n = in.read(part)) > 0;) out.write(part, 0, n);

@@ -1,11 +1,15 @@
 // Copyright (C) 2026 TheStarLordz (MDVibeCode7) and NDash contributors.  SPDX-License-Identifier: GPL-3.0-only
 package one.gendash;
 import android.content.Context;
+import android.net.LocalSocket;
+import android.net.LocalSocketAddress;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.RemoteException;
 import android.os.SystemClock;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -86,6 +90,22 @@ final class FactoryTelemetryFeed {
         Object service = Reader.open(context).service;
         Class<?> api = Class.forName(SPEED_API, false, context.getClassLoader());
         return new SignalRecorder.Source(service, api, Reader.bindRpm(api));
+    }
+
+    /** The radio copies every car message to whoever connects here, and never reads from them. */
+    static CarMessages.Link carMessages() {
+        LocalSocket socket = new LocalSocket();
+        return new CarMessages.Link() {
+            @Override public InputStream open() throws IOException {
+                socket.connect(new LocalSocketAddress("hscan_mux"));
+                return socket.getInputStream();
+            }
+            @Override public void close() throws IOException {
+                // Closing alone does not wake a waiting read.
+                try { socket.shutdownInput(); }
+                finally { socket.close(); }
+            }
+        };
     }
 
     void start() {

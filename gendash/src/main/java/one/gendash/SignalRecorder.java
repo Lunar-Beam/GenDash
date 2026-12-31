@@ -1,14 +1,17 @@
 // Copyright (C) 2026 GenDash contributors.  SPDX-License-Identifier: GPL-3.0-only
 package one.gendash;
 
+import java.io.BufferedOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
-import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.zip.Deflater;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
-/** Records raw factory readings next to what the driver was doing, to find out which reading is which. */
+/** Records raw factory readings and the car's own messages next to what the driver was doing, to find out which reading is which. */
 final class SignalRecorder implements Runnable {
     /**
      * Each of these was traced through a 2022+ G70's factory software and only returns a stored number.
@@ -24,7 +27,7 @@ final class SignalRecorder implements Runnable {
             "getSpeedUnit",
     };
     static final String[] MARKS = {"Idle", "2,000 RPM", "3,000 RPM", "Accelerator", "Brake", "Steer left", "Steer right", "Driving"};
-    static final long INTERVAL_MS = 100, LIMIT_MS = 5 * 60 * 1000;
+    static final long INTERVAL_MS = 100, LIMIT_MS = 20 * 60 * 1000, KEEP_FREE_BYTES = 100L << 20;
 
     static final class Source {
         final Object service;
@@ -45,11 +48,13 @@ final class SignalRecorder implements Runnable {
     private final String details;
     private final Done done;
     private final long started = System.nanoTime();
+    private final CarMessages messages;
     private volatile boolean stopped;
     volatile String mark = "";
 
-    SignalRecorder(Opener opener, File file, String details, Done done) {
+    SignalRecorder(Opener opener, CarMessages.Link link, File file, String details, Done done) {
         this.opener = opener;
+        messages = new CarMessages(link, started);
         this.file = file;
         this.details = details;
         this.done = done;
@@ -57,23 +62,47 @@ final class SignalRecorder implements Runnable {
 
     long elapsedMs() { return (System.nanoTime() - started) / 1_000_000L; }
 
+    long messageBytes() { return messages.received; }
+
     void stop() { stopped = true; }
 
     @Override public void run() {
         boolean saved = false;
+        File part = new File(file.getPath() + ".part");
         try {
             Source source = opener.open();
-            StringBuilder out = new StringBuilder(header(source, details));
-            boolean rows = false;
-            for (long now; !stopped && (now = elapsedMs()) < LIMIT_MS;) {
-                row(out, source, now, mark);
-                rows = true;
-                Thread.sleep(Math.max(10, INTERVAL_MS - (elapsedMs() - now)));
+            Thread listener = new Thread(messages, "GenDash car messages");
+            listener.setPriority(Thread.MAX_PRIORITY);
+            listener.start();
+            try (FileOutputStream disk = new FileOutputStream(part);
+                 ZipOutputStream out = new ZipOutputStream(new BufferedOutputStream(disk))) {
+                out.setLevel(Deflater.BEST_SPEED);
+                out.putNextEntry(new ZipEntry("messages.bin"));
+                StringBuilder rows = new StringBuilder();
+                for (long now; !stopped && (now = elapsedMs()) < LIMIT_MS && part.getUsableSpace() > KEEP_FREE_BYTES;) {
+                    row(rows, source, now, mark);
+                    messages.drainTo(out);
+                    Thread.sleep(Math.max(10, INTERVAL_MS - (elapsedMs() - now)));
+                }
+                messages.close();
+                listener.join(1000);
+                messages.drainTo(out);
+                out.putNextEntry(new ZipEntry("signals.csv"));
+                out.write(header(source, details + " message_bytes=" + messages.received + " dropped=" + messages.dropped
+                        + " messages=" + messages.end.replace('\n', ' ')).getBytes(StandardCharsets.UTF_8));
+                out.write(rows.toString().getBytes(StandardCharsets.UTF_8));
+                out.finish();
+                out.flush();
+                disk.getFD().sync();
+                saved = rows.length() > 0;
             }
-            if (rows) save(file, out.toString());
-            saved = rows;
-        } catch (Exception | LinkageError failed) {
+            saved = saved && part.renameTo(file);
+        } catch (Exception | LinkageError | OutOfMemoryError failed) {
             // Reported through done. The previous recording is still there.
+            saved = false;
+        } finally {
+            messages.close();
+            part.delete();
         }
         done.done(saved);
     }
@@ -94,14 +123,5 @@ final class SignalRecorder implements Runnable {
             else out.append(sample.raw);
         }
         out.append('\n');
-    }
-
-    private static void save(File file, String text) throws IOException {
-        File part = new File(file.getPath() + ".part");
-        try (FileOutputStream out = new FileOutputStream(part)) {
-            out.write(text.getBytes(StandardCharsets.UTF_8));
-            out.getFD().sync();
-        }
-        if (!part.renameTo(file)) throw new IOException("Could not keep the recording");
     }
 }
