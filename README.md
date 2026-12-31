@@ -30,34 +30,6 @@ These use a simulated car on a PC, without the Genesis factory pictures or font.
 | ![Track page](docs/screenshots/track.png) | ![Drag page](docs/screenshots/drag.png) |
 | ![Turbo boost graph](docs/screenshots/graph.png) | ![Settings](docs/screenshots/settings.png) |
 
-## Run it on a PC
-
-This builds GenDash, starts the Android emulator and opens the app with a simulated car. The first run takes about a minute.
-
-```
-python scripts/run-pc.py
-```
-
-Run it again after changing code. To switch what the simulated car is doing:
-
-```
-python scripts/run-pc.py pull
-```
-
-You need Python 3, a JDK (17 or newer), and Android Studio with an SDK platform, build tools, the emulator and one system image. The simulated readings are made up, not taken from a G70. That code is in `gendash/src/pc` and never goes in the car build.
-
-The emulator uses the same screen size and density as a 2022+ G70. To see the factory pictures and font too, add them from your own car. See [Factory art](BUILDING.md#factory-art).
-
-## Build it for the car
-
-One command sets the version, then builds, signs and packages the app:
-
-```
-python scripts/release.py
-```
-
-It needs Android SDK Platform 19 and your own signing key, which it creates the first time. See [BUILDING.md](BUILDING.md).
-
 ## Report a bug
 
 [Open an issue](https://github.com/Lunar-Beam/GenDash/issues/new?template=bug-report.yml) with your car's year, model and market, the head unit's software version, and the steps that led to the problem. Issues are public, so leave out your VIN and personal drive logs.
