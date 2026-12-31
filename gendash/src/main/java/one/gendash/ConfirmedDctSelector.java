@@ -20,7 +20,10 @@ final class ConfirmedDctSelector {
         Readout(String label) { this(label, false); }
         Readout(String label, boolean targetGear) { this.label = label; this.targetGear = targetGear; }
 
-        String dctCaption() { return targetGear ? "Gear target" : "Gear"; }
+        String dctCaption() { return "Gear"; }
+
+        /** D3 instead of D while the gearbox reports third gear. */
+        Readout inGear(int gear) { return this == DRIVE && gear >= 1 && gear <= 8 ? values()[D1.ordinal() + gear - 1] : this; }
 
         static Readout position(float value) {
             if (value == 0) return PARK;

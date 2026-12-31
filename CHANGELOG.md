@@ -1,5 +1,13 @@
 # Changelog
 
+## GenDash 0.5.4 · Android build 54
+
+- Turbo boost now works on the G70. It comes from the car's own messages, found in a recording from a 2022+ G70.
+- G-force is the car's own measurement. The estimate from speed and steering is gone.
+- The gear shows which one is engaged in D, such as **D3**.
+- GenDash listens for these messages only while it is on screen, and never sends anything.
+- Boost under load and the direction of the G-force dot still need a check on a drive. Power and torque are still blank on the G70.
+
 ## GenDash 0.5.3 · Android build 53
 
 - **Signal recorder** also saves the car's own messages, as the radio receives them. They should hold the real G-force, torque, boost and gear. It only listens, disconnects when the recording stops, and never sends anything. It still needs a check in the car.

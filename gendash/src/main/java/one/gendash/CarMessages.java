@@ -18,14 +18,31 @@ final class CarMessages implements Runnable, Closeable {
 
     private final Link link;
     private final long started;
+    private final CarValues values;
     private final ArrayBlockingQueue<byte[]> waiting = new ArrayBlockingQueue<>(4096);
     private volatile boolean closed;
     volatile long received, dropped;
     volatile String end = "";
 
-    CarMessages(Link link, long started) {
+    /** Keeps every message for a recording. Times count from started. */
+    CarMessages(Link link, long started) { this(link, started, null); }
+
+    /** Only keeps the current values, for the gauges. */
+    CarMessages(Link link, CarValues values) { this(link, 0, values); }
+
+    private CarMessages(Link link, long started, CarValues values) {
         this.link = link;
         this.started = started;
+        this.values = values;
+    }
+
+    static long now() { return System.nanoTime() / 1_000_000L; }
+
+    Thread listen() {
+        Thread listener = new Thread(this, "GenDash car messages");
+        listener.setPriority(Thread.MAX_PRIORITY);
+        listener.start();
+        return listener;
     }
 
     @Override public void run() {
@@ -33,6 +50,10 @@ final class CarMessages implements Runnable, Closeable {
             byte[] buffer = new byte[4096];
             InputStream in = link.open();
             for (int n; !closed && (n = in.read(buffer)) > 0;) {
+                if (values != null) {
+                    values.accept(buffer, n, now());
+                    continue;
+                }
                 int ms = (int) ((System.nanoTime() - started) / 1_000_000L);
                 // Each part is saved as: milliseconds (4 bytes), length (2 bytes), data.
                 byte[] part = ByteBuffer.allocate(6 + n).putInt(ms).putShort((short) n).put(buffer, 0, n).array();

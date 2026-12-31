@@ -7,7 +7,7 @@ mkdir -p build
 work="$(mktemp -d build/test.XXXXXX)"
 trap 'rm -rf -- "$work"' EXIT
 src=gendash/src/main/java/one/gendash
-suites=(LivePollPaceTest PerformanceTelemetryTest GenDashSettingsTest CustomLookTest RpmRedlineTest GenDashLogTest GForceTest GForceEstimateTest AccelerationTimerTest
+suites=(LivePollPaceTest PerformanceTelemetryTest GenDashSettingsTest CustomLookTest RpmRedlineTest GenDashLogTest GForceTest CarValuesTest AccelerationTimerTest
         DashboardLayoutTest RunReviewTest BoostReferenceTest SignalHealthTest FeedHealthTest PassengerTest VolunteerHealthTest DeepInventoryTest AdvancedV9Test AdvancedV8Test AdvancedV7Test AdvancedV6Test AdvancedV5Test AdvancedV4Test AdvancedV3Test AdvancedV2Test TemperatureSamplesTest
         FactoryGetterTest SignalRecorderTest ParkingBrakeLampTest ShiftLightTest ShiftPatternTest ConfirmedSelectorTest DctSelectorPreviewTest GearFeedbackTest ManualGearCaptureTest
         GearUsbExportTest SupportAttachmentsTest LiveGraphWindowTest GraphViewportTest OctaneEvidenceTest ShiftLabTest
@@ -15,7 +15,7 @@ suites=(LivePollPaceTest PerformanceTelemetryTest GenDashSettingsTest CustomLook
 inputs=(gendash/src/pc/java/one/gendash/SimCar.java)
 for suite in "${suites[@]}"; do inputs+=("tests/$suite.java"); done
 "$javac" -encoding UTF-8 --release 8 -d "$work" \
-    "$src"/{LivePollPace,FeedRecovery,PerformanceTelemetry,PerformanceHistory,DashboardUnits,DashboardTheme,DashboardPalette,CustomLook,RpmRedline,Timeline,SessionLog,Recording,GForceSignal,GForceEstimate,AccelerationTimer,DashboardLayout,RunHistory,TraceAlignment,BoostReference,SignalHealth,FeedHealth,TemperatureSamples,FactoryGetter,ParkingBrakeLamp,ShiftLight,ShiftPattern,ShiftLab,ConfirmedDctSelector,DctSelectorPreview,GearFeedback,ManualGearCapture,OctaneEvidence,GearReportStore,GearUsbExport,SupportAttachments,LiveGraphWindow,GraphViewport,DashTime,GarageProfiles,MyDashLayout,MyDashDraft,MyDashData,SteeringVisual,LookCode,DashPreset,SignalInventory,VehicleDiscovery,HscanEvidence,PacketChanges,DeepInventory,SignalActivity,ComparisonEvidence,CaptureCandidates,CaptureCoverage,CaptureEvidence,UnifiedEvidence,AdvancedTrace,VolunteerHealth,AdvancedLog,DriveModeLink,RadioSnapshot,RpmTribute,DashboardPages,CarMessages,SignalRecorder}.java \
+    "$src"/{LivePollPace,FeedRecovery,PerformanceTelemetry,PerformanceHistory,DashboardUnits,DashboardTheme,DashboardPalette,CustomLook,RpmRedline,Timeline,SessionLog,Recording,GForceSignal,AccelerationTimer,DashboardLayout,RunHistory,TraceAlignment,BoostReference,SignalHealth,FeedHealth,TemperatureSamples,FactoryGetter,ParkingBrakeLamp,ShiftLight,ShiftPattern,ShiftLab,ConfirmedDctSelector,DctSelectorPreview,GearFeedback,ManualGearCapture,OctaneEvidence,GearReportStore,GearUsbExport,SupportAttachments,LiveGraphWindow,GraphViewport,DashTime,GarageProfiles,MyDashLayout,MyDashDraft,MyDashData,SteeringVisual,LookCode,DashPreset,SignalInventory,VehicleDiscovery,HscanEvidence,PacketChanges,DeepInventory,SignalActivity,ComparisonEvidence,CaptureCandidates,CaptureCoverage,CaptureEvidence,UnifiedEvidence,AdvancedTrace,VolunteerHealth,AdvancedLog,DriveModeLink,RadioSnapshot,RpmTribute,DashboardPages,CarMessages,CarValues,SignalRecorder}.java \
     "${inputs[@]}"
 for suite in "${suites[@]}"; do "$java" -cp "$work" "one.gendash.$suite"; done
 printf 'PASS: %s GenDash JVM suites.\n' "${#suites[@]}"

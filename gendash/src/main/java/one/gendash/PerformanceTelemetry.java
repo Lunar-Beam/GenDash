@@ -69,8 +69,8 @@ final class PerformanceTelemetry {
         PEDAL_INPUT("Accelerator input", Unit.RAW),
         BRAKE_INPUT("Brake input", Unit.RAW),
         GEAR_SELECTOR("Gear selector", Unit.SELECTOR),
-        G_LONGITUDINAL("Longitudinal G estimate", Unit.G, Unit.ACCELERATION_SI),
-        G_LATERAL("Lateral G estimate", Unit.G, Unit.ACCELERATION_SI);
+        G_LONGITUDINAL("Longitudinal G", Unit.G, Unit.ACCELERATION_SI),
+        G_LATERAL("Lateral G", Unit.G, Unit.ACCELERATION_SI);
 
         final String label;
         private final Unit[] units;
@@ -246,13 +246,16 @@ final class PerformanceTelemetry {
         int pressureCode = pressureCode(packet);
         if (pressureCode != 0xfff) {
             int ambientCode = ((packet[4] & 255) >>> 2) & 31;
-            double referencePressure = (458.98 + ambientCode * 10.731613) * 1.333;
-            double gaugeKpa = (pressureCode * 1.322 - referencePressure) / 10;
-            if (gaugeKpa <= 350) {
-                frame.set(Metric.BOOST, rpm <= 300 || gaugeKpa < 5.5 ? 0 : (float) (gaugeKpa / KPA_PER_PSI));
-            }
+            frame.set(Metric.BOOST, boostPsi(pressureCode, ambientCode, rpm));
         }
         return frame;
+    }
+
+    static float boostPsi(int pressureCode, int ambientCode, float rpm) {
+        double referencePressure = (458.98 + ambientCode * 10.731613) * 1.333;
+        double gaugeKpa = (pressureCode * 1.322 - referencePressure) / 10;
+        if (pressureCode == 0xfff || gaugeKpa > 350) return Float.NaN;
+        return rpm <= 300 || gaugeKpa < 5.5 ? 0 : (float) (gaugeKpa / KPA_PER_PSI);
     }
 
     static Frame nModeTemperatures(byte[] packet) {

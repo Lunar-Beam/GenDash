@@ -92,7 +92,7 @@ final class SelectorReadout extends LinearLayout {
         }
         value.setText(reading.label);
         if (value.getCurrentTextColor() != theme.accent) value.setTextColor(theme.accent);
-        String qualifier = agreement || reading.targetGear ? reading.dctCaption() : null;
+        String qualifier = agreement ? reading.dctCaption() : null;
         caption.setText(qualifier == null ? ordinaryCaption : qualifier);
         setClickable(true);
         String label = available ? reading.label : "unavailable";

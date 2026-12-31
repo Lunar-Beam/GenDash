@@ -168,7 +168,7 @@ public final class EditCheck {
         self.assertIn('openingPeaks.add(now - openedAt, values);', display)
 
     def test_selector_only_data_counts_for_banner_not_graphs(self):
-        self.assertIn('displayedSelector = MyDashData.displayedSelector(selector, preview);', display)
+        self.assertIn('displayedSelector = MyDashData.displayedSelector(shownSelector, preview);', display)
         banner = display.split('boolean hasReadings = ')[1].split(';')[0]
         self.assertIn('displayedSelector != ConfirmedDctSelector.Readout.UNAVAILABLE', banner)
         self.assertIn('connection.setVisibility(hasReadings ? View.GONE : View.VISIBLE);', display)

@@ -17,7 +17,7 @@ public final class SimCar {
     // Units match what the app shows: km/h, rpm, psi, °C, degrees, g. Load is 0 to 1.
     public final double speed, rpm, boost, load, oil, coolant, steering, lateral, longitudinal;
     public final boolean park, handbrake, signal, performance;
-    public final int mode;
+    public final int mode, gear; // The engaged forward gear, from 1.
 
     private SimCar(Scene scene, double t) {
         signal = scene != Scene.LOST || t % 25 < 12;
@@ -31,6 +31,7 @@ public final class SimCar {
         double shiftAt = pulling ? 6300 : 2400;
         int gear = 0;
         while (gear < GEARS.length - 1 && speed / GEARS[gear] * 1000 > shiftAt) gear++;
+        this.gear = gear + 1;
         rpm = Math.max(750 + 15 * Math.sin(t * 2), speed / GEARS[gear] * 1000);
         load = pulling ? 1 : speed < 0.1 ? 0 : clamp(0.12 + longitudinal * 2.5, 0, 1);
         boost = 15 * clamp((load - 0.3) / 0.7, 0, 1) * clamp((rpm - 1200) / 1800, 0, 1);
@@ -79,6 +80,26 @@ public final class SimCar {
     public byte[] chassisPacket() {
         int lat = 0x8000 + (int) Math.round(lateral / G_PER_COUNT), lon = 0x8000 - (int) Math.round(longitudinal / G_PER_COUNT);
         return new byte[] {(byte) (lat >> 8), (byte) lat, 0, FRICTION, (byte) (lon >> 8), (byte) lon, 0, 0};
+    }
+
+    /** The inverse of CarValues: one bundle as a 2022+ G70's radio passes it on. */
+    public byte[] carMessages() {
+        byte[] bundle = new byte[264];
+        byte[] header = {(byte) 0xff, 0x0b, (byte) 0x8e, 1, (byte) 0x8b, (byte) 0xc7, 1, 0, (byte) 0xc7, 6, 0};
+        System.arraycopy(header, 0, bundle, 0, header.length);
+        int pressure = (int) Math.round((boost * 68.94757 + AMBIENT_MBAR) / 1.322);
+        long[][] messages = {
+                {0x20, Math.round(rpm * 4) << 16}, {0x22, 28 << 3}, {0x26, (long) pressure << 20},
+                {0x30, Math.round((lateral * 9.80665 + 10.23) * 100) | Math.round((longitudinal * 9.80665 + 10.23) * 100) << 13},
+                {0x5e, (long) selector() << 8}, {0x5f, (park ? 0L : gear) << 8}};
+        int at = header.length;
+        for (long[] message : messages) {
+            bundle[at++] = (byte) message[0];
+            bundle[at++] = 8;
+            for (int i = 0; i < 8; i++) bundle[at++] = (byte) (message[1] >> i * 8);
+        }
+        for (int i = 0; i < 263; i++) bundle[263] ^= bundle[i];
+        return bundle;
     }
 
     /** The inverse of PerformanceTelemetry.nModeTemperatures. */

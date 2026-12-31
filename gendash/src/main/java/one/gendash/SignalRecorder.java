@@ -71,9 +71,7 @@ final class SignalRecorder implements Runnable {
         File part = new File(file.getPath() + ".part");
         try {
             Source source = opener.open();
-            Thread listener = new Thread(messages, "GenDash car messages");
-            listener.setPriority(Thread.MAX_PRIORITY);
-            listener.start();
+            Thread listener = messages.listen();
             try (FileOutputStream disk = new FileOutputStream(part);
                  ZipOutputStream out = new ZipOutputStream(new BufferedOutputStream(disk))) {
                 out.setLevel(Deflater.BEST_SPEED);

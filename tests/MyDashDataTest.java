@@ -52,7 +52,7 @@ public final class MyDashDataTest {
         Frame a = sample(120,5000,12,-.6f,.8f);
         data.update(a,TemperatureSamples.EMPTY,1000,Readout.M3);
         near(data.value(COMBINED_G),1); near(data.value(DCT),6);
-        check("M3".equals(data.number(DCT,data.value(DCT))) && "Gear target".equals(data.title(DCT)),"target semantics");
+        check("M3".equals(data.number(DCT,data.value(DCT))) && "Gear".equals(data.title(DCT)),"target semantics");
         data.update(sample(0,920,0,-.2f,-.1f),TemperatureSamples.EMPTY,1010,Readout.DRIVE);
         near(data.value(SPEED),0); near(data.high(SPEED),120); near(data.low(BOOST),0); near(data.high(BOOST),12);
         near(data.low(LAT_G),-.6f); near(data.high(LAT_G),-.2f); near(data.high(COMBINED_G),1);
@@ -100,7 +100,7 @@ public final class MyDashDataTest {
                 check(expected.equals(label), main + " with " + preview + ": expected " + expected + ", got " + label);
                 boolean target = expected.matches("[MD][1-8]");
                 check(shown.targetGear == target, "target semantics " + label);
-                check((target ? "Gear target" : "Gear").equals(data.title(DCT)), "caption " + label);
+                check("Gear".equals(data.title(DCT)), "caption " + label);
                 if ("—".equals(expected)) missing(data.value(DCT));
             }
         }
@@ -178,7 +178,7 @@ public final class MyDashDataTest {
             log.gear(at, packet);
             Sample preview = auto.sample(at + 5, 3, receipt);
             data.update(drive, TemperatureSamples.EMPTY, at + 5, MyDashData.displayedSelector(Readout.DRIVE, preview));
-            check(("D" + gear).equals(data.number(DCT, data.value(DCT))) && "Gear target".equals(data.title(DCT)),
+            check(("D" + gear).equals(data.number(DCT, data.value(DCT))) && "Gear".equals(data.title(DCT)),
                     "My Dash paddle target " + gear);
             log.display(at + 5, Readout.DRIVE, preview, at, main, receipt);
             log.poll(at + 10, drive, at, 3, 0);

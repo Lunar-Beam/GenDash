@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="one.gendash" android:versionCode="53" android:versionName="0.5.3">
+    package="one.gendash" android:versionCode="54" android:versionName="0.5.4">
     <uses-sdk android:minSdkVersion="19" android:targetSdkVersion="19" />
     <application android:label="GenDash" android:icon="@drawable/gendash"
         android:allowBackup="false" android:theme="@style/DashWindow">

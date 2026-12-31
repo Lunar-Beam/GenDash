@@ -50,24 +50,26 @@ public final class PcApp extends Application {
         }
     }
 
-    /** Numbered blank messages at the size and address the radio uses. Like the radio, it waits for its listener. */
+    /** The simulated car's messages at the address the radio uses. Like the radio, it waits for its listeners. */
     private static void sendCarMessages() {
         try {
             LocalServerSocket server = new LocalServerSocket("hscan_mux");
             while (true) {
-                try (LocalSocket listener = server.accept()) {
-                    byte[] message = new byte[264];
-                    message[0] = (byte) 0xff;
-                    message[6] = 1;
-                    for (int i = 0; ; i++) {
-                        message[8] = (byte) (i >> 8);
-                        message[9] = (byte) i;
-                        listener.getOutputStream().write(message);
-                        SystemClock.sleep(10);
+                LocalSocket listener = server.accept(); // The gauges and the recorder can listen together.
+                new Thread(() -> {
+                    try {
+                        while (true) {
+                            SimCar car = now();
+                            if (car.signal) listener.getOutputStream().write(car.carMessages());
+                            SystemClock.sleep(87);
+                        }
+                    } catch (IOException hungUp) {
+                        android.util.Log.i("GenDashPc", "Car message listener left: " + hungUp.getMessage());
+                    } finally {
+                        try { listener.close(); }
+                        catch (IOException alreadyClosed) { /* Nothing left to close. */ }
                     }
-                } catch (IOException hungUp) {
-                    android.util.Log.i("GenDashPc", "Car message listener left: " + hungUp.getMessage());
-                }
+                }, "Simulated car message listener").start();
             }
         } catch (IOException unavailable) {
             // Another copy of the PC build already offers them.

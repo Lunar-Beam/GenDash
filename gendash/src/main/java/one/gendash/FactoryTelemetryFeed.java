@@ -73,6 +73,8 @@ final class FactoryTelemetryFeed {
     private final Runnable parkingBrakeChanged;
     private final Dashboard dashboard;
     private Poll poll;
+    private final CarValues values = new CarValues();
+    private CarMessages messages;
     private SelectorBatteryDetails latestDetails;
     private final ArrayList<SelectorBatteryDetails> recentSelectors = new ArrayList<>(SELECTOR_HISTORY_LIMIT);
 
@@ -87,7 +89,7 @@ final class FactoryTelemetryFeed {
 
     /** A separate connection for the signal recorder. Call it off the main thread. */
     static SignalRecorder.Source recorderSource(Context context) throws Exception {
-        Object service = Reader.open(context).service;
+        Object service = Reader.open(context, null).service;
         Class<?> api = Class.forName(SPEED_API, false, context.getClassLoader());
         return new SignalRecorder.Source(service, api, Reader.bindRpm(api));
     }
@@ -110,10 +112,15 @@ final class FactoryTelemetryFeed {
 
     void start() {
         stop();
+        messages = new CarMessages(carMessages(), values);
+        messages.listen();
         poll = new Poll();
         listener.onReading(Status.CHECKING, PerformanceTelemetry.vehicleUnavailable(), -1);
         poll.request.run();
     }
+
+    /** The engaged forward gear, or 0 when there is none. */
+    int gear() { return poll == null ? 0 : values.gear(CarMessages.now()); }
 
     boolean isRunning() {
         return poll != null;
@@ -158,6 +165,8 @@ final class FactoryTelemetryFeed {
 
     void stop() {
         latestDetails = null;
+        if (messages != null) messages.close();
+        messages = null;
         if (poll == null) return;
         poll.lamp.clear();
         poll.lamp.setListener(null); // A stuck optional getter must not retain the activity.
@@ -209,7 +218,7 @@ final class FactoryTelemetryFeed {
             Status status;
             Observation readings = null;
             try {
-                if (reader == null) reader = Reader.open(context);
+                if (reader == null) reader = Reader.open(context, values);
                 readings = reader.read();
                 status = readings.frame.hasReadings() ? Status.LIVE : Status.WAITING;
             } catch (Unavailable failure) {
@@ -372,11 +381,12 @@ final class FactoryTelemetryFeed {
         private final Object service;
         private final Method getCarSpeed;
         private final ParkReader park;
-        private final GForceEstimate force = new GForceEstimate();
+        private final CarValues values;
         private boolean engineSeen;
         private final EnumMap<FactoryChannel, FactoryGetter> extraGetters = new EnumMap<>(FactoryChannel.class);
 
-        private Reader(IBinder binder, Object service, Method getCarSpeed, Class<?> api, ParkReader park) {
+        private Reader(IBinder binder, Object service, Method getCarSpeed, Class<?> api, ParkReader park, CarValues values) {
+            this.values = values;
             this.binder = binder;
             this.service = service;
             this.getCarSpeed = getCarSpeed;
@@ -395,7 +405,7 @@ final class FactoryTelemetryFeed {
             }
         }
 
-        static Reader open(Context context) throws Unavailable {
+        static Reader open(Context context, CarValues values) throws Unavailable {
             try {
                 String[] libraries = context.getPackageManager().getSystemSharedLibraryNames();
                 if (libraries == null || !Arrays.asList(libraries).contains(LIBRARY)) {
@@ -417,7 +427,7 @@ final class FactoryTelemetryFeed {
                 Class<?> stub = Class.forName(SPEED_API + "$Stub", false, loader);
                 Object service = stub.getMethod("asInterface", IBinder.class).invoke(null, binder);
                 if (!api.isInstance(service)) throw new Unavailable(Status.INCOMPATIBLE);
-                return new Reader(binder, service, read, api, ParkReader.open(loader, checkService));
+                return new Reader(binder, service, read, api, ParkReader.open(loader, checkService), values);
             } catch (SecurityException denied) {
                 throw new Unavailable(Status.DENIED);
             } catch (InvocationTargetException failure) {
@@ -451,13 +461,14 @@ final class FactoryTelemetryFeed {
             }
             FactoryGetter.Sample verifiedPark = PerformanceTelemetry.canConfirmPark(speed, FactoryChannel.SELECTOR.displayValue(selector.raw))
                     ? park.read(observedAt) : SKIPPED;
-            float position = PerformanceTelemetry.selectorCode(selector.raw, verifiedPark.raw, GearAnnouncement.code());
+            int lever = values.lever(CarMessages.now());
+            float position = PerformanceTelemetry.selectorCode(selector.raw, verifiedPark.raw, lever >= 0 ? lever : GearAnnouncement.code());
             if (Float.compare(position, selector.raw) != 0) {
                 selector = FactoryGetter.Sample.value(position);
                 data.put(FactoryChannel.SELECTOR, position);
             }
             Frame frame = PerformanceTelemetry.factoryReadings(speed, data, verifiedPark.raw);
-            frame = frame.withReadingsFrom(force.add(observedAt, speed, frame.get(Metric.STEERING_ANGLE)));
+            frame = frame.withReadingsFrom(values.readings(CarMessages.now()));
             // The speed timestamp bounds the entire round including the optional lever read.
             SelectorBatteryDetails details = new SelectorBatteryDetails(observedAt, frame, selector, verifiedPark, battery,
                     pedal, brake, steering);

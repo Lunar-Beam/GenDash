@@ -651,7 +651,8 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         if (track != null) track.previewSelector(preview);
         // Agreement keeps the main graph and ink, but both receipts still qualify the displayed label.
         if (hasSelector && hasPreview && selector.label.equals(preview.label)) preview = DctSelectorPreview.Sample.OFF;
-        ConfirmedDctSelector.Readout displayedSelector = MyDashData.displayedSelector(selector, preview);
+        ConfirmedDctSelector.Readout shownSelector = selector.inGear(car.gear());
+        ConfirmedDctSelector.Readout displayedSelector = MyDashData.displayedSelector(shownSelector, preview);
         Frame fresh = freshMyDashPoll(now) ? values : charge.apply(dash.readings, now);
         myDashData.update(fresh, dash.temperatures, now, displayedSelector);
         if (myDashEditor != null) {
@@ -673,10 +674,10 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         if (oilReminder != null) oilReminder.setVisibility(dash.readings.hasColdOil() ? View.VISIBLE : View.GONE);
         ShiftPattern.Cue shift = dash.cue;
         if (live != null) {
-            live.show(values, openingPeaks, dash.temperatures, now, shift, selector);
+            live.show(values, openingPeaks, dash.temperatures, now, shift, shownSelector);
         }
         if (track != null) {
-            track.show(values, openingPeaks.high(Metric.SPEED), dash.temperatures, now, shift, selector);
+            track.show(values, openingPeaks.high(Metric.SPEED), dash.temperatures, now, shift, shownSelector);
         }
         if (drag != null) drag.show(values, shift);
         if (myDashView != null) {
