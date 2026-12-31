@@ -24,21 +24,6 @@ The last command builds `build/GenDash-0.5.5-unsigned.apk`; it does not sign or 
 
 Check the six compiled launcher icons with `python3 tests/test_launcher_icons.py /path/to/build-tools/35.0.0/aapt build/GenDash-0.5.5-unsigned.apk`. The PNGs are included; building the APK does not need image tools. To change the icon, replace `gendash/packaging/icon.png` (256x256) and run `scripts/render-icons.py`, which needs Pillow.
 
-## Factory art
-
-GenDash can use the pictures and menu font from a G70's own software. They belong to the car maker, so they are not in this repository and Git ignores the folder. Without them, GenDash draws its own background and icons and leaves the pictures out.
-
-Copy the pictures from your own car's software into `gendash/oem/res/drawable-hdpi/`, keeping the names below. For the PC run, also copy `/system/fonts/Mobis-Bold.ttf` into `gendash/oem/assets/`. The car already has that font.
-
-| Files | Used for |
-| --- | --- |
-| `co_bg, co_bg_1280450_ch_l, co_bg_1280450_ch_r` | Page backgrounds |
-| `hom_theme_layout_66, hom_userprofile_66, hom_indi_mode_66, hom_calendar_66x66, hom_ve_diag_66, hom_set_general_66` | Settings icons |
-| `set_bg_display_adj_img, usm_climate_icon_n_sedan_03_dis, set_etc_drivemode_comfort, set_bg_adv_custombtn_img_calendar, set_bg_systeminfo_img, set_bg_general_img` | Pictures for the main sections |
-| `set_bg_theme_black, set_bg_time_format_img_01, pro_bg_split_screen, pro_bg_left_hand_steering, set_bg_unit_img` | Pictures for the Customization pages |
-
-Both build scripts include the folder when it exists. Don't share an APK that has these files in it: add `--public` to `release.py`, or move the folder away before running `build.sh`.
-
 ## Make a release
 
 ```sh
