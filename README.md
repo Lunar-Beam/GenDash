@@ -10,7 +10,7 @@ GenDash shows live gauges on the factory head unit. It only reads from the car a
 
 ## Status
 
-**Early work. There is no GenDash download yet.**
+**Early work.** Get it from the [releases page](https://github.com/christian45410/GenDash/releases).
 
 GenDash runs on a 2022+ G70. Speed, RPM, steering, accelerator, brake and oil and coolant temperature have been read with the engine running. Turbo boost, G-force and the engaged gear come from the [car's own messages](docs/car-messages.md). Boost and G-force show live in the car, but the direction of the G-force dot and the gear still need a check on a drive. Drive mode is blank for now. Power and torque are hidden until their real values are found.
 

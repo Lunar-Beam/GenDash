@@ -37,13 +37,14 @@ Copy the pictures from your own car's software into `gendash/oem/res/drawable-hd
 | `set_bg_display_adj_img, usm_climate_icon_n_sedan_03_dis, set_etc_drivemode_comfort, set_bg_adv_custombtn_img_calendar, set_bg_systeminfo_img, set_bg_general_img` | Pictures for the main sections |
 | `set_bg_theme_black, set_bg_time_format_img_01, pro_bg_split_screen, pro_bg_left_hand_steering, set_bg_unit_img` | Pictures for the Customization pages |
 
-Both build scripts include the folder when it exists. Move it away before building an APK that you plan to share.
+Both build scripts include the folder when it exists. Don't share an APK that has these files in it: add `--public` to `release.py`, or move the folder away before running `build.sh`.
 
 ## Make a release
 
 ```sh
 python scripts/release.py          # raise the last digit
 python scripts/release.py 0.6.0    # or choose the version
+python scripts/release.py 0.6.0 --public    # without factory art, to share
 ```
 
 This sets the version in every file, raises the Android build number by one, then builds, signs and packages the app into `release/`. It asks for your key's password and does not store it. Give the current version to build again without changing the numbers. Edit `changelog=` in `release/package content/NEMESIS.data` first.
