@@ -12,7 +12,7 @@ GenDash shows live gauges on the factory head unit. It only reads from the car a
 
 **Early work. There is no GenDash download yet.**
 
-GenDash runs on a 2022+ G70. Speed, steering, accelerator, oil and coolant temperature and 12V charge have been checked with the engine running. RPM, gear and estimated G-force are new and still need a check in the car. Turbo boost, power, torque and drive mode are blank for now.
+GenDash runs on a 2022+ G70. Speed, RPM, steering, accelerator, brake and oil and coolant temperature have been read with the engine running. Gear and estimated G-force are new in 0.5.2 and still need a check in the car. Turbo boost, power, torque and drive mode are blank for now.
 
 NDash was made for the Hyundai Elantra N. Some gauges use that car's N Mode data, so they may stay blank on a G70 until another source is found.
 
