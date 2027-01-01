@@ -6,7 +6,7 @@ enum LiveGraphWindow {
     MINUTES_2(120, "2 minutes"), MINUTES_5(300, "5 minutes"), MINUTES_10(600, "10 minutes"),
     MINUTES_15(900, "15 minutes"), MINUTES_30(1800, "30 minutes");
 
-    static final LiveGraphWindow DEFAULT = SECONDS_20;
+    static final LiveGraphWindow DEFAULT = MINUTE_1;
     final int millis;
     final String label;
 

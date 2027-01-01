@@ -14,9 +14,9 @@ public final class LiveGraphWindowTest {
     }
 
     private static void restoresOnlySupportedWindows() {
-        check(LiveGraphWindow.restore(null).millis == 20000, "default stays at 20 seconds");
-        check(LiveGraphWindow.restore("").millis == 20000, "blank setting falls back");
-        check(LiveGraphWindow.restore("86400000").millis == 20000, "unsupported duration cannot expand the buffer");
+        check(LiveGraphWindow.restore(null).millis == 60000, "default is 1 minute");
+        check(LiveGraphWindow.restore("").millis == 60000, "blank setting falls back");
+        check(LiveGraphWindow.restore("86400000").millis == 60000, "unsupported duration cannot expand the buffer");
         int[] expected = {20000, 30000, 60000, 120000, 300000, 600000, 900000, 1800000};
         LiveGraphWindow[] choices = LiveGraphWindow.values();
         check(choices.length == expected.length, "supported preset count");

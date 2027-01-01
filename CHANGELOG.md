@@ -1,5 +1,15 @@
 # Changelog
 
+## GenDash 0.5.9 · Android build 59
+
+- Graphs show the last minute by default instead of the last 20 seconds. A length you chose yourself stays.
+- The G-force tile no longer says **1 g ring**. Tapping the tile still opens the graphs.
+
+## GenDash 0.5.8 · Android build 58
+
+- The app for the car has all its factory pictures again, and leaves out the ones it does not use.
+- **Logs** has a new icon.
+
 ## GenDash 0.5.7 · Android build 57
 
 - Removed what belonged to the Hyundai Elantra N: N Mode names, N drive modes, the **Octane Learning** page and tile, and the 6-speed manual test.
