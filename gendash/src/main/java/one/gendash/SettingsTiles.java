@@ -20,8 +20,8 @@ import android.widget.TextView;
 final class SettingsTiles {
     /** Each has a drawn symbol, used when the build has no factory art. */
     enum Icon {
-        TUNE("hom_theme_layout_66"), RPM("hom_indi_mode_66"),
-        LOGS("hom_calendar_66x66"), SIGNAL("hom_ve_diag_66"), GENERAL("hom_set_general_66");
+        TUNE("theme"), RPM("mode"),
+        LOGS("calendar"), SIGNAL("diag"), GENERAL("general");
         private final String art;
         Icon(String art) { this.art = art; }
     }

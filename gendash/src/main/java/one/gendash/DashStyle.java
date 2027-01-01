@@ -334,7 +334,7 @@ final class DashStyle {
     /** The lit part of the factory background moves away from a picture on the right. */
     Drawable backdrop(boolean rightCovered) {
         if (theme.custom) return new ColorDrawable(theme.background);
-        Drawable art = factoryArt(rightCovered ? "co_bg_1280450_ch_r" : "co_bg");
+        Drawable art = factoryArt(rightCovered ? "bg_right" : "bg");
         if (!(art instanceof BitmapDrawable)) return mesh();
         Bitmap picture = ((BitmapDrawable) art).getBitmap();
         Paint smooth = new Paint(Paint.FILTER_BITMAP_FLAG);

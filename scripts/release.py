@@ -81,6 +81,9 @@ def build(tools, version, code):
     resources = []
     for name, folder in (("res", MAIN / "res"), ("oem", pc.OEM / "res")):
         if folder.is_dir():
+            if name == "oem":  # Only the pictures the app uses, out of their subfolders.
+                run(sys.executable, ROOT / "scripts/stage_oem.py", folder, WORK / "oemres")
+                folder = WORK / "oemres"
             resources.append(WORK / f"{name}.zip")
             run(tools / f"aapt2{exe}", "compile", "--dir", folder, "-o", resources[-1])
     raw = WORK / "raw.apk"

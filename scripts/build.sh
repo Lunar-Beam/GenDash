@@ -26,7 +26,8 @@ manifest=gendash/src/main/AndroidManifest.xml
 # Optional art from your own car. The radio already has the font.
 extra=()
 if [ -d gendash/oem/res ]; then
-    "$tools/aapt2" compile --dir gendash/oem/res -o "$work/oem.zip"
+    python3 scripts/stage_oem.py gendash/oem/res "$work/oemres"  # aapt2 skips subfolders; flatten first.
+    "$tools/aapt2" compile --dir "$work/oemres" -o "$work/oem.zip"
     extra=("$work/oem.zip")
 fi
 "$tools/aapt2" link -I "$platform" --manifest "$manifest" --java "$work/gen" \

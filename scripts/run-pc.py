@@ -79,7 +79,9 @@ def build():
     run(tools / f"aapt2{exe}", "compile", "--dir", MAIN / "res", "-o", WORK / "res.zip")
     extra = []
     if (OEM / "res").is_dir():
-        run(tools / f"aapt2{exe}", "compile", "--dir", OEM / "res", "-o", WORK / "oem.zip")
+        staged = WORK / "oemres"  # aapt2 skips subfolders; flatten the car art first.
+        run(sys.executable, ROOT / "scripts/stage_oem.py", OEM / "res", staged)
+        run(tools / f"aapt2{exe}", "compile", "--dir", staged, "-o", WORK / "oem.zip")
         extra.append(WORK / "oem.zip")
     if (OEM / "assets").is_dir():
         extra += ["-A", OEM / "assets"]

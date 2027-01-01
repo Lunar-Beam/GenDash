@@ -65,14 +65,14 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
 
     private enum SettingsGroup {
         INDEX("GenDash Settings", null, null, null),
-        CUSTOM("Customization", INDEX, "Choose the pages, colors and units, and save your setups.", "set_bg_display_adj_img"),
-        SHIFT("Engine & Shift", INDEX, "Set the redline, shift cues and warm-up.", "set_etc_drivemode_comfort"),
-        LOGS("Logs", INDEX, "Record drives and review saved runs.", "set_bg_adv_custombtn_img_calendar"),
-        DIAGNOSTICS("Diagnostics", INDEX, "Check the signals GenDash gets from the car.", "set_bg_systeminfo_img"),
+        CUSTOM("Customization", INDEX, "Choose the pages, colors and units, and save your setups.", "customize"),
+        SHIFT("Engine & Shift", INDEX, "Set the redline, shift cues and warm-up.", "drivetrain"),
+        LOGS("Logs", INDEX, "Record drives and review saved runs.", "logs"),
+        DIAGNOSTICS("Diagnostics", INDEX, "Check the signals GenDash gets from the car.", "system_info"),
         GENERAL("General", INDEX, "App version and credits.", "set_bg_general_img"),
-        THEMES("Themes & Colors", CUSTOM, "Choose the theme or your own colors.", "set_bg_theme_black"),
-        MY_DASH("My Dash", CUSTOM, "Arrange a gauge page of your own.", "pro_bg_split_screen"),
-        UNITS("Units & Graphs", CUSTOM, "Choose the unit for each reading.", "set_bg_unit_img");
+        THEMES("Themes & Colors", CUSTOM, "Choose the theme or your own colors.", "menu_backgrounds_theme"),
+        MY_DASH("My Dash", CUSTOM, "Arrange a gauge page of your own.", "dashboard"),
+        UNITS("Units & Graphs", CUSTOM, "Choose the unit for each reading.", "unit");
 
         final String title, about, art;
         final SettingsGroup parent;
