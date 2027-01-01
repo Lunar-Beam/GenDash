@@ -80,8 +80,9 @@ final class DashStyle {
     boolean lightChrome() { return theme.text == 0xff000000; }
     int redGuide() { return lightChrome() ? 0xffa02c3d : DashboardTheme.RED; }
     int redFill() { return lightChrome() ? 0xff751426 : DashboardTheme.RED_FILL; }
-    int gaugeFill() { return theme.custom ? theme.accent : DashboardTheme.NEEDLE; }
-    int gaugeGlow() { return theme.custom ? theme.accent : DashboardTheme.NEEDLE_GLOW; }
+    private boolean ownAccent() { return theme.accent != theme.preset.accent; }
+    int gaugeFill() { return ownAccent() ? theme.accent : DashboardTheme.NEEDLE; }
+    int gaugeGlow() { return ownAccent() ? theme.accent : DashboardTheme.NEEDLE_GLOW; }
     int chrome() { return theme.custom ? theme.dim : DashboardTheme.CHROME; }
 
     int dp(float n) { return Math.round(n * density); }
@@ -267,14 +268,15 @@ final class DashStyle {
     View rule(int color) {
         View line = new View(context);
         // The glint on a factory button edge. The accent itself is kept for whatever is selected.
-        if (!theme.custom && color == theme.accent) line.setBackground(new GradientDrawable(
-                GradientDrawable.Orientation.LEFT_RIGHT, new int[]{0x00f9cabf, 0x51f9cabf, 0x00f9cabf}));
+        int glint = (ownAccent() ? theme.accent : 0xf9cabf) & 0x00ffffff;
+        if (theme.factoryPanel && color == theme.accent) line.setBackground(new GradientDrawable(
+                GradientDrawable.Orientation.LEFT_RIGHT, new int[]{glint, glint | 0x51000000, glint}));
         else line.setBackgroundColor(color);
         return line;
     }
 
     Drawable box(int fill, int line) {
-        if (!theme.custom && fill == theme.panel) return new Plate(line == theme.accent ? Plate.SELECTED : Plate.NORMAL, false);
+        if (theme.factoryPanel && fill == theme.panel && !(ownAccent() && line == theme.accent)) return new Plate(line == theme.accent ? Plate.SELECTED : Plate.NORMAL, false);
         GradientDrawable box = new GradientDrawable();
         box.setColor(fill);
         box.setStroke(Math.max(1, dp(1)), line);
@@ -333,7 +335,7 @@ final class DashStyle {
 
     /** The lit part of the factory background moves away from a picture on the right. */
     Drawable backdrop(boolean rightCovered) {
-        if (theme.custom) return new ColorDrawable(theme.background);
+        if (!theme.factoryBackground) return new ColorDrawable(theme.background);
         Drawable art = factoryArt(rightCovered ? "bg_right" : "bg");
         if (!(art instanceof BitmapDrawable)) return mesh();
         Bitmap picture = ((BitmapDrawable) art).getBitmap();
@@ -368,7 +370,7 @@ final class DashStyle {
 
     /** Gives a shown popup the factory font, colors and round marks instead of the platform's blue. */
     void dress(AlertDialog popup) {
-        if (theme.custom) return;
+        if (!theme.factoryPanel) return;
         for (String panel : new String[]{"topPanel", "contentPanel", "customPanel", "buttonPanel"}) {
             View part = platformView(popup, panel);
             if (part != null) part.setBackground(null);
@@ -420,7 +422,7 @@ final class DashStyle {
     }
 
     Drawable titleBar() {
-        return theme.custom ? new ColorDrawable(theme.panel)
+        return !theme.factoryPanel ? new ColorDrawable(theme.panel)
                 : new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xff1d1d1d, 0xff161616});
     }
 
@@ -429,7 +431,7 @@ final class DashStyle {
         StateListDrawable states = flatIcon();
         // Push the other three edges of the outline out of view.
         GradientDrawable outline = new GradientDrawable();
-        outline.setStroke(Math.max(1, dp(1)), theme.custom ? theme.border : DashboardTheme.LIST_LINE);
+        outline.setStroke(Math.max(1, dp(1)), theme.factoryBackground ? DashboardTheme.LIST_LINE : theme.border);
         LayerDrawable line = new LayerDrawable(new Drawable[]{outline});
         line.setLayerInset(0, -dp(3), -dp(3), -dp(3), 0);
         states.addState(new int[0], line);
@@ -444,7 +446,7 @@ final class DashStyle {
     }
 
     private Drawable touched(int[][] face) {
-        return theme.custom ? box(theme.panel, theme.accent) : new Plate(face, true);
+        return ownAccent() || !theme.factoryPanel ? box(theme.panel, theme.accent) : new Plate(face, true);
     }
 
     private StateListDrawable selectable() {

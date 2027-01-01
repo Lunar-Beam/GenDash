@@ -29,12 +29,29 @@ public final class CustomLookTest {
         }
         require(CustomLook.restore("v1:PURE:FFFFFF:000000:-").requested(CustomLook.Channel.BACKGROUND) == 0xffffffff,
                 "white is a real color, not the auto sentinel");
+        checkEachColorAlone(defaults);
         checkTileText(defaults);
         int[] extremes = {0, 0xffffff, 0x777777, 0x7f7f7f, 0xff0000, 0xff00ff, 0x0000ff, 0xffff00, 0x00ffff};
         for (int bg : extremes) for (int panel : extremes) for (int accent : extremes) checkContrast(bg, panel, accent);
         Random r = new Random(40);
         for (int i = 0; i < 1800; i++) checkContrast(r.nextInt(1 << 24), r.nextInt(1 << 24), r.nextInt(1 << 24));
         System.out.println("PASS: custom palette preserves presets/alert roles, exact local save/reset, arbitrary colors and readable tile accents on light/dark extremes.");
+    }
+
+    private static void checkEachColorAlone(CustomLook defaults) {
+        DashboardTheme dark = DashboardTheme.DARK;
+        DashboardPalette accent = defaults.with(CustomLook.Channel.ACCENT, 0x32e0ad).palette();
+        require(accent.accent == 0xff32e0ad && accent.factoryBackground && accent.factoryPanel && accent.background == dark.background
+                && accent.panel == dark.panel && accent.text == dark.text && accent.dim == dark.dim && accent.border == dark.border
+                && accent.track == dark.track, "an accent changes nothing but the accent");
+        DashboardPalette background = defaults.with(CustomLook.Channel.BACKGROUND, 0x334960).palette();
+        require(background.background == 0xff334960 && !background.factoryBackground && background.panel == dark.panel
+                && background.border == dark.border, "a background leaves the panels alone");
+        DashboardPalette panel = defaults.with(CustomLook.Channel.PANEL, 0x334960).palette();
+        require(panel.panel == 0xff334960 && !panel.factoryPanel && panel.factoryBackground && panel.background == dark.background,
+                "a panel color leaves the background alone");
+        DashboardPalette paper = defaults.with(CustomLook.Channel.BACKGROUND, 0xeff2fa).palette();
+        require(paper.panel != dark.panel && contrast(paper.text, paper.panel) >= 4.5, "a light background keeps readable panels");
     }
 
     private static void checkTileText(CustomLook defaults) {

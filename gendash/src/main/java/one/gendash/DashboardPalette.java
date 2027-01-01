@@ -17,12 +17,16 @@ final class DashboardPalette {
 
     final DashboardTheme preset;
     final boolean custom;
+    /** Whether the factory background and button faces can still be drawn. An accent of your own keeps both. */
+    final boolean factoryBackground, factoryPanel;
     final int background, panel, border, text, dim, accent, track;
     private final int recordingInk;
 
     private DashboardPalette(DashboardTheme base, CustomLook draft) {
         preset = base;
         custom = draft != null && draft.hasOverrides();
+        factoryBackground = !custom || !draft.overridden(Channel.BACKGROUND);
+        factoryPanel = factoryBackground && (!custom || !draft.overridden(Channel.PANEL));
         if (!custom) {
             background = base.background; panel = base.panel; accent = base.accent; track = base.track;
             text = base.text; dim = base.dim; border = base.border;
@@ -30,15 +34,17 @@ final class DashboardPalette {
             return;
         }
         background = draft.requested(Channel.BACKGROUND);
-        text = preferredText(background);
-        int requestedPanel = draft.overridden(Channel.PANEL) || !draft.overridden(Channel.BACKGROUND)
+        text = factoryPanel ? base.text : preferredText(background);
+        // The panel keeps its color, unless the text for a light background would be unreadable on it.
+        int requestedPanel = draft.overridden(Channel.PANEL) || ratio(luminance(text), luminance(base.panel)) >= MIN_TEXT_CONTRAST
                 ? draft.requested(Channel.PANEL) : mix(background, text, 34);
         // Adjust an opposite-tone custom panel only as much as needed for the shared text.
         panel = readable(requestedPanel, background, text, text);
         accent = readable(draft.requested(Channel.ACCENT), text, background, panel);
-        dim = readable(mix(panel, text, 172), text, background, panel);
-        border = mix(panel, text, 100);
-        track = mix(panel, text, 65);
+        boolean samePanel = panel == base.panel;
+        dim = readable(samePanel ? base.dim : mix(panel, text, 172), text, background, panel);
+        border = samePanel ? base.border : mix(panel, text, 100);
+        track = samePanel ? base.track : mix(panel, text, 65);
         recordingInk = readable(DashboardTheme.RED_FILL, text, background, panel);
     }
 

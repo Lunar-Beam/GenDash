@@ -1497,7 +1497,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
     /** The right side of a factory settings page: a picture of the topic under one line about it. */
     private View settingsPicture() {
         android.widget.FrameLayout side = new android.widget.FrameLayout(this);
-        if (!palette.custom) {
+        if (palette.factoryBackground) {
             android.widget.ImageView art = new android.widget.ImageView(this);
             art.setImageDrawable(style.factoryArt(settingsGroup.art));
             side.addView(art, new android.widget.FrameLayout.LayoutParams(-1, -1));
