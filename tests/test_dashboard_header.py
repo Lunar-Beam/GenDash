@@ -23,6 +23,7 @@ assert custom.count('groupRow(body,') + custom.count('layoutChoice(') == 7
 for page in ['SIGNAL_RECORDER', 'ENGINE_CHECK', 'LAYOUT', 'PAGES', 'GARAGE', 'LOOK_SHARE', 'SHIFT_LIGHT']:
     assert app.count(f'move(Page.{page})') == 1, f'{page} must have one place in the menus'
 assert 'openSettingsGroup(settingsGroup.parent)' in app
+assert 'settingsMenu' not in app, 'sections are chosen on GenDash Settings only'
 assert 'new Switch(' in (root / 'SettingsTiles.java').read_text()
 assert 'HeaderArtwork.ParkingBrake' in app, 'missing shared mechanical parking-brake lamp'
 assert 'Parking brake applied' in (root / 'HeaderArtwork.java').read_text()

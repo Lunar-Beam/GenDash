@@ -329,12 +329,12 @@ final class DashStyle {
         return id == 0 ? null : all.getDrawable(id);
     }
 
-    Drawable backdrop() { return backdrop(false, false); }
+    Drawable backdrop() { return backdrop(false); }
 
-    /** The lit part of the factory background moves away from whatever covers one side. */
-    Drawable backdrop(boolean leftCovered, boolean rightCovered) {
+    /** The lit part of the factory background moves away from a picture on the right. */
+    Drawable backdrop(boolean rightCovered) {
         if (theme.custom) return new ColorDrawable(theme.background);
-        Drawable art = factoryArt(leftCovered == rightCovered ? "co_bg" : leftCovered ? "co_bg_1280450_ch_l" : "co_bg_1280450_ch_r");
+        Drawable art = factoryArt(rightCovered ? "co_bg_1280450_ch_r" : "co_bg");
         if (!(art instanceof BitmapDrawable)) return mesh();
         Bitmap picture = ((BitmapDrawable) art).getBitmap();
         Paint smooth = new Paint(Paint.FILTER_BITMAP_FLAG);

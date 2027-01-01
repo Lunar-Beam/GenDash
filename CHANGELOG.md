@@ -8,6 +8,7 @@
 - Everything about logs is under **Logs**, including **Advanced Logs**.
 - The Garage menu is gone. **Garage profiles** and **Share a Look** are under **Customization**.
 - **RPM & Shift** is now **Engine & Shift**, because it also has the warm-up page.
+- The settings pages no longer repeat the menu on the left. **Back** returns to **GenDash Settings**.
 - **Dashboard Pages** has arrows to move a page, **Default** for the page that opens first, and **Hide** at the far right.
 - The default redline is 6,200 rpm.
 - The Easter egg is gone. It could never appear on a G70.

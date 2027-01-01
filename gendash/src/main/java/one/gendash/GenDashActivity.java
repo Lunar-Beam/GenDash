@@ -673,11 +673,11 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         boolean narrow = getResources().getConfiguration().screenWidthDp < 820;
         boolean dashboard = page == Page.DASH;
         LinearLayout screen = style.column();
-        // The factory page frame: status bar, title bar, then a menu, a list and a picture with a short description.
-        boolean menu = page == Page.SETTINGS && settingsGroup != SettingsGroup.INDEX && !narrow;
+        // The factory page frame: status bar, title bar, then a list and a picture with a short description.
+        boolean list = page == Page.SETTINGS && settingsGroup != SettingsGroup.INDEX && !narrow;
         boolean picture = getResources().getConfiguration().screenWidthDp >= 1200 && settingsGroup.art != null
-                && (menu && settingsGroup != SettingsGroup.UNITS || page == Page.RPM_REDLINE || page == Page.GARAGE || page == Page.LOOK_SHARE);
-        screen.setBackground(style.backdrop(menu, picture));
+                && (list || page == Page.RPM_REDLINE || page == Page.GARAGE || page == Page.LOOK_SHARE);
+        screen.setBackground(style.backdrop(picture));
         int inset = style.dp(narrow ? 10 : dashboard ? 22 : 17);
         boolean framed = !dashboard && !narrow && page != Page.MY_DASH_EDIT;
         if (dashboard) {
@@ -712,23 +712,17 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         scroll.setFillViewport(true);
         scroll.setVerticalScrollBarEnabled(page != Page.DASH);
         scroll.setScrollbarFadingEnabled(false);
-        if (menu || picture) {
+        if (picture) {
             LinearLayout panes = style.row();
             panes.setBaselineAligned(false);
-            if (menu) {
-                panes.addView(settingsMenu(), new LinearLayout.LayoutParams(style.dp(250), -1));
-                panes.addView(style.rule(palette.track), new LinearLayout.LayoutParams(style.dp(2), -1));
-            }
             style.share(panes, scroll, 1, 0, -1);
-            if (picture) {
-                panes.addView(style.rule(palette.track), new LinearLayout.LayoutParams(style.dp(2), -1));
-                panes.addView(settingsPicture(), new LinearLayout.LayoutParams(style.dp(424), -1));
-            }
+            panes.addView(style.rule(palette.track), new LinearLayout.LayoutParams(style.dp(2), -1));
+            panes.addView(settingsPicture(), new LinearLayout.LayoutParams(style.dp(424), -1));
             style.fill(screen, panes);
         } else style.fill(screen, scroll);
         LinearLayout body = style.column();
-        int side = menu ? 0 : dashboard || framed ? inset : 0;
-        body.setPadding(side, style.dp(menu ? 0 : 8), side, style.dp(6));
+        int side = list ? 0 : dashboard || framed ? inset : 0;
+        body.setPadding(side, style.dp(list ? 0 : 8), side, style.dp(6));
         scroll.addView(body, new ScrollView.LayoutParams(-1, -2));
         switch (page) {
             case DASH:
@@ -761,7 +755,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
                 break;
             case SETTINGS:
                 showSettings(body);
-                if (menu) joinRows(body);
+                if (list) joinRows(body);
                 break;
             case PAGES: showPages(body); break;
             case ENGINE_CHECK: showEngineCheck(body); break;
@@ -1513,31 +1507,6 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         about.setPadding(style.dp(8), style.dp(13), style.dp(8), 0);
         side.addView(about, new android.widget.FrameLayout.LayoutParams(-1, -2));
         return side;
-    }
-
-    private static final SettingsGroup[] SETTINGS_MENU = {SettingsGroup.CUSTOM, SettingsGroup.SHIFT, SettingsGroup.LOGS,
-            SettingsGroup.DIAGNOSTICS, SettingsGroup.GENERAL};
-
-    /** Plain text list with the open section highlighted, like the factory Vehicle Settings. */
-    private View settingsMenu() {
-        SettingsGroup open = settingsGroup;
-        while (open.parent != SettingsGroup.INDEX) open = open.parent;
-        LinearLayout list = style.column();
-        ScrollView scroll = new ScrollView(this);
-        for (SettingsGroup group : SETTINGS_MENU) {
-            Button item = style.listRow(group.title, null, false, v -> openSettingsGroup(group));
-            item.setTextSize(28);
-            item.setTextColor(group == open ? palette.accent : palette.dim);
-            item.setSelected(group == open);
-            item.setPadding(style.dp(22), 0, style.dp(8), 0);
-            item.setMinHeight(style.dp(72));
-            style.below(list, item, 0, -2);
-            // The list is longer than the screen, so bring the open section into view.
-            if (group == open) scroll.post(() -> scroll.scrollTo(0, item.getBottom() - scroll.getHeight()));
-        }
-        scroll.addView(list);
-        scroll.setScrollbarFadingEnabled(false);
-        return scroll;
     }
 
     private void showSettingsIndex(LinearLayout body) {
