@@ -21,7 +21,7 @@ final class SettingsTiles {
     /** Each has a drawn symbol, used when the build has no factory art. */
     enum Icon {
         TUNE("theme"), RPM("mode"),
-        LOGS("calendar"), SIGNAL("diag"), GENERAL("general");
+        LOGS("logs"), SIGNAL("diag"), GENERAL("general");
         private final String art;
         Icon(String art) { this.art = art; }
     }
