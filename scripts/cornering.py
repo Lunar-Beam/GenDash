@@ -16,7 +16,7 @@ import zipfile
 STEP_MS = 100
 WINDOW = 100  # Steps on each side of the average that is taken out, so slow drift does not count: 10 s.
 SHIFTS = 40
-KNOWN = {0x30: "G-force and yaw", 0x53: "steering angle", 0x5C: "power steering", 0x6E: "wheel speeds"}
+KNOWN = {0x30: "G-force and yaw", 0x53: "steering angle", 0x5C: "copy of forward G", 0x6E: "wheel speeds"}
 WHEELS = (("front left", 0), ("front right", 16), ("rear left", 32), ("rear right", 48))
 TIRES = (("front left", 16), ("front right", 24), ("rear left", 32), ("rear right", 40))
 
