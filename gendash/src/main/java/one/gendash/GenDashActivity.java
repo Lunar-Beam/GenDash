@@ -69,7 +69,7 @@ public final class GenDashActivity extends Activity implements LiveDashboard.Act
         SHIFT("Engine & Shift", INDEX, "Set the redline, shift cues and warm-up.", "drivetrain"),
         LOGS("Logs", INDEX, "Record drives and review saved runs.", "menu_backgrounds_logs"),
         DIAGNOSTICS("Diagnostics", INDEX, "Check the signals GenDash gets from the car.", "system_info"),
-        GENERAL("General", INDEX, "App version and credits.", "set_bg_general_img"),
+        GENERAL("General", INDEX, "App version and credits.", "menu_backgrounds_general"),
         THEMES("Themes & Colors", CUSTOM, "Choose the theme or your own colors.", "menu_backgrounds_theme"),
         MY_DASH("My Dash", CUSTOM, "Arrange a gauge page of your own.", "dashboard"),
         UNITS("Units & Graphs", CUSTOM, "Choose the unit for each reading.", "unit");
