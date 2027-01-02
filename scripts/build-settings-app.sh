@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build the optional radio settings app without any private material. Never signs or installs.
+# Build the optional settings app without any private material. Never signs or installs.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 . ./scripts/toolchain.sh
@@ -21,7 +21,7 @@ mkdir -p build
 work="$(mktemp -d build/apk.XXXXXX)"
 trap 'rm -rf -- "$work"' EXIT
 mkdir "$work/gen" "$work/classes" "$work/stubs" "$work/dex" "$work/lambda"
-manifest=radio/AndroidManifest.xml
+manifest=settings-app/AndroidManifest.xml
 # Only launcher icons belong in the helper, never dashboard art.
 mkdir "$work/icons"
 for dpi in ldpi mdpi hdpi xhdpi xxhdpi xxxhdpi; do
@@ -35,7 +35,7 @@ done
 # compile-time only, like the OEM declarations; D8 emits API 19 bytecode.
 (cd "$work/lambda" && "$jar" xf "$java_base" classes/java/lang/invoke/)
 "$jar" cf "$work/lambda.jar" -C "$work/lambda/classes" java/lang/invoke
-find radio "$work/gen" -name '*.java' -type f -print | LC_ALL=C sort > "$work/sources"
+find settings-app "$work/gen" -name '*.java' -type f -print | LC_ALL=C sort > "$work/sources"
 "$javac" -encoding UTF-8 -source 8 -target 8 -Xlint:-options \
     -bootclasspath "$platform:$work/lambda.jar" -classpath "$platform" \
     -d "$work/classes" "@$work/sources"

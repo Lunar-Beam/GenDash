@@ -8,12 +8,12 @@ cd "$(dirname "$0")/.."
 . ./scripts/toolchain.sh
 require_sdk_tools aapt apksigner
 
-descriptor=radio/NEMESIS.data
+descriptor=settings-app/NEMESIS.data
 id=one.gendash.settings
 favicon=icon.png
 icon_source="gendash/packaging/$favicon"
 version="$(sed -n 's/^package-version=//p' "$descriptor")"
-build_code="$(sed -n 's/.* android:versionCode="\([0-9][0-9]*\)" .*/\1/p' radio/AndroidManifest.xml)"
+build_code="$(sed -n 's/.* android:versionCode="\([0-9][0-9]*\)" .*/\1/p' settings-app/AndroidManifest.xml)"
 if ! [[ "$version" =~ ^[0-9]+(\.[0-9]+)*$ ]] ||
    ! grep -Fxq "id=$id" "$descriptor" ||
    ! grep -Fxq 'version=1.2' "$descriptor" ||

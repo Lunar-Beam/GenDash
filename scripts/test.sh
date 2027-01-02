@@ -20,3 +20,4 @@ for suite in "${suites[@]}"; do inputs+=("tests/$suite.java"); done
 for suite in "${suites[@]}"; do "$java" -cp "$work" "one.gendash.$suite"; done
 printf 'PASS: %s GenDash JVM suites.\n' "${#suites[@]}"
 bash scripts/test-receiver.sh
+for suite in battery_recording dashboard_header drag_actions mode_exit mydash_integration package_compat unified_logs; do python3 "tests/test_$suite.py"; done

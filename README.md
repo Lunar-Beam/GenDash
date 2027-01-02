@@ -26,6 +26,10 @@ Screenshots are simulated values using Android SDK
 | ![Track page](docs/screenshots/track.png) | ![Drag page](docs/screenshots/drag.png) |
 | ![Turbo boost graph](docs/screenshots/graph.png) | ![Settings](docs/screenshots/settings.png) |
 
+## Build it yourself
+
+See [BUILDING.md](BUILDING.md). You can also run GenDash on a PC with a simulated car.
+
 ## Report a bug
 
 [Open an issue](https://github.com/Lunar-Beam/GenDash/issues/new?template=bug-report.yml) with your car's year, model and market, the head unit's software version, and the steps that led to the problem. Issues are public, so leave out your VIN and personal drive logs.
