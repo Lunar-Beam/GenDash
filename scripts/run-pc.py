@@ -18,7 +18,7 @@ MAIN, WORK = ROOT / "gendash/src/main", ROOT / "build/pc"
 SCENES = ("parked", "drive", "pull", "lost", "g70")
 AVD, APP = "GenDash", "one.gendash.pc"
 WIDTH, HEIGHT, DENSITY = 1920, 720, 240  # Read from a 2022+ G70.
-OEM = ROOT / "gendash/oem"  # Optional art and font from your own car. Never committed.
+FONTS = ROOT / "gendash/fonts"  # Optional: Mobis-Bold.ttf from your own car. Never committed.
 WINDOWS = os.name == "nt"
 HOME = Path.home() / ".android"
 
@@ -77,16 +77,11 @@ def build():
 
     apk = WORK / "GenDash-pc.apk"
     run(tools / f"aapt2{exe}", "compile", "--dir", MAIN / "res", "-o", WORK / "res.zip")
-    extra = []
-    if (OEM / "res").is_dir():
-        staged = WORK / "oemres"  # aapt2 skips subfolders; flatten the car art first.
-        run(sys.executable, ROOT / "scripts/stage_oem.py", OEM / "res", staged)
-        run(tools / f"aapt2{exe}", "compile", "--dir", staged, "-o", WORK / "oem.zip")
-        extra.append(WORK / "oem.zip")
-    if (OEM / "assets").is_dir():
-        extra += ["-A", OEM / "assets"]
+    run(sys.executable, ROOT / "scripts/stage-images.py", WORK / "images")
+    run(tools / f"aapt2{exe}", "compile", "--dir", WORK / "images", "-o", WORK / "images.zip")
+    font = ["-A", FONTS] if FONTS.is_dir() else []
     run(tools / f"aapt2{exe}", "link", "-I", platform, "--manifest", WORK / "AndroidManifest.xml",
-        "--rename-manifest-package", APP, "--java", WORK / "gen", "-o", WORK / "raw.apk", WORK / "res.zip", *extra)
+        "--rename-manifest-package", APP, "--java", WORK / "gen", "-o", WORK / "raw.apk", WORK / "res.zip", WORK / "images.zip", *font)
     sources = [p for folder in (MAIN / "java", ROOT / "gendash/src/pc/java", WORK / "gen") for p in folder.rglob("*.java")]
     (WORK / "sources").write_text("\n".join(f'"{p.as_posix()}"' for p in sources), encoding="utf-8")
     run(java_tool("javac"), "-nowarn", "-encoding", "UTF-8", "-source", "8", "-target", "8",

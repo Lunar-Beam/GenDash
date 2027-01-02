@@ -29,7 +29,6 @@ Check the six compiled launcher icons with `python3 tests/test_launcher_icons.py
 ```sh
 python scripts/release.py          # raise the last digit
 python scripts/release.py 0.6.0    # or choose the version
-python scripts/release.py 0.6.0 --public    # without factory art, to share
 ```
 
 This sets the version in every file, raises the Android build number by one, then builds, signs and packages the app into `release/`. It asks for your key's password and does not store it. Give the current version to build again without changing the numbers. Edit `changelog=` in `release/package content/NEMESIS.data` first.

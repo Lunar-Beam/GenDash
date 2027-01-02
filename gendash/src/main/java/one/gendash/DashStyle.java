@@ -324,7 +324,7 @@ final class DashStyle {
         @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
-    /** A picture from the owner's own car, added by the build from gendash/oem. Null when it is not there. */
+    /** A picture in the factory style, added by the build from gendash/images. Null when it is not there. */
     Drawable factoryArt(String name) {
         android.content.res.Resources all = context.getResources();
         int id = all.getIdentifier(name, "drawable", all.getResourcePackageName(R.drawable.gendash));

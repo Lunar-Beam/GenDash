@@ -1,7 +1,8 @@
 /build/
 /release/
 /dist/
-# Art and fonts from a car belong to its maker. Keep them out of this public repository.
+# Files from a car, such as its font, belong to its maker. Keep them out of this public repository.
+/gendash/fonts/
 /gendash/oem/
 .DS_Store
 ._*

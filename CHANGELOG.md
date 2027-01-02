@@ -4,6 +4,7 @@
 
 - Graphs show the last minute by default instead of the last 20 seconds. A length you chose yourself stays.
 - **Custom Look** colors each part on its own. An accent or panel color no longer removes the factory background, and a background color no longer recolors the panels.
+- The custom icons, backgrounds and menu pictures are now part of the source and every build. **General**, **Engine & Shift** and **Units & Graphs** have new pictures.
 - The G-force tile no longer says **1 g ring**. Tapping the tile still opens the graphs.
 
 ## GenDash 0.5.8 · Android build 58

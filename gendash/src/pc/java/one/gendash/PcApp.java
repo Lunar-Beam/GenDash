@@ -76,7 +76,7 @@ public final class PcApp extends Application {
         }
     }
 
-    /** The emulator lacks the radio's menu font. Use the copy from gendash/oem when the build has one. */
+    /** The emulator lacks the radio's menu font. Use the copy from gendash/fonts when the build has one. */
     private void useMenuFont() {
         File copy = new File(getCacheDir(), "menu.ttf");
         try (InputStream in = getAssets().open("Mobis-Bold.ttf"); OutputStream out = new FileOutputStream(copy)) {

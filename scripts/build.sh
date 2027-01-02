@@ -23,15 +23,10 @@ trap 'rm -rf -- "$work"' EXIT
 mkdir "$work/gen" "$work/classes" "$work/stubs" "$work/dex" "$work/lambda"
 manifest=gendash/src/main/AndroidManifest.xml
 "$tools/aapt2" compile --dir gendash/src/main/res -o "$work/resources.zip"
-# Optional art from your own car. The radio already has the font.
-extra=()
-if [ -d gendash/oem/res ]; then
-    python3 scripts/stage_oem.py gendash/oem/res "$work/oemres"  # aapt2 skips subfolders; flatten first.
-    "$tools/aapt2" compile --dir "$work/oemres" -o "$work/oem.zip"
-    extra=("$work/oem.zip")
-fi
+python3 scripts/stage-images.py "$work/images"
+"$tools/aapt2" compile --dir "$work/images" -o "$work/images.zip"
 "$tools/aapt2" link -I "$platform" --manifest "$manifest" --java "$work/gen" \
-    -o "$work/unsigned.apk" "$work/resources.zip" ${extra[@]+"${extra[@]}"}
+    -o "$work/unsigned.apk" "$work/resources.zip" "$work/images.zip"
 
 find gendash/src/compile-stubs/java -name '*.java' -type f -print | LC_ALL=C sort > "$work/stub-sources"
 "$javac" -encoding UTF-8 -source 8 -target 8 -Xlint:-options \
