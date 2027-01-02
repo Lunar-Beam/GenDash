@@ -31,7 +31,7 @@ import one.gendash.PerformanceTelemetry.Metric;
 import one.gendash.SettingsPages.SettingsGroup;
 
 public final class GenDashActivity extends Activity implements LiveDashboard.Actions {
-    static final String APP_VERSION = "0.5.9";
+    static final String APP_VERSION = "0.5.10";
     enum Page { DASH, SETTINGS, CUSTOM_LOOK, RPM_REDLINE, LAYOUT, SHIFT_LIGHT, GARAGE, MY_DASH_EDIT, LOOK_SHARE, LOGS, LIVE_PEAKS, LOG_PEAKS, GRAPH, RUNS, RUN_REVIEW,
         BOOST_CHECK, WARMUP, SIGNALS, ADVANCED, PAGES, ENGINE_CHECK }
     static final Dashboard[] DASHBOARDS = Dashboard.values();

@@ -36,8 +36,8 @@ final class DashboardLayout {
     }
 
     private static final int OLD_CHARGE_SLOT = 2;
-    private static final Tile[] STANDARD = {Tile.OIL, Tile.COOLANT, Tile.PEAK_RPM, Tile.STEERING,
-            Tile.ACCELERATOR, Tile.BRAKE, Tile.POWER, Tile.TORQUE};
+    private static final Tile[] STANDARD = {Tile.OIL, Tile.COOLANT, Tile.GEARBOX, Tile.PEAK_RPM,
+            Tile.ACCELERATOR, Tile.BRAKE, Tile.STEERING, Tile.TORQUE};
     static final int SLOTS = STANDARD.length;
     private final Tile[] tiles = STANDARD.clone();
     private Focus centre = Focus.FORCE;

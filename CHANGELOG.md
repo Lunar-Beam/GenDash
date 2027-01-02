@@ -1,8 +1,9 @@
 # Changelog
 
-## GenDash · Unreleased
+## GenDash 0.5.10 · Android build 60
 
 - New reading: **Gearbox oil temperature**. It works as a Street tile, a My Dash gauge and a graph, and is saved in drive logs. Older drive logs still open.
+- Street shows gearbox oil between coolant and peak RPM. Steering angle moved down, to the right of G-force. A layout you changed yourself stays.
 - The signal recorder is now **Advanced Logs**, and replaces the old page with that name. It records the car's messages and the radio's readings to one ZIP file for USB.
 - A gear report saved by the old Advanced Logs page can no longer be opened. Save it to USB before you update.
 - The app no longer has a **Volunteer drive capture** label.

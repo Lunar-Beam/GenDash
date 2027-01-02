@@ -1,4 +1,4 @@
-# Build GenDash 0.5.9
+# Build GenDash 0.5.10
 
 This is the source for the read-only GenDash app (`one.gendash`). See the [README](README.md#status) for vehicle compatibility and test status. You don't need a signing key or any files from a car to build it.
 
@@ -35,9 +35,9 @@ Use Bash and a full **JDK 17**. Building the APK also needs **Android SDK Platfo
 
 The tests run on a PC, without an Android device or a car. Use Linux or macOS: the USB tests make symbolic links and rename files over each other, which Windows does not allow.
 
-The last command builds `build/GenDash-0.5.9-unsigned.apk`; it does not sign or install it. The hand-written OEM declarations in `gendash/src/compile-stubs/` are compile-time only. The real optional interfaces are supplied by the head unit at runtime, not bundled into the APK.
+The last command builds `build/GenDash-0.5.10-unsigned.apk`; it does not sign or install it. The hand-written OEM declarations in `gendash/src/compile-stubs/` are compile-time only. The real optional interfaces are supplied by the head unit at runtime, not bundled into the APK.
 
-Check the six compiled launcher icons with `python3 tests/test_launcher_icons.py /path/to/build-tools/35.0.0/aapt build/GenDash-0.5.9-unsigned.apk`. The PNGs are included; building the APK does not need image tools. To change the icon, replace `gendash/packaging/icon.png` (256x256) and run `scripts/render-icons.py`, which needs Pillow.
+Check the six compiled launcher icons with `python3 tests/test_launcher_icons.py /path/to/build-tools/35.0.0/aapt build/GenDash-0.5.10-unsigned.apk`. The PNGs are included; building the APK does not need image tools. To change the icon, replace `gendash/packaging/icon.png` (256x256) and run `scripts/render-icons.py`, which needs Pillow.
 
 ## Make a release
 
@@ -51,9 +51,9 @@ This sets the version in every file, raises the Android build number by one, the
 ## Package an already signed APK
 
 ```sh
-./scripts/package.sh /path/to/signed/GenDash-0.5.9.apk
-python3 tests/test_package_compat.py build/bundles/one.gendash-0.5.9-nemesis-package.zip
-python3 tests/test_package_outputs.py /path/to/signed/GenDash-0.5.9.apk
+./scripts/package.sh /path/to/signed/GenDash-0.5.10.apk
+python3 tests/test_package_compat.py build/bundles/one.gendash-0.5.10-nemesis-package.zip
+python3 tests/test_package_outputs.py /path/to/signed/GenDash-0.5.10.apk
 ```
 
 The packager checks the app ID, version, launch activity, API 19 signature, and embedded icon. It writes the inner NEMESIS package, USB bundle, APK, and SHA-256 manifest under `build/bundles/`; it does not access a signing key. This packages the app for an already configured NEMESIS head unit and does not install or modify firmware.

@@ -8,8 +8,9 @@ import static one.gendash.GenDashSettingsTest.require;
 final class DashboardLayoutTest {
     public static void main(String[] args) {
         DashboardLayout layout = DashboardLayout.restore(null);
-        require(layout.tile(0) == Tile.OIL && layout.save().contains(",BRAKE,POWER,TORQUE,"), "old installs keep the original tile order");
-        require("Peak RPM".equals(layout.tile(2).label), "Peak RPM replaces 12V in the default Street layout");
+        require(layout.tile(0) == Tile.OIL && layout.save().startsWith("v2,OIL,COOLANT,GEARBOX,PEAK_RPM,ACCELERATOR,BRAKE,STEERING,"), "standard tile order");
+        String earlier = "v2,OIL,COOLANT,PEAK_RPM,STEERING,ACCELERATOR,BRAKE,POWER,TORQUE,FORCE,BOOST";
+        require(DashboardLayout.restore(earlier).save().equals(earlier), "a saved layout does not move when the standard one changes");
         String prior = "v1,TORQUE,COOLANT,CHARGE,EMPTY,ACCELERATOR,BRAKE,POWER,OIL,FORCE,TIMER";
         DashboardLayout upgraded = DashboardLayout.restore(prior);
         require("Peak RPM".equals(upgraded.tile(2).label) && upgraded.save().startsWith("v2,TORQUE,")
@@ -23,7 +24,7 @@ final class DashboardLayoutTest {
         require(DashboardLayout.restore(upgraded.save()).tile(2) == Tile.CHARGE,
                 "12V remains an explicit choice after the upgrade");
         require(layout.focus(false) == Focus.FORCE && layout.focus(true) == Focus.BOOST, "original focus panels");
-        require(layout.tile(6) == Tile.EMPTY && layout.tile(7) == Tile.EMPTY
+        require(DashboardLayout.restore(earlier).tile(6) == Tile.EMPTY && layout.tile(7) == Tile.EMPTY
                 && !java.util.Arrays.asList(Tile.shown()).contains(Tile.POWER) && Tile.shown().length == Tile.values().length - 2,
                 "power and torque stay off screen but keep their saved places");
         layout.choose(0, Tile.TORQUE);
@@ -50,7 +51,7 @@ final class DashboardLayoutTest {
 
     private static void removedTileKeepsTheRest(String defaults) {
         DashboardLayout layout = DashboardLayout.restore(defaults.replace(Tile.COOLANT.name(), "OCTANE_LEARNING"));
-        require(layout.tile(1) == Tile.EMPTY && layout.tile(0) == Tile.OIL && layout.tile(2) == Tile.PEAK_RPM,
+        require(layout.tile(1) == Tile.EMPTY && layout.tile(0) == Tile.OIL && layout.tile(2) == Tile.GEARBOX,
                 "a removed tile leaves its place empty and the other tiles where they were");
     }
 }
