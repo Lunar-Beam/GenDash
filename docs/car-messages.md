@@ -29,3 +29,5 @@ Each message arrives about 11 times a second. Bits count from the lowest bit of 
 RPM, brake pressure and every lever position matched the factory readings in a recording made at a standstill. A recorded drive confirmed gears 1 to 6 with the paddles, and the driver confirmed them in D. Side G is positive in a left turn, and forward G is positive when speeding up. EMS11 also has engine torque, but only as a percentage. The message with its scale in N·m does not reach the radio.
 
 The numbers are specific to this car. The layout of each message comes from [opendbc](https://github.com/commaai/opendbc) (`hyundai_2015_ccan.dbc`).
+
+To see which messages change with cornering, run `python scripts/cornering.py GenDash-signals.zip` on an Advanced Logs recording of a drive. A gentle drive can miss a weak or noisy reading.
