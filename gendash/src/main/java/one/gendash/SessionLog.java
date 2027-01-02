@@ -27,7 +27,7 @@ final class SessionLog {
     static final long MAX_DURATION_MS = 2L * 60 * 60 * 1000;
     static final int MAX_SESSIONS = 40;
     private static final int MAX_ROWS = (int) (MAX_DURATION_MS / SAMPLE_MS) + 2;
-    // Bounded read size, with room for two hours of the denser 14-channel CSV.
+    // Bounded read size, with room for two hours of the 15-channel CSV.
     private static final long MAX_BYTES = 16L * 1024 * 1024;
     private static final Pattern FILENAME = Pattern.compile("GenDash-([0-9]{1,16})-[0-9a-f]{32}\\.csv");
     private static final Metric[] V1_COLUMNS = {
@@ -39,12 +39,17 @@ final class SessionLog {
     private static final String V2_MAGIC = "# GENDASH 2";
     private static final String HEADER_FIELDS = "elapsed_ms,speed_kmh,rpm,boost_psi,power_hp,torque_lb_ft,oil_c,coolant_c,charge_pct,steering_deg,accelerator_raw,brake_raw,selector_code";
     private static final String V1_HEADER = HEADER_FIELDS + ",record_end";
-    private static final String CSV_HEADER = HEADER_FIELDS + ",longitudinal_g,lateral_g";
-    private static final String V2_HEADER = CSV_HEADER + ",record_end";
+    private static final String V2_FIELDS = HEADER_FIELDS + ",longitudinal_g,lateral_g";
+    private static final String V2_HEADER = V2_FIELDS + ",record_end";
+    private static final String V3_MAGIC = "# GENDASH 3";
+    private static final String CSV_HEADER = V2_FIELDS + ",gearbox_oil_c";
+    private static final String V3_HEADER = CSV_HEADER + ",record_end";
     private static final Metric[] V2_COLUMNS = Arrays.copyOf(V1_COLUMNS, V1_COLUMNS.length + 2);
+    private static final Metric[] V3_COLUMNS = Arrays.copyOf(V1_COLUMNS, V1_COLUMNS.length + 3);
     static {
-        V2_COLUMNS[V1_COLUMNS.length] = Metric.G_LONGITUDINAL;
-        V2_COLUMNS[V1_COLUMNS.length + 1] = Metric.G_LATERAL;
+        V2_COLUMNS[V1_COLUMNS.length] = V3_COLUMNS[V1_COLUMNS.length] = Metric.G_LONGITUDINAL;
+        V2_COLUMNS[V1_COLUMNS.length + 1] = V3_COLUMNS[V1_COLUMNS.length + 1] = Metric.G_LATERAL;
+        V3_COLUMNS[V1_COLUMNS.length + 2] = Metric.GEARBOX_TEMP;
     }
 
     static final class Entry {
@@ -106,6 +111,7 @@ final class SessionLog {
             Metric[] columns;
             if (V1_MAGIC.equals(magic) && V1_HEADER.equals(header)) columns = V1_COLUMNS;
             else if (V2_MAGIC.equals(magic) && V2_HEADER.equals(header)) columns = V2_COLUMNS;
+            else if (V3_MAGIC.equals(magic) && V3_HEADER.equals(header)) columns = V3_COLUMNS;
             else throw new IOException("Unrecognized log format");
             long previous = -1;
             String line;
@@ -141,13 +147,13 @@ final class SessionLog {
     private static void write(Timeline data, OutputStream out, boolean internal) throws IOException {
         if (data.size() == 0) throw new IOException("No complete samples to save");
         BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(out, StandardCharsets.UTF_8));
-        if (internal) writer.write(V2_MAGIC + "\n");
-        writer.write((internal ? V2_HEADER : CSV_HEADER) + "\n");
+        if (internal) writer.write(V3_MAGIC + "\n");
+        writer.write((internal ? V3_HEADER : CSV_HEADER) + "\n");
         StringBuilder row = new StringBuilder(160);
         for (int i = 0; i < data.size(); i++) {
             row.setLength(0);
             row.append(data.timeAt(i));
-            for (Metric metric : V2_COLUMNS) append(row, data.valueAt(i, metric));
+            for (Metric metric : V3_COLUMNS) append(row, data.valueAt(i, metric));
             if (internal) row.append(",.");
             row.append('\n');
             writer.write(row.toString());
@@ -181,9 +187,9 @@ final class SessionLog {
             bytes = new FileOutputStream(file);
             writer = new BufferedWriter(new OutputStreamWriter(bytes, StandardCharsets.UTF_8));
             try {
-                writer.write(V2_MAGIC);
+                writer.write(V3_MAGIC);
                 writer.newLine();
-                writer.write(V2_HEADER);
+                writer.write(V3_HEADER);
                 writer.newLine();
             } catch (IOException failure) {
                 try { bytes.close(); } finally { file.delete(); }
@@ -194,7 +200,7 @@ final class SessionLog {
         void append(Sample sample) throws IOException {
             row.setLength(0);
             row.append(sample.time);
-            for (Metric metric : V2_COLUMNS) SessionLog.append(row, sample.values.get(metric));
+            for (Metric metric : V3_COLUMNS) SessionLog.append(row, sample.values.get(metric));
             row.append(",.\n");
             writer.write(row.toString());
             // Keep complete rows recoverable if Android terminates the foreground process.

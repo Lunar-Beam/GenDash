@@ -11,7 +11,7 @@ This is the source for the read-only GenDash app (`one.gendash`). See the [READM
 | `gendash/src/compile-stubs/` | Declarations of the head unit's own classes, only for compiling |
 | `gendash/images/` | Backgrounds, icons and menu pictures |
 | `gendash/fonts/` | Optional `Mobis-Bold.ttf` from your own car, for the PC version. Git ignores it. |
-| `gendash/packaging/` | The NEMESIS package description and icon |
+| `gendash/packaging/` | The NEMESIS installer text and icon |
 | `settings-app/` | The optional GenDash Settings app |
 | `scripts/` | Build, test, run and release |
 | `tests/` | Tests that run on a PC |
@@ -33,7 +33,7 @@ Use Bash and a full **JDK 17**. Building the APK also needs **Android SDK Platfo
 ./scripts/build.sh
 ```
 
-The tests run on a PC, without an Android device or a car. Use Linux or macOS: the USB storage tests expect Unix-style paths and fail on Windows.
+The tests run on a PC, without an Android device or a car. Use Linux or macOS: the USB tests make symbolic links and rename files over each other, which Windows does not allow.
 
 The last command builds `build/GenDash-0.5.9-unsigned.apk`; it does not sign or install it. The hand-written OEM declarations in `gendash/src/compile-stubs/` are compile-time only. The real optional interfaces are supplied by the head unit at runtime, not bundled into the APK.
 
@@ -46,7 +46,7 @@ python scripts/release.py          # raise the last digit
 python scripts/release.py 0.6.0    # or choose the version
 ```
 
-This sets the version in every file, raises the Android build number by one, then builds, signs and packages the app into `release/`. It asks for your key's password and does not store it. Give the current version to build again without changing the numbers. Edit `changelog=` in `release/package content/NEMESIS.data` first.
+This sets the version in every file, raises the Android build number by one, then builds, signs and packages the app into `release/`. It asks for your key's password and does not store it. Give the current version to build again without changing the numbers. First edit `changelog=` in `gendash/packaging/NEMESIS.data` and add the changes to [CHANGELOG.md](CHANGELOG.md) under `## GenDash · Unreleased`.
 
 ## Package an already signed APK
 

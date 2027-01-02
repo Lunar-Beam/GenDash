@@ -65,6 +65,7 @@ final class PerformanceTelemetry {
         TORQUE("Torque estimate", Unit.LB_FT, Unit.NM),
         OIL_TEMP("Oil temperature", Unit.FAHRENHEIT, Unit.CELSIUS),
         COOLANT_TEMP("Coolant temperature", Unit.FAHRENHEIT, Unit.CELSIUS),
+        GEARBOX_TEMP("Gearbox oil temperature", Unit.FAHRENHEIT, Unit.CELSIUS),
         BATTERY_CHARGE("12V charge", Unit.PERCENT, Unit.FRACTION),
         STEERING_ANGLE("Steering angle", Unit.DEGREES, Unit.RADIANS),
         PEDAL_INPUT("Accelerator input", Unit.RAW),

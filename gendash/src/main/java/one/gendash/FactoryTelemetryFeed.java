@@ -87,7 +87,7 @@ final class FactoryTelemetryFeed {
         this.parkingBrakeChanged = parkingBrakeChanged;
     }
 
-    /** A separate connection for the signal recorder. Call it off the main thread. */
+    /** A separate connection for Advanced Logs. Call it off the main thread. */
     static SignalRecorder.Source recorderSource(Context context) throws Exception {
         Object service = Reader.open(context, null).service;
         Class<?> api = Class.forName(SPEED_API, false, context.getClassLoader());

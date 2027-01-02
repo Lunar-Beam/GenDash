@@ -30,7 +30,7 @@ final class FactoryEngineFeed {
     private final Context context;
     private final Handler main;
     private final Runnable onUpdate;
-    private final GearFeedback feedback;
+    final FactoryObservation factoryObservation = new FactoryObservation();
     private final FeedHealth disconnected = new FeedHealth();
     FeedHealth feeds() { return session == null ? disconnected : session.feeds; }
 
@@ -40,11 +40,10 @@ final class FactoryEngineFeed {
     // Only the foreground lifecycle may hand off an immutable pair. Never persisted.
     private TemperatureSamples pausedTemperatures = TemperatureSamples.EMPTY;
 
-    FactoryEngineFeed(Context context, Handler main, Runnable onUpdate, GearFeedback feedback) {
+    FactoryEngineFeed(Context context, Handler main, Runnable onUpdate) {
         this.context = context.getApplicationContext();
         this.main = main;
         this.onUpdate = onUpdate;
-        this.feedback = feedback;
     }
 
     private boolean followMode;
@@ -68,8 +67,6 @@ final class FactoryEngineFeed {
     void restart(boolean manual) {
         // A resume follows pause(), which already retired the old callback. Manual reconnect starts clean.
         if (manual || session != null) stop();
-        AdvancedLog log = manual ? feedback.advancedScope() : null;
-        if (log != null) log.listener(SystemClock.elapsedRealtime(), "MANUAL", false);
         start();
     }
 
@@ -80,7 +77,7 @@ final class FactoryEngineFeed {
             thread.start();
             worker = new Handler(thread.getLooper());
         }
-        final Session opening = new Session(main, onUpdate, feedback);
+        final Session opening = new Session(main, onUpdate);
         opening.temperatures = pausedTemperatures.forResume(SystemClock.elapsedRealtime());
         pausedTemperatures = TemperatureSamples.EMPTY;
         if (followMode) opening.driveLink = new DriveModeLink(SystemClock.elapsedRealtimeNanos());
@@ -108,12 +105,6 @@ final class FactoryEngineFeed {
         worker.post(() -> active.refresh(context));
     }
 
-    void noteListener(AdvancedLog log) {
-        if (session != null) synchronized (session) {
-            log.initialListener(session.recovery.state, session.recovery.attemptsUsed());
-        }
-    }
-
     String recoveryStatus() {
         if (session == null) return "";
         synchronized (session) { return session.recovery.caption(); }
@@ -131,7 +122,7 @@ final class FactoryEngineFeed {
 
     private void disconnect(boolean rememberForResume) {
         suspendRecovery();
-        feedback.factoryObservation.clear();
+        factoryObservation.clear();
         pausedTemperatures = TemperatureSamples.EMPTY;
         final Session closing = session;
         session = null;
@@ -155,55 +146,38 @@ final class FactoryEngineFeed {
 
     long lastValidAt(Metric metric) { return session == null ? -1 : session.lastValidAt(metric); }
 
-    ConfirmedSelector.Readout displaySelector(long now, float legacy, boolean parkConfirmed,
-                                                 ConfirmedSelector.Receipt receipt) {
+    ConfirmedSelector.Readout displaySelector(long now, float legacy, boolean parkConfirmed) {
         boolean fresh = !Float.isNaN(legacy);
         return session == null ? ConfirmedSelector.Readout.position(ConfirmedSelector.legacySelector(legacy, fresh, parkConfirmed))
-                : session.selector.dashboardReadout(now, legacy, fresh, parkConfirmed, receipt);
+                : session.selector.dashboardReadout(now, legacy, fresh, parkConfirmed);
     }
 
-    private void rejectDrive() {
-        AdvancedLog log = feedback.advancedScope();
-        if (log != null) log.rejectDrive();
-    }
-
-    void stopSelectorPreview() {
-        Session current = session;
-        if (current != null) synchronized (current) {
-            current.selectorPreview.stop();
-            rejectDrive();
-        }
-    }
-
-    SelectorPreview.Sample selectorPreview(long now, float legacy, ConfirmedSelector.Receipt receipt) {
+    SelectorPreview.Sample selectorPreview(long now, float legacy) {
         Session current = session;
         if (current == null) return SelectorPreview.Sample.OFF;
         synchronized (current) {
             if (current.closed) return SelectorPreview.Sample.OFF;
-            if (current.selectorPreview.retireNewConflict(now, legacy)) rejectDrive();
-            return current.selectorPreview.sample(now, legacy, receipt);
+            current.selectorPreview.retireNewConflict(now, legacy);
+            return current.selectorPreview.sample(now, legacy);
         }
     }
 
     void updateSelectorPreview(long now, long parkObservedAt, float legacy) {
         Session current = session;
-        long at = feedback.factoryObservation.take(now, legacy);
+        long at = factoryObservation.take(now, legacy);
         if (current == null) return;
-        // Same lock order as gear and renewal. A later Drive cannot slip between the
-        // live cancellation and the refusal of a cached diagnostic candidate.
+        // Same lock order as gear and renewal.
         synchronized (current) {
             if (current.closed) return;
             current.selectorPreview.poll(now, at, parkObservedAt, legacy);
             current.selector.delivered(current.selectorPreview.parkSnapshot(), now);
-            AdvancedLog log = feedback.advancedScope();
-            if (log != null) log.deliveredRange(parkObservedAt >= 0, SelectorPreview.freshAt(at, now) ? legacy : Float.NaN);
         }
     }
 
     // Split delivery: do not publish a transient loss of Park ahead of the pending range.
     void updateSelectorPreviewPark(long parkObservedAt) {
         long now = SystemClock.elapsedRealtime();
-        if (parkObservedAt < 0 && feedback.factoryObservation.deferToRange()) return;
+        if (parkObservedAt < 0 && factoryObservation.deferToRange()) return;
         updateSelectorPreview(now, parkObservedAt, Float.NaN);
     }
 
@@ -212,21 +186,6 @@ final class FactoryEngineFeed {
     }
 
     void observePark(long now) { if (session != null) session.selector.observePark(now); }
-
-    ConfirmedSelector.Detection selectorDetection() {
-        if (session != null) return session.selector.detection();
-        return ConfirmedSelector.matchesFirmware(Build.PRODUCT, Build.VERSION.INCREMENTAL)
-                ? ConfirmedSelector.Detection.WAITING : ConfirmedSelector.Detection.UNSUPPORTED;
-    }
-
-    void sampleFeedback(long now, float rawSelector, float rawPark, float kmh, Frame extra, float legacy, boolean parkConfirmed) {
-        TimedFrame observation = session == null ? null : session.power;
-        float rpm = observation == null ? Float.NaN : observation.frame.get(Metric.RPM);
-        long age = observation == null ? -1 : now - observation.timestamp;
-        ConfirmedSelector.Diagnostic diagnostic = session == null || extra == null ? null
-                : session.selector.diagnostic(now, legacy, !Float.isNaN(legacy), parkConfirmed);
-        feedback.poll(now, rawSelector, rawPark, kmh, rpm, age, extra, diagnostic);
-    }
 
     /** The polled engine speed stands in when the car sends no engine packets. */
     DashboardFrame dashboard(boolean enabled, ShiftPattern pattern, float polledRpm, long polledAt) {
@@ -281,6 +240,38 @@ final class FactoryEngineFeed {
     }
 
 
+    /** The factory observation and its qualified range can arrive separately. Use the original time once. */
+    static final class FactoryObservation {
+        private long observation = -1;
+        private float range = Float.NaN;
+        private boolean awaitingRange;
+
+        synchronized void begin(long at, Frame frame) {
+            observation = at;
+            range = frame.get(Metric.GEAR_SELECTOR);
+            awaitingRange = SelectorPreview.knownRange(range);
+        }
+
+        synchronized boolean deferToRange() {
+            boolean pending = awaitingRange;
+            awaitingRange = false;
+            return pending;
+        }
+
+        synchronized long take(long now, float legacy) {
+            // A synchronous range without a preceding observation is fresh on arrival.
+            long at = legacy == range ? observation : now;
+            clear();
+            return at;
+        }
+
+        synchronized void clear() {
+            observation = -1;
+            range = Float.NaN;
+            awaitingRange = false;
+        }
+    }
+
     private static final class TimedFrame {
         final Frame frame;
         final long timestamp, receivedNs;
@@ -293,7 +284,7 @@ final class FactoryEngineFeed {
     }
 
     // One bounded summary per registration. Publish order and negative evidence together
-    // before even the receipt clock can yield. Never retain a packet or a capture here.
+    // before even the receipt clock can yield. Never retain a packet here.
     private static final class SelectorOrder {
         static final class Arrival {
             final long ordinal, lastBreak, lastUnsafeHandoff;
@@ -365,7 +356,6 @@ final class FactoryEngineFeed {
         private final FeedRecovery recovery = new FeedRecovery();
         private Object activeListener;
         private final Handler main;
-        private final GearFeedback feedback;
         private final ConfirmedSelector selector = new ConfirmedSelector(
                 ConfirmedSelector.matchesFirmware(Build.PRODUCT, Build.VERSION.INCREMENTAL));
         private final SelectorPreview selectorPreview = new SelectorPreview();
@@ -382,14 +372,12 @@ final class FactoryEngineFeed {
             }
         };
 
-        Session(Handler main, Runnable onUpdate, GearFeedback feedback) {
+        Session(Handler main, Runnable onUpdate) {
             this.main = main;
             this.onUpdate = onUpdate;
-            this.feedback = feedback;
         }
 
         private void acceptPower(byte[] packet, Object source) {
-            AdvancedLog log = feedback.advancedScope();
             long receivedNs = SystemClock.elapsedRealtimeNanos();
             synchronized (this) {
                 if (closed || source != activeListener) return;
@@ -400,7 +388,6 @@ final class FactoryEngineFeed {
                 Frame readings = PerformanceTelemetry.enginePower(packet);
                 float rpm = readings.get(Metric.RPM);
                 boolean outputChanged = output.acceptPower(packet, rpm, newest, receivedNs, now);
-                if (log != null) log.powerNs(receivedNs, readings, packet, newest, now);
                 if (newest) {
                     TimedFrame observation = new TimedFrame(readings, packet, receivedNs);
                     health.observe(readings, observation.timestamp);
@@ -415,7 +402,6 @@ final class FactoryEngineFeed {
         }
 
         private void acceptFriction(byte[] packet, Object source) {
-            AdvancedLog log = feedback.advancedScope();
             long at = SystemClock.elapsedRealtime();
             synchronized (this) {
                 if (closed || source != activeListener) return;
@@ -426,13 +412,11 @@ final class FactoryEngineFeed {
                 Frame axes = acceleration.readings(now);
                 health.observe(axes, now);
                 if (axes.hasReadings()) feeds.observe(FeedHealth.Feed.CHASSIS, at);
-                if (log != null) log.chassis(at, axes, packet == null ? -1 : packet.length, packet);
                 notifyChanged();
             }
         }
 
         private void acceptTemperatures(byte[] packet, Object source) {
-            AdvancedLog log = feedback.advancedScope();
             long at = SystemClock.elapsedRealtime();
             synchronized (this) {
                 if (closed || !recoveryEligible || source != activeListener) return;
@@ -440,13 +424,11 @@ final class FactoryEngineFeed {
                 temperatures = temperatures.accept(frame, at);
                 if (recovery.temperature(at, frame.hasReadings())) recovery.recovered();
                 if (frame.hasReadings()) feeds.observe(FeedHealth.Feed.TEMPERATURE, at);
-                if (log != null) log.temperature(at, frame, packet == null ? -1 : packet.length, packet);
                 notifyChanged();
             }
         }
 
         private void acceptSelector(byte[] packet, Object source, SelectorOrder order) {
-            final GearFeedback.SelectorScope owner = feedback.selectorScope();
             final SelectorPreview.ParkSnapshot parkAtReceive = selectorPreview.parkSnapshot();
             final SelectorOrder.Arrival entry = order.enter(packet);
             final long receivedAt = SystemClock.elapsedRealtime();
@@ -463,57 +445,40 @@ final class FactoryEngineFeed {
                 boolean newest = claimed && entry.ordinal > order.applied;
                 boolean interrupted = newest && entry.lastBreak > order.applied;
                 boolean changed = false;
-                SelectorPreview.Veto veto = SelectorPreview.Veto.SUPERSEDED;
                 if (newest) {
                     order.applied = entry.ordinal;
-                    ConfirmedSelector.Receipt.Owner tag = owner == null
-                            ? ConfirmedSelector.Receipt.LIVE_ONLY : owner.receiptOwner;
-                    SelectorPreview.Decision decision = selectorPreview.receive(packet, receivedAt, parkAtReceive, now, interrupted, tag);
+                    SelectorPreview.Decision decision = selectorPreview.receive(packet, receivedAt, parkAtReceive, now, interrupted, true);
                     changed |= decision.changed;
-                    veto = decision.veto;
                     // A publication fence applies to both caches, even before automatic
                     // detection. An opposing Drive veto can still be a valid matching R/N.
-                    if (veto != SelectorPreview.Veto.SUPERSEDED) {
+                    if (decision.veto != SelectorPreview.Veto.SUPERSEDED) {
                         // An expired winner replaces the main reading with no usable value.
-                        // Keep the real packet and stamp separate for consented history below.
-                        byte[] reading = veto == SelectorPreview.Veto.EXPIRED ? null : packet;
-                        changed |= selector.receive(reading, receivedAt, tag, parkAtReceive);
+                        byte[] reading = decision.veto == SelectorPreview.Veto.EXPIRED ? null : packet;
+                        changed |= selector.receive(reading, receivedAt, parkAtReceive);
                     }
                     if (decision.handoffEligible) order.lastCompatible = entry.ordinal;
-                }
-                if (owner != null) {
-                    if (owner.log != null) owner.log.gear(receivedAt, packet, newest, veto, interrupted);
-                    else feedback.selectorPacket(owner, now, receivedAt, packet);
                 }
                 if (changed) notifyChanged();
             }
         }
 
-        GearFeedback.ModeScope modeScope(long now) {
-            return closed ? null : feedback.modeScope(now);
-        }
-
-        synchronized void acceptDriveProfile(int valid, byte[] deviceOnStatus, GearFeedback.ModeScope scope,
-                                             int modeRaw, long receivedNs, DriveModeLink link, Object source) {
+        synchronized void acceptDriveProfile(int valid, byte[] deviceOnStatus, int modeRaw, long receivedNs, DriveModeLink link,
+                                             Object source) {
             if (closed || source != activeListener) return;
             long now = SystemClock.elapsedRealtime();
             ConfirmedSelector.ProfileEvent profile;
             if (selector.supportsFirmware()) {
                 profile = selector.acceptProfile(valid, deviceOnStatus, now);
             } else {
-                if (link == null && scope == null) return;
+                if (link == null) return;
                 profile = ConfirmedSelector.modeOnly(valid, deviceOnStatus, now);
             }
             if (recoveryEligible && link != null && link == driveLink) {
                 link.report(profile == null ? -1 : modeRaw, receivedNs);
                 notifyChanged();
             }
-            if (profile == null) {
-                if (scope != null) feedback.rejectedProfile(scope, receivedNs / 1_000_000L);
-                return;
-            }
+            if (profile == null) return;
             feeds.observe(FeedHealth.Feed.MODE, receivedNs / 1_000_000L);
-            if (scope != null) feedback.recordModeNs(scope, profile, modeRaw, receivedNs);
             if (profile.qualificationChanged) notifyChanged();
         }
 
@@ -626,8 +591,6 @@ final class FactoryEngineFeed {
                 old = registration;
                 boolean interrupted = old != null && old.listener.selectorOrder.retire();
                 if (selectorPreview.renew(now, !interrupted && cause == FeedRecovery.Reason.TEMP_GAP)) notifyChanged();
-                AdvancedLog log = feedback.advancedScope();
-                if (log != null) log.listener(now, cause.name(), true, interrupted);
                 if (!recoveryEligible) return;
                 activeListener = null;
             }
@@ -639,17 +602,11 @@ final class FactoryEngineFeed {
                         old.listener.selectorOrder.restore();
                     }
                     recovery.state = FeedRecovery.State.DETACH_FAILED;
-                    if (!closed) event(recovery.state.name());
                 }
                 return; // Never risk two active listeners.
             }
             registration = null;
             connect(context, old);
-        }
-
-        private void event(String name) {
-            AdvancedLog log = feedback.advancedScope();
-            if (log != null) log.listener(SystemClock.elapsedRealtime(), name, false);
         }
 
         private void connect(Context context, Registration old) {
@@ -675,8 +632,6 @@ final class FactoryEngineFeed {
                 if (!release(registration)) result = FeedRecovery.State.DETACH_FAILED;
                 else registration = null;
                 if (old != null && recoveryEligible && result == FeedRecovery.State.RETRYABLE) {
-                    event("RESTORE_ATTEMPT");
-                    if (!recoveryEligible) return;
                     // Replacement registration failed. Restore the previous subscription if possible.
                     try {
                         // Reuse the known manager, never the retired callback identity.
@@ -697,7 +652,6 @@ final class FactoryEngineFeed {
             synchronized (this) {
                 if (!recoveryEligible) return;
                 recovery.state = result;
-                event(result.name());
                 switch (result) {
                     case REGISTERED: status = "Waiting for temperatures"; break;
                     case DENIED: status = "Factory feed access denied"; break;
@@ -809,26 +763,25 @@ final class FactoryEngineFeed {
             DriveMode value = (DriveMode) getter.invoke(manager);
             if (value == null || ConfirmedSelector.modeOnly(value.mIsValid, value.mDeviceOnStatus,
                     SystemClock.elapsedRealtime()) == null) return;
-            // Do not route a read through the gear, Park, or volunteer report callbacks.
+            // Do not route a read through the gear or Park callbacks.
             session.initialMode(expected, modeField.getByte(value) & 255, startedNs, this);
         }
 
         @Override public void onIndividualDriveModeChanged(DriveMode mode) {
-            // Log receipt before either the capture or session lock can delay profile validation.
+            // Take the time before the session lock can delay it.
             long receivedNs = SystemClock.elapsedRealtimeNanos();
             if (session.closed) return;
             DriveModeLink link = session.driveLink;
-            GearFeedback.ModeScope scope = modeField == null ? null : session.modeScope(receivedNs / 1_000_000L);
             if (mode == null) {
-                if (link != null || scope != null) session.acceptDriveProfile(0, null, scope, -1, receivedNs, link, this);
+                if (link != null) session.acceptDriveProfile(0, null, -1, receivedNs, link, this);
                 return;
             }
             int raw = -1;
-            if (modeField != null && (scope != null || link != null)) {
+            if (modeField != null && link != null) {
                 try { raw = modeField.getByte(mode) & 255; }
                 catch (IllegalAccessException | IllegalArgumentException unavailable) { /* Keep profile evidence without the code. */ }
             }
-            session.acceptDriveProfile(mode.mIsValid, mode.mDeviceOnStatus, scope, raw, receivedNs, link, this);
+            session.acceptDriveProfile(mode.mIsValid, mode.mDeviceOnStatus, raw, receivedNs, link, this);
         }
     }
 }

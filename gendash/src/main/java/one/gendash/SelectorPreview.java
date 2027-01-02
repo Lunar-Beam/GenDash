@@ -1,7 +1,6 @@
 // Copyright (C) 2026 TheStarLordz (MDVibeCode7) and NDash contributors.  SPDX-License-Identifier: GPL-3.0-only
 package one.gendash;
 import one.gendash.ConfirmedSelector.Readout;
-import one.gendash.ConfirmedSelector.Receipt;
 
 /** Automatic gearbox recognition and target continuity. Neither authorizes parked work. */
 final class SelectorPreview {
@@ -22,7 +21,6 @@ final class SelectorPreview {
     private static final Sample[] MANUAL_TARGETS = {Sample.M1, Sample.M2, Sample.M3, Sample.M4,
             Sample.M5, Sample.M6, Sample.M7, Sample.M8};
 
-    // A receipt can be refused without disclosing an observation from outside consent.
     enum Veto { NONE, SUPERSEDED, OPPOSED, EXPIRED }
 
     // One transition rule, two scopes. The receiver checks the publication fence once,
@@ -116,19 +114,11 @@ final class SelectorPreview {
 
     private final PaddleRun paddles = new PaddleRun();
     private long observedAt = -1;
-    private Receipt.Owner receiptOwner;
     private volatile ParkSnapshot park = new ParkSnapshot(-1, 0, Float.NaN, -1);
     private int selector = -1, target;
     private boolean detected;
-    private Receipt.Presentation presentation;
-
-    private void retirePresentation() {
-        if (presentation != null) presentation.retired = true;
-        presentation = null;
-    }
 
     private void clearRange() {
-        retirePresentation();
         paddles.clear();
         selector = -1;
         target = 0;
@@ -137,7 +127,6 @@ final class SelectorPreview {
     synchronized void stop() {
         clearRange();
         observedAt = -1;
-        receiptOwner = null;
         detected = false;
         paddles.reset();
         park = new ParkSnapshot(-1, paddles.generation(), Float.NaN, -1);
@@ -152,7 +141,6 @@ final class SelectorPreview {
     private boolean dropPaddleTarget() {
         // Keep ordinary ranges and M on their own original deadlines. A paddle needs a new receipt.
         if (selector != PADDLE_CODE || target == 0) return false;
-        retirePresentation();
         target = 0;
         return true;
     }
@@ -203,13 +191,13 @@ final class SelectorPreview {
     }
 
     boolean accept(byte[] packet, long receivedAt, ParkSnapshot parkAtReceive, long processedAt, boolean interrupted) {
-        return receive(packet, receivedAt, parkAtReceive, processedAt, interrupted, null).changed;
+        return receive(packet, receivedAt, parkAtReceive, processedAt, interrupted, false).changed;
     }
 
     synchronized Decision receive(byte[] packet, long receivedAt, ParkSnapshot parkAtReceive, long processedAt,
-                                  boolean interrupted, Receipt.Owner owner) {
-        // Only the receiver tags ordinal-admitted entries, including live-only entries.
-        Veto veto = (owner == null && receivedAt < observedAt) || receivedAt < 0 || receivedAt > processedAt
+                                  boolean interrupted, boolean ordered) {
+        // The receiver has already put its entries in order, whatever their clocks say.
+        Veto veto = (!ordered && receivedAt < observedAt) || receivedAt < 0 || receivedAt > processedAt
                 ? Veto.SUPERSEDED : paddles.check(receivedAt, parkAtReceive.generation);
         // Check publication order first. An expired winner still retires the previous
         // entry, which may have sampled its clock later. It supplies no new range or lease.
@@ -241,11 +229,6 @@ final class SelectorPreview {
         selector = next;
         target = nextTarget;
         observedAt = receivedAt;
-        receiptOwner = owner;
-        // Until detection, main can still be showing an ordinary factory range.
-        // Only a different automatic decision invalidates that presentation.
-        if (changed && detected && presentation != null
-                && presentation.reading != current(freshAt(park.observedAt, processedAt)).readout) retirePresentation();
         return new Decision(changed, veto, paddles.renewable);
     }
 
@@ -282,20 +265,6 @@ final class SelectorPreview {
             default: return false;
         }
         return legacy != matching;
-    }
-
-    synchronized Sample sample(long now, float legacy, Receipt receipt) {
-        Sample result = sample(now, legacy);
-        if (result == Sample.OFF || result == Sample.UNAVAILABLE) receipt.clear();
-        else receipt.set(result.label, observedAt, receiptOwner);
-        // OFF has no receipt time. A paired factory reading can only acquire a
-        // revocation token here; it still needs its own post-consent poll stamp.
-        Readout reading = result == Sample.OFF ? Readout.position(legacy) : result.readout;
-        if (reading != Readout.UNAVAILABLE) {
-            if (presentation == null || presentation.reading != reading) presentation = new Receipt.Presentation(reading);
-            receipt.presentation = presentation;
-        }
-        return result;
     }
 
     synchronized Sample sample(long now, float legacy) {

@@ -5,15 +5,16 @@ import re
 import subprocess
 import tempfile
 
+from app_source import APP as app
+
 root = Path(__file__).resolve().parents[1]
 java = root / 'gendash/src/main/java'
 src = java / 'one/gendash'
-app = (src / 'GenDashActivity.java').read_text(encoding='utf-8')
 panel = (src / 'AccelerationPanel.java').read_text(encoding='utf-8')
 drag = (src / 'DragDashboard.java').read_text(encoding='utf-8')
 bind, = re.findall(r'drag = new DragDashboard\(.*?accelerationPanel = drag.timer;', app, re.S)
 show, = re.findall(r'acceleration.tick\(now\);.*?accelerationPanel.present\(.*?;', app, re.S)
-actions = app[app.index('    private void chooseAcceleration('):app.index('    private void leaveTimedView(')]
+actions = app[app.index('    void chooseAcceleration('):app.index('    void leaveTimedView(')]
 
 # Keep the actual panel, listeners, Activity actions and timer. Stand-ins retain the clicked
 # object even after removal, as a queued performClick can do; they do not enforce any guards.

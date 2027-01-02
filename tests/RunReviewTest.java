@@ -31,7 +31,7 @@ final class RunReviewTest {
             ByteArrayOutputStream out = new ByteArrayOutputStream();
             SessionLog.exportCsv(trace, out);
             String[] csv = new String(out.toByteArray(), StandardCharsets.UTF_8).split("\n");
-            require(csv[0].startsWith("elapsed_ms,speed_kmh,rpm,boost_psi,") && csv[0].endsWith(",longitudinal_g,lateral_g")
+            require(csv[0].startsWith("elapsed_ms,speed_kmh,rpm,boost_psi,") && csv[0].endsWith(",longitudinal_g,lateral_g,gearbox_oil_c")
                     && !csv[0].contains("record_end"), "plain canonical CSV with one header");
             require(csv.length == trace.size() + 1 && csv[2].startsWith("63,4.0,2500.0,4.5,"), "export contains raw values in canonical units");
             require(csv[4].split(",", -1)[3].isEmpty(), "export leaves unavailable readings blank");

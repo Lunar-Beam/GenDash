@@ -4,8 +4,9 @@ import re
 import subprocess
 import tempfile
 
+from app_source import APP as app
+
 root = Path(__file__).resolve().parents[1]
-app = (root / 'gendash/src/main/java/one/gendash/GenDashActivity.java').read_text()
 click, = re.findall(r'badge\.setOnClickListener\(v -> (\w+\(\))\);', app)
 method = re.findall(r'    @Override public void finish\(\) \{.*?\n    \}', app, re.S)
 assert len(method) <= 1

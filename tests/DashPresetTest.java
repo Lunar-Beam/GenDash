@@ -487,7 +487,7 @@ public final class DashPresetTest {
         }
 
         private static String mount(Path point, int id, String flags, String filesystem) {
-            String path = point.toString().replace(" ", "\\040");
+            String path = point.toString().replace("\\", "\\134").replace(" ", "\\040");
             return id + " 5 8:1 / " + path + ' ' + flags + ",nosuid - " + filesystem + " /dev/block/vold/8:1 " + flags + '\n';
         }
     }

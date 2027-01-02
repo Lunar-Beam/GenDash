@@ -85,15 +85,6 @@ final class MyDashView extends ViewGroup {
         for (int i = 1; i < getChildCount(); i++) ((GaugeTile) getChildAt(i)).show(replaced);
     }
 
-    // These faces paint their own digits. A title alone doesn't count, but any complete copy does.
-    boolean selectorVisible() {
-        for (int i = 1; i < getChildCount(); i++) {
-            GaugeTile child = (GaugeTile) getChildAt(i);
-            if (child.tile.gauge == Gauge.DCT && SelectorReadout.fullyVisible(child, bounds)) return true;
-        }
-        return false;
-    }
-
     /** Local illustration convention: +1 positive right, -1 positive left, 0 unset. */
     void setSteeringGraphicDirection(int direction) {
         int next = SteeringVisual.directionOrUnset(direction);
@@ -802,6 +793,7 @@ final class MyDashView extends ViewGroup {
         RPM(Metric.RPM, 0, PerformanceTelemetry.RPM_SCALE, false),
         SPEED(Metric.SPEED, 0, 320, false), BOOST(Metric.BOOST, 0, PerformanceTelemetry.BOOST_SCALE, false),
         OIL(Metric.OIL_TEMP, -50, 160, false), COOLANT(Metric.COOLANT_TEMP, -50, 160, false),
+        GEARBOX(Metric.GEARBOX_TEMP, -50, 160, false),
         LONG_G(Metric.G_LONGITUDINAL, -1, 1, true), LAT_G(Metric.G_LATERAL, -1, 1, true),
         STEERING(Metric.STEERING_ANGLE, -1080, 1080, true),
         // PEDAL spans the accepted raw codes, not known pedal travel. BRAKE has no validated scale.

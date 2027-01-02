@@ -408,7 +408,7 @@ public final class MyDashLayoutTest {
     private static void configurationMatrix() {
         String[] gaugeIds = {"RPM", "SPEED", "BOOST", "OIL", "COOLANT", "LONG_G", "LAT_G", "STEERING", "PEDAL", "BRAKE",
                 "CHARGE", "POWER", "TORQUE", "DCT", "COMBINED_G", "TEMP_DELTA", "LAST_100", "BEST_100", "LAST_60", "BEST_60",
-                "LAST_60FT", "LAST_EIGHTH", "LAST_QUARTER", "BEST_QUARTER", "FINISH_QUARTER"};
+                "LAST_60FT", "LAST_EIGHTH", "LAST_QUARTER", "BEST_QUARTER", "FINISH_QUARTER", "GEARBOX"};
         String[] appended = {"AUTO", "PIT_BOARD", "PEAK_BAR", "TRACE", "BALANCE", "RACE_TACH", "REV_LAMPS", "G_TRACE"};
         for (int i = 0; i < appended.length; i++) require(Face.values()[18 + i].name().equals(appended[i]), "face order");
         for (int i = 0; i < gaugeIds.length; i++) {

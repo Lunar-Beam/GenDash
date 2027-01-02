@@ -19,7 +19,7 @@ import one.gendash.PerformanceTelemetry.Unit;
 final class SignalPanel extends LinearLayout {
     static final long POLL_AGE_MS = 1500;
     private static final Metric[] POLLED = {Metric.SPEED, Metric.RPM, Metric.GEAR_SELECTOR, Metric.PEDAL_INPUT, Metric.BRAKE_INPUT,
-            Metric.STEERING_ANGLE, Metric.BOOST, Metric.G_LONGITUDINAL, Metric.G_LATERAL, Metric.BATTERY_CHARGE};
+            Metric.STEERING_ANGLE, Metric.BOOST, Metric.G_LONGITUDINAL, Metric.G_LATERAL, Metric.GEARBOX_TEMP, Metric.BATTERY_CHARGE};
     private static final Metric[] ENGINE = {Metric.OIL_TEMP, Metric.COOLANT_TEMP};
     private final List<Reading> readings = new ArrayList<>();
     private final List<FeedRow> feedRows = new ArrayList<>();

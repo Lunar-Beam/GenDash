@@ -285,8 +285,6 @@ final class LiveDashboard extends LinearLayout {
         return panel;
     }
 
-    boolean selectorVisible() { return selector.valueVisible(); }
-
     void previewSelector(SelectorPreview.Sample preview) { selector.preview(preview); }
 
     void show(Frame frame, Timeline.Peaks peaks, TemperatureSamples temperatures, long now, ShiftPattern.Cue shift,

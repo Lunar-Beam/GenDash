@@ -1,16 +1,13 @@
 // Copyright (C) 2026 TheStarLordz (MDVibeCode7) and NDash contributors.  SPDX-License-Identifier: GPL-3.0-only
 package one.gendash;
 import android.content.Context;
-import android.graphics.Rect;
 import android.view.Gravity;
-import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /** The selector position, or a target gear when the car reports one. */
 final class SelectorReadout extends LinearLayout {
     private final TextView value, caption;
-    private final Rect clip = new Rect();
     private final String ordinaryCaption;
     private final DashboardPalette theme;
     private ConfirmedSelector.Readout shown;
@@ -34,42 +31,6 @@ final class SelectorReadout extends LinearLayout {
         if (street) caption.setGravity(Gravity.CENTER);
         style.below(this, caption, street ? 0 : 2, -2);
         show(ConfirmedSelector.Readout.UNAVAILABLE);
-    }
-
-    boolean valueVisible() { return fullyVisible(value, clip); }
-
-    // Compare extents, not origins: the centred single-line Street value scrolls internally.
-    static boolean fullyVisible(View view, Rect clip) {
-        if (!(view.isAttachedToWindow() && view.isShown() && view.getWindowVisibility() == VISIBLE
-                && view.isLaidOut() && view.getWidth() > 0 && view.getHeight() > 0
-                && view.getGlobalVisibleRect(clip) && clip.height() == view.getHeight())) return false;
-
-        // A drag or settling slide can round a whole value wider, or a clipped one to full width.
-        for (View child = view; child.getParent() instanceof View; child = (View) child.getParent()) {
-            float dx = child.getTranslationX();
-            if (dx != (int) dx) return translatedVisible(view, clip);
-        }
-        return clip.width() == view.getWidth();
-    }
-
-    private static boolean translatedVisible(View view, Rect clip) {
-        int width = view.getWidth(), height = view.getHeight();
-        double left = 0, top = 0;
-        for (View child = view; child.getParent() instanceof View; ) {
-            if (child.getScaleX() != 1 || child.getScaleY() != 1 || child.getRotation() != 0
-                    || child.getRotationX() != 0 || child.getRotationY() != 0) return false;
-            View parent = (View) child.getParent();
-            // Dashboard parents clip to padding. Promote before adding the layout offset so
-            // even the next float past a flush edge survives at wide screen coordinates.
-            left += (double) child.getTranslationX() + child.getLeft() - parent.getScrollX();
-            top += (double) child.getTranslationY() + child.getTop() - parent.getScrollY();
-            if (!(left >= parent.getPaddingLeft() && left + width <= parent.getWidth() - parent.getPaddingRight()
-                    && top >= parent.getPaddingTop() && top + height <= parent.getHeight() - parent.getPaddingBottom()))
-                return false;
-            child = parent;
-        }
-        // KitKat rounds to nearest; newer releases enclose both edges. Keep the platform veto.
-        return clip.width() == width || clip.width() == Math.ceil(left + width) - Math.floor(left);
     }
 
     void preview(SelectorPreview.Sample sample) { preview = sample; }

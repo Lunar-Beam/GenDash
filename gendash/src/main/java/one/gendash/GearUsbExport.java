@@ -8,7 +8,6 @@ import java.io.FileReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
 import java.security.DigestOutputStream;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -83,45 +82,14 @@ final class GearUsbExport {
         appUsbFolder = "Android/data/" + packageName + "/files";
     }
 
-    String saveAdvanced(String report, AppDirectories directories, SaveGuard guard) throws IOException {
-        return saveAdvanced(report, directories, guard, SupportAttachments.NONE);
-    }
-
-    String saveAdvanced(String report, AppDirectories directories, SaveGuard guard, SupportAttachments attachments) throws IOException {
-        if (!AdvancedLog.isReport(report)) throw new Unavailable("Review a completed advanced report.");
-        return saveReport(report, directories, guard, attachments);
-    }
-
-    String saveReport(String report, AppDirectories directories, SaveGuard guard) throws IOException {
-        return saveReport(report, directories, guard, SupportAttachments.NONE);
-    }
-
-    String saveReport(String report, AppDirectories directories, SaveGuard guard, SupportAttachments attachments) throws IOException {
-        if (guard == null || (!attachments.empty() && !AdvancedLog.isUnified(report))) {
-            throw new Unavailable("Review a completed report.");
-        }
-        guard.check();
-        if (!GearReportStore.complete(report)) throw new Unavailable("The report is incomplete and was not exported.");
-        byte[] bytes = report.getBytes(StandardCharsets.UTF_8);
-        String prefix = AdvancedLog.isV9(report) ? "GenDash-advanced-v9-"
-                : AdvancedLog.isV8(report) ? "GenDash-advanced-v8-"
-                : AdvancedLog.isV7(report) ? "GenDash-advanced-v7-" : AdvancedLog.isUnified(report) ? "GenDash-advanced-v6-" : AdvancedLog.isReport(report) ? "GenDash-advanced-"
-                : "GenDash-gear-feedback-";
-        return export(prefix, ".txt", out -> {
-            guard.check();
-            out.write(bytes);
-            attachments.append(out, guard);
-        }, directories, guard);
-    }
-
     String saveCsv(String filename, Timeline trace, AppDirectories appDirectories) throws IOException {
         if (!filename.matches("GenDash-(drive|run)-[0-9]{1,16}\\.csv")) throw new IOException("Invalid CSV filename");
         String prefix = filename.substring(0, filename.length() - 4) + "-";
         return export(prefix, ".csv", out -> SessionLog.exportCsv(trace, out), appDirectories);
     }
 
-    String saveSignals(File recording, AppDirectories appDirectories) throws IOException {
-        return export("GenDash-signals-", ".zip", out -> {
+    String saveAdvanced(File recording, AppDirectories appDirectories) throws IOException {
+        return export("GenDash-advanced-", ".zip", out -> {
             try (java.io.FileInputStream in = new java.io.FileInputStream(recording)) {
                 byte[] part = new byte[8192];
                 for (int n; (n = in.read(part)) > 0;) out.write(part, 0, n);

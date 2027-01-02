@@ -7,7 +7,8 @@ mkdir -p build
 out="$(mktemp -d build/receiver.XXXXXX)"
 trap 'rm -rf -- "$out"' EXIT
 src=gendash/src/main/java/one/gendash
-"$javac" -encoding UTF-8 --release 8 -d "$out" -sourcepath tests/receiver:gendash/src/main/java:gendash/src/compile-stubs/java \
+case "$(uname -s)" in MINGW*|MSYS*) s=";" ;; *) s=: ;; esac # Java separates paths with ; on Windows.
+"$javac" -encoding UTF-8 --release 8 -d "$out" -sourcepath "tests/receiver${s}gendash/src/main/java${s}gendash/src/compile-stubs/java" \
   "$src/FactoryEngineFeed.java" "$src/PerformanceTelemetry.java" tests/receiver/RecoveryTest.java \
   tests/receiver/ModeResumeTest.java tests/receiver/BatteryChargeTest.java
 "$java" -cp "$out" one.gendash.RecoveryTest

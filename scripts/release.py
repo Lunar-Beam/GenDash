@@ -20,11 +20,11 @@ pc = importlib.import_module("run-pc")
 ROOT, MAIN, SDK, need, run, java_tool = pc.ROOT, pc.MAIN, pc.SDK, pc.need, pc.run, pc.java_tool
 WORK = ROOT / "build/car"
 RELEASE = ROOT / "release"
-CONTENT = RELEASE / "package content"
+PACKAGING = ROOT / "gendash/packaging"
 KEY = Path.home() / "gendash-release.jks"
 MANIFEST = MAIN / "AndroidManifest.xml"
-VERSIONED = (MANIFEST, MAIN / "java/one/gendash/GearFeedback.java", ROOT / "gendash/packaging/NEMESIS.data",
-             CONTENT / "NEMESIS.data", ROOT / "BUILDING.md", ROOT / ".github/ISSUE_TEMPLATE/bug-report.yml")
+VERSIONED = (MANIFEST, MAIN / "java/one/gendash/GenDashActivity.java", PACKAGING / "NEMESIS.data",
+             ROOT / "BUILDING.md", ROOT / ".github/ISSUE_TEMPLATE/bug-report.yml")
 
 
 def current():
@@ -110,10 +110,9 @@ def build(tools, version, code):
     return apk
 
 
-def sign(tools, unsigned):
+def sign(tools, unsigned, version):
     signer = [java_tool("java"), "--enable-native-access=ALL-UNNAMED", "-jar", tools / "lib/apksigner.jar"]
-    apk = CONTENT / "app/GenDash.apk"
-    apk.parent.mkdir(exist_ok=True)
+    apk = ROOT / f"build/GenDash-{version}.apk"
     if not KEY.exists():
         print(f"Creating your signing key: {KEY}", flush=True)
         subprocess.run([java_tool("keytool"), "-genkeypair", "-keystore", KEY, "-alias", "gendash", "-keyalg", "RSA",
@@ -121,13 +120,16 @@ def sign(tools, unsigned):
     if subprocess.run([*signer, "sign", "--ks", KEY, "--min-sdk-version", "19", "--out", apk, unsigned]).returncode:
         sys.exit("Not signed. Run this again with the same version number.")
     run(*signer, "verify", "--min-sdk-version", "19", "--max-sdk-version", "19", apk)
+    return apk
 
 
-def package(version):
+def package(version, apk):
+    RELEASE.mkdir(exist_ok=True)
     inner = RELEASE / f"one.gendash-{version}-nemesis-package.zip"
     with zipfile.ZipFile(inner, "w", zipfile.ZIP_DEFLATED) as z:
-        for name in ("NEMESIS.data", "app/GenDash.apk", "icon.png"):
-            z.write(CONTENT / name, name)
+        z.write(PACKAGING / "NEMESIS.data", "NEMESIS.data")
+        z.write(apk, "app/GenDash.apk")
+        z.write(PACKAGING / "icon.png", "icon.png")
     usb = RELEASE / f"one.gendash-{version}-nemesis-usb.zip"
     with zipfile.ZipFile(usb, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("NEMESIS.data", f"[nemesis]\nversion=1.0\ntype=install\npath=packages/{inner.name}\n")
@@ -141,15 +143,13 @@ def main():
     new = args[0] if len(args) == 1 else ".".join(map(str, parts(old)[:-1] + [parts(old)[-1] + 1]))
     if len(args) > 1 or not re.fullmatch(r"\d+\.\d+\.\d+", new):
         sys.exit(__doc__)
-    if not CONTENT.exists():
-        shutil.copytree(ROOT / "gendash/packaging", CONTENT)
     tools = need(pc.newest((SDK / "build-tools").glob("*")), "Android Build Tools")
     version, code = set_version(new)
     print(f"Building GenDash {version}, build {code}", flush=True)
     unsigned = build(tools, version, code)
     print(f"Built {unsigned}", flush=True)
-    sign(tools, unsigned)
-    print("Done:", *package(version), sep="\n  ")
+    apk = sign(tools, unsigned, version)
+    print("Done:", *package(version, apk), sep="\n  ")
 
 
 if __name__ == "__main__":

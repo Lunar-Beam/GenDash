@@ -42,8 +42,6 @@ final class ConfirmedSelector {
 
     private final boolean matched;
     private long observedAt = -1;
-    private Receipt.Owner receiptOwner;
-    private Receipt.Presentation presentation;
     private ProfileEvent profile;
     private int primary = -1;
     private int manualTarget;
@@ -60,16 +58,11 @@ final class ConfirmedSelector {
         return "wp_daudioplus_cn7npe_ca".equals(product) && "eng.vmadmin.20260507.105519".equals(incremental);
     }
 
-    boolean accept(byte[] packet, long now) { return accept(packet, now, null); }
-
-    synchronized boolean accept(byte[] packet, long now, Receipt.Owner owner) {
-        return now >= observedAt && receive(packet, now, owner, null);
-    }
+    synchronized boolean accept(byte[] packet, long now) { return now >= observedAt && receive(packet, now, null); }
 
     // The receiver already admitted this entry in listener order; the clock is its lease.
-    synchronized boolean receive(byte[] packet, long now, Receipt.Owner owner, SelectorPreview.ParkSnapshot poll) {
+    synchronized boolean receive(byte[] packet, long now, SelectorPreview.ParkSnapshot poll) {
         if (now < 0) return false;
-        receiptOwner = owner;
         if (!matched) {
             // Never decode contents or qualify a gearbox on packet length.
             observedAt = now;
@@ -79,7 +72,6 @@ final class ConfirmedSelector {
         int target = next == M_MODE_CANDIDATE ? agreedTarget(packet) : 0;
         boolean refused = poll != null && poll.opposes(next, now);
         boolean changed = next != primary || target != manualTarget || refused != contradicted || now - observedAt >= DISPLAY_AGE_MS;
-        if (changed) retirePresentation();
         contradicted = refused;
         observedAt = now;
         primary = next;
@@ -90,16 +82,7 @@ final class ConfirmedSelector {
     // A later missing round cannot uncover an opposed main-only range. Keep the
     // code as negative evidence against Park until its original deadline.
     synchronized void delivered(SelectorPreview.ParkSnapshot poll, long now) {
-        if (poll.opposes(primary, now)) {
-            contradicted = true;
-            retirePresentation();
-        }
-        if (primary == 0 && poll.observedAt < 0) retirePresentation();
-    }
-
-    private void retirePresentation() {
-        if (presentation != null) presentation.retired = true;
-        presentation = null;
+        if (poll.opposes(primary, now)) contradicted = true;
     }
 
     static int primaryCode(byte[] packet) { return packet != null && packet.length == 41 ? packet[19] & 255 : -1; }
@@ -185,56 +168,6 @@ final class ConfirmedSelector {
 
     private boolean hasManualTarget(int code) { return code == M_MODE_CANDIDATE && manualTarget > 0; }
 
-    /** UI-owned scratch for one frame. A callback can change the selector as soon as sampling returns. */
-    static final class Receipt {
-        // An opaque tag, never a reference back to the capture. Only the recorder
-        // compares it; arming or stopping cannot change a live label or its lease.
-        static final class Owner {}
-        static final Owner LIVE_ONLY = new Owner();
-        private Owner owner;
-        // A conflict can revoke a presentation even in the same millisecond. The
-        // sampled label and timestamp remain a snapshot, never renewed by a later callback.
-        static final class Presentation {
-            final Readout reading;
-            volatile boolean retired;
-            Presentation(Readout reading) { this.reading = reading; }
-        }
-        Presentation presentation;
-        private String label;
-        private long at = -1;
-
-        void clear() { set(null, -1, null); }
-        void set(String label, long at, Owner owner) {
-            this.label = label; this.at = at; this.owner = owner; presentation = null;
-        }
-        Presentation forDisplay(Readout shown) {
-            return presentation != null && presentation.reading == shown ? presentation : null;
-        }
-        long forCapture(String shown, Owner capture) {
-            // Standalone, timestamped inputs have no receiver. Every listener
-            // receipt is tagged, including those with no capture at entry.
-            if (presentation != null && presentation.retired) return -1;
-            return owner == null || owner == capture ? forLabel(shown) : -1;
-        }
-        long forLabel(String shown) {
-            if (label == null || !label.equals(shown)) return -1;
-            // A numbered Drive cannot survive a listener handoff even as a UI receipt.
-            return presentation != null && presentation.retired && presentation.reading.targetGear
-                    && label.charAt(0) == 'D' ? -1 : at;
-        }
-    }
-
-    synchronized Readout dashboardReadout(long now, float legacy, boolean fresh, boolean parkConfirmed, Receipt receipt) {
-        Readout result = dashboardReadout(now, legacy, fresh, parkConfirmed);
-        // An unqualified legacy fallback or independent Park without a fresh zero isn't a gear receipt.
-        if (qualified() && result != Readout.UNAVAILABLE && (result != Readout.PARK || primaryAt(now) == 0)) {
-            receipt.set(result.label, observedAt, receiptOwner);
-            if (presentation == null) presentation = new Receipt.Presentation(result);
-            receipt.presentation = presentation;
-        } else receipt.clear();
-        return result;
-    }
-
     synchronized Readout dashboardReadout(long now, float legacy, boolean fresh, boolean parkConfirmed) {
         // Legacy zero isn't a Park observation; use the independent Park gate instead.
         if (qualified() && !contradicted && hasManualTarget(primaryAt(now))
@@ -242,31 +175,6 @@ final class ConfirmedSelector {
             return TARGETS[manualTarget - 1];
         }
         return Readout.position(dashboardSelector(now, legacy, fresh, parkConfirmed));
-    }
-
-    /** Latest receive observations for an opt-in expanded report, never a source for telemetry. */
-    static final class Diagnostic {
-        final ProfileEvent profile;
-        final long profileAgeMs, callbackAgeMs;
-        final long callbackAt;
-        final Receipt.Owner receiptOwner;
-        final Detection qualification;
-        final Readout readout;
-
-        Diagnostic(ProfileEvent profile, long profileAgeMs, long callbackAgeMs, Detection qualification, Readout readout,
-                   long callbackAt, Receipt.Owner receiptOwner) {
-            this.profile = profile; this.profileAgeMs = profileAgeMs;
-            this.callbackAgeMs = callbackAgeMs; this.qualification = qualification; this.readout = readout;
-            this.callbackAt = callbackAt; this.receiptOwner = receiptOwner;
-        }
-    }
-
-    synchronized Diagnostic diagnostic(long now, float legacy, boolean fresh, boolean parkConfirmed) {
-        if (!matched) return null;
-        long profileAge = profile != null && now >= profile.observedAt ? now - profile.observedAt : -1;
-        long callbackAge = observedAt >= 0 && now >= observedAt ? now - observedAt : -1;
-        return new Diagnostic(profileAge < 0 ? null : profile,
-                profileAge, callbackAge, detection, dashboardReadout(now, legacy, fresh, parkConfirmed), observedAt, receiptOwner);
     }
 
     synchronized float dashboardSelector(long now, float legacy, boolean fresh, boolean parkConfirmed) {

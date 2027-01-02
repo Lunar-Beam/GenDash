@@ -13,7 +13,7 @@ final class DashboardLayout {
         POWER(Metric.POWER, "Power est."), TORQUE(Metric.TORQUE, "Torque est."),
         BOOST(Metric.BOOST, "Turbo boost"), LONG_G(Metric.G_LONGITUDINAL, "Long. G"),
         LAT_G(Metric.G_LATERAL, "Lateral G"), PEAK_RPM(Metric.RPM, "Peak RPM"),
-        EMPTY(null, "Empty");
+        GEARBOX(Metric.GEARBOX_TEMP, "Gearbox oil"), EMPTY(null, "Empty");
 
         final Metric metric;
         final String label;

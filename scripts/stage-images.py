@@ -25,7 +25,7 @@ def wanted():
     names = set()
     for file, pattern in (("DashStyle.java", r'factoryArt\(\w+ \? "(\w+)" : "(\w+)"\)'),
                           ("SettingsTiles.java", r'\b[A-Z]+\("(\w+)"\)'),
-                          ("GenDashActivity.java", r'(?m)^        [A-Z_]+\("[^"]+", \w+, "[^"]+", "(\w+)"\)[,;]')):
+                          ("SettingsPages.java", r'(?m)^        [A-Z_]+\("[^"]+", \w+, "[^"]+", "(\w+)"\)[,;]')):
         found = re.findall(pattern, (JAVA / file).read_text(encoding="utf-8"))
         if not found:
             sys.exit(f"stage-images.py no longer recognizes the picture names in {file}.")

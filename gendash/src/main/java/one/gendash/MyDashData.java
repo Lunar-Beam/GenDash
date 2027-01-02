@@ -82,6 +82,7 @@ final class MyDashData {
             case BOOST: return Metric.BOOST;
             case OIL: case TEMP_DELTA: return Metric.OIL_TEMP;
             case COOLANT: return Metric.COOLANT_TEMP;
+            case GEARBOX: return Metric.GEARBOX_TEMP;
             case LAT_G: case COMBINED_G: return Metric.G_LATERAL;
             case LONG_G: return Metric.G_LONGITUDINAL;
             case PEDAL: return Metric.PEDAL_INPUT;

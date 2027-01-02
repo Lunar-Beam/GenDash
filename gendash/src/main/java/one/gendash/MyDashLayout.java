@@ -24,7 +24,8 @@ final class MyDashLayout {
         COMBINED_G("Combined G"), TEMP_DELTA("Oil − coolant"),
         LAST_100("Last 0–100 km/h"), BEST_100("Best 0–100 km/h"), LAST_60("Last 0–60 mph"), BEST_60("Best 0–60 mph"),
         LAST_60FT("Last 60 ft split"), LAST_EIGHTH("Last ⅛ mile"), LAST_QUARTER("Last ¼ mile"),
-        BEST_QUARTER("Best ¼ mile"), FINISH_QUARTER("Last ¼ mile finish speed");
+        BEST_QUARTER("Best ¼ mile"), FINISH_QUARTER("Last ¼ mile finish speed"),
+        GEARBOX("Gearbox oil temperature"); // New gauges go last. Saved layouts depend on the order.
 
         final String label;
         Gauge(String label) { this.label = label; }

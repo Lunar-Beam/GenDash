@@ -97,8 +97,6 @@ final class TrackDashboard extends LinearLayout {
         if (size.height != height) { size.height = height; upper.setLayoutParams(size); }
     }
 
-    boolean selectorVisible() { return selector.valueVisible(); }
-
     void previewSelector(SelectorPreview.Sample preview) { selector.preview(preview); }
 
     void show(Frame frame, float peakSpeed, TemperatureSamples temperatures, long now, ShiftPattern.Cue shift,

@@ -19,7 +19,7 @@ final class GenDashLogTest {
             Frame first = Frame.fromValues(new Metric[]{Metric.SPEED, Metric.BOOST, Metric.GEAR_SELECTOR},
                     new float[]{0, 1.5f, 3});
             Frame later = Frame.fromValues(new Metric[]{Metric.SPEED, Metric.BOOST, Metric.STEERING_ANGLE,
-                    Metric.G_LONGITUDINAL, Metric.G_LATERAL}, new float[]{92, 17.2f, -4.2f, 0.24f, 0.15f});
+                    Metric.G_LONGITUDINAL, Metric.G_LATERAL, Metric.GEARBOX_TEMP}, new float[]{92, 17.2f, -4.2f, 0.24f, 0.15f, 58});
             Frame last = Frame.fromValues(new Metric[]{Metric.SPEED, Metric.STEERING_ANGLE,
                     Metric.G_LONGITUDINAL, Metric.G_LATERAL}, new float[]{64, -18.7f, -0.52f, -0.38f});
             long start = 1796000000000L;
@@ -57,6 +57,7 @@ final class GenDashLogTest {
             require(log.peaks.high(Metric.G_LATERAL) == .15f && log.valueAt(3, Metric.G_LATERAL) == -.38f,
                     "lateral is a separate, signed log channel");
             require(Float.isNaN(log.valueAt(1, Metric.G_LONGITUDINAL)), "a log never fills missing G-force with zero");
+            require(log.valueAt(2, Metric.GEARBOX_TEMP) == 58 && Float.isNaN(log.valueAt(3, Metric.GEARBOX_TEMP)), "gearbox oil is saved, gaps stay blank");
             require(SessionLog.delete(dir, entry) && SessionLog.list(dir).isEmpty(), "delete removes only that session");
 
             File legacyFile = new File(dir, "GenDash-1796000000001-00000000000000000000000000000000.csv");
@@ -69,6 +70,12 @@ final class GenDashLogTest {
             require(Float.isNaN(old.valueAt(0, Metric.G_LONGITUDINAL)) && Float.isNaN(old.valueAt(0, Metric.G_LATERAL)),
                     "0.1.0 logs do not gain invented G-force data");
             require(SessionLog.delete(dir, previousRelease), "legacy log still deletable");
+            String second = legacy.replace("GENDASH 1", "GENDASH 2").replace("selector_code,", "selector_code,longitudinal_g,lateral_g,").replace(",3,.", ",3,0.1,0.2,.");
+            Files.write(legacyFile.toPath(), second.getBytes(StandardCharsets.UTF_8));
+            SessionLog.Data before = SessionLog.read(legacyFile);
+            require(before.size() == 1 && before.valueAt(0, Metric.G_LATERAL) == .2f && Float.isNaN(before.valueAt(0, Metric.GEARBOX_TEMP)),
+                    "logs from before the gearbox reading still open");
+            require(legacyFile.delete(), "remove the older log");
 
             CountDownLatch discarded = new CountDownLatch(1);
             Recording noFeed = new Recording(dir, start + 5000, saved -> {

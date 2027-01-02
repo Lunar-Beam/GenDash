@@ -27,17 +27,15 @@ public final class SelectorPreviewTest {
 
     private static void drivePaddleRun() {
         SelectorPreview preview = new SelectorPreview();
-        ConfirmedSelector.Receipt receipt = new ConfirmedSelector.Receipt();
         receive(preview, packet(5, 1, 1), 100);
         expect(Sample.DRIVE, preview, 100, 3);
         long at = 100;
         for (int gear = 1; gear <= 8; gear++) {
             at += 499;
             require(preview.accept(packet(12, gear, gear), at, preview.parkSnapshot(), at), "refresh target " + gear);
-            Sample shown = preview.sample(at, 3, receipt);
+            Sample shown = preview.sample(at, 3);
             String expected = "D" + gear;
             require(expected.equals(shown.label), "expected " + expected + " after Drive but saw " + shown);
-            require(receipt.forLabel(expected) == at, "target and receipt must be paired");
             expect(shown, preview, at + 498, Float.NaN);
         }
         expect(Sample.UNAVAILABLE, preview, at + 500, 3);
@@ -131,17 +129,15 @@ public final class SelectorPreviewTest {
         SelectorPreview p = new SelectorPreview();
         byte[] drive = packet(5, 2, 2), paddle = packet(12, 3, 3);
         receive(p, drive, 100);
-        p.receive(packet(6, 0, 0), 99, p.parkSnapshot(), 101, false, null);
+        p.receive(packet(6, 0, 0), 99, p.parkSnapshot(), 101, false, false);
         expect(Sample.DRIVE, p, 101, 3);
         p.renew(200, true);
         expect(Sample.DRIVE, p, 599, 3);
         receive(p, paddle, 599);
         expect(Sample.D3, p, 599, 3);
-        ConfirmedSelector.Receipt before = new ConfirmedSelector.Receipt();
-        p.sample(599, 3, before);
         ParkSnapshot old = p.parkSnapshot();
         p.renew(600, true);
-        require(before.forLabel("D3") < 0, "a retired digit must not qualify even before resampling");
+        expect(Sample.UNAVAILABLE, p, 600, 3);
         require(!p.accept(paddle, 600, old, 600), "same-tick queued receipt across renewal");
         p.renew(610, true);
         receive(p, paddle, 620);

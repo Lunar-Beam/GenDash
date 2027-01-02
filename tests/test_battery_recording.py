@@ -5,16 +5,17 @@ import re
 import subprocess
 import tempfile
 
+from app_source import APP as app
+
 root = Path(__file__).resolve().parents[1]
 java = root / 'gendash/src/main/java'
 fixtures = root / 'tests/receiver'
-app = (java / 'one/gendash/GenDashActivity.java').read_text(encoding='utf-8')
 feed = (java / 'one/gendash/FactoryTelemetryFeed.java').read_text(encoding='utf-8')
 status, = re.findall(r'    enum Status \{.*?\n    \}', feed, re.S)
 timeout, = re.findall(r'    private static final long TIMEOUT_MS = \d+;', feed)
 lease, = re.findall(r'    SelectorBatteryDetails selectorBatteryDetails\(long now\) \{.*?\n    \}', feed, re.S)
 observe, = re.findall(r'        if \(status != FactoryTelemetryFeed\.Status\.CHECKING\) \{.*?\n        \}', app, re.S)
-frame, = re.findall(r'    private Frame readFrame\(long now\) \{.*?\}', app, re.S)
+frame, = re.findall(r'    Frame readFrame\(long now\) \{.*?\}', app, re.S)
 first, = re.findall(r'^\s*(recorder\.offer\(0, [^;]+;)', app, re.M)
 
 harness = '''package one.gendash;

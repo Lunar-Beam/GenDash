@@ -67,8 +67,6 @@ final class FeedRecovery {
         return true;
     }
 
-    int attemptsUsed() { return attempts; }
-
     String caption() {
         if (state == State.REFRESHING) return "Refreshing listener";
         if (state == State.RETRYABLE) return "Connection failed";

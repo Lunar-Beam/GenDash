@@ -13,9 +13,22 @@ GenDash shows live gauges on the factory head unit. It only reads from the car a
 
 **Early work.** Get it from the [releases page](https://github.com/Lunar-Beam/GenDash/releases).
 
-GenDash runs on a 2022+ G70. Speed, RPM, steering, accelerator, brake and oil and coolant temperature have been read with the engine running. Turbo boost, G-force and the engaged gear come from the [car's own messages](docs/car-messages.md). These have been checked on a drive, in gears 1 to 6. The drive mode appears after its first change. Power and torque are hidden until their real values are found.
+GenDash runs on a 2022+ G70. Speed, RPM, steering, accelerator, brake and oil and coolant temperature have been read with the engine running. Turbo boost, G-force, the engaged gear and gearbox oil temperature come from the [car's own messages](docs/car-messages.md). Boost, G-force and the gear have been checked on a drive, in gears 1 to 6. Gearbox oil has only been checked against a recording. The drive mode appears after its first change. Power and torque are hidden until their real values are found.
 
 GenDash needs a Standard Gen5W head unit that already runs NEMESIS 1.17 or newer.
+
+## Install
+
+Do this while parked. Your head unit must already have NEMESIS.
+
+1. Download `one.gendash-<version>-nemesis-usb.zip` from the [latest release](https://github.com/Lunar-Beam/GenDash/releases/latest).
+2. Extract it to the top folder of a USB drive. You should see `NEMESIS.data` and a `packages` folder. Leave the ZIP inside `packages` as it is.
+3. Plug the drive into the car and confirm GenDash in NEMESIS Manager.
+4. Open **GenDash** from Android Apps.
+
+To update, save any logs you want to keep to USB, then do the same with the newer version. To remove GenDash, use My Packages in NEMESIS Manager.
+
+**Use at your own risk.** Keep your eyes on the road and let a passenger change settings.
 
 ## Screenshots
 
@@ -36,7 +49,7 @@ See [BUILDING.md](BUILDING.md). You can also run GenDash on a PC with a simulate
 
 ## Changes from NDash
 
-GenDash was changed from NDash 0.4.12 starting on 2026-12-29. The first change is the new name and app ID, `one.gendash`. The rest are in the [changelog](CHANGELOG.md).
+GenDash was changed from NDash 0.4.12 starting on 2026-12-29. The [changelog](CHANGELOG.md) lists them from the first change, the new name and app ID `one.gendash`. For the history before that, see [NDash](https://github.com/MDVibeCode7/NDash).
 
 ## Copyright and forks
 

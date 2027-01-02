@@ -15,7 +15,7 @@ public final class SimCar {
     private static final double[][] ROUTE = {{0, 0}, {4, 0}, {14, 50}, {24, 50}, {30, 80}, {40, 80}, {48, 30}, {54, 30}, {60, 0}, {64, 0}};
 
     // Units match what the app shows: km/h, rpm, psi, °C, degrees, g. Load is 0 to 1.
-    public final double speed, rpm, boost, load, oil, coolant, steering, lateral, longitudinal;
+    public final double speed, rpm, boost, load, oil, coolant, gearbox, steering, lateral, longitudinal;
     public final boolean park, handbrake, signal, performance, manual;
     public final int mode, gear; // The engaged forward gear, from 1.
 
@@ -39,6 +39,7 @@ public final class SimCar {
         double warm = 1 - Math.exp(-t / 60);
         oil = 35 + 60 * warm;
         coolant = 45 + 45 * warm;
+        gearbox = 30 + 55 * warm;
         lateral = scene == Scene.PARKED || scene == Scene.PULL ? 0 : 0.35 * Math.sin(t / 3) * clamp((speed - 15) / 25, 0, 1);
         double metresPerSecond = speed / 3.6;
         steering = lateral == 0 ? 0
@@ -93,7 +94,7 @@ public final class SimCar {
         long[][] messages = {
                 {0x20, Math.round(rpm * 4) << 16}, {0x22, 28 << 3}, {0x26, (long) pressure << 20},
                 {0x30, Math.round((lateral * 9.80665 + 10.23) * 100) | Math.round((longitudinal * 9.80665 + 10.23) * 100) << 13},
-                {0x5e, (long) lever() << 8}, {0x5f, (park ? 0L : gear) << 8}};
+                {0x5e, (long) lever() << 8 | Math.round(gearbox + 40) << 32}, {0x5f, (park ? 0L : gear) << 8}};
         int at = header.length;
         for (long[] message : messages) {
             bundle[at++] = (byte) message[0];

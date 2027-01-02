@@ -20,6 +20,7 @@ final class CarValuesTest {
         require(idle.get(Metric.BOOST) == 0, "outside air pressure is no boost");
         near(idle.get(Metric.G_LATERAL), -.014, .001, "lateral at rest");
         near(idle.get(Metric.G_LONGITUDINAL), -.008, .001, "longitudinal at rest");
+        require(idle.get(Metric.GEARBOX_TEMP) == 58, "gearbox oil in °C");
         require(car.lever(100) == 0 && car.gear(100) == 0, "Park");
         require(!car.readings(1100).hasReadings() && car.lever(1100) == -1, "old messages must not stay on the gauges");
 
@@ -66,6 +67,10 @@ final class CarValuesTest {
         car.accept(faulty, faulty.length, 2004);
         Frame blank = car.readings(2004);
         require(Float.isNaN(blank.get(Metric.G_LATERAL)) && Float.isNaN(blank.get(Metric.G_LONGITUDINAL)), "a sensor fault stays blank");
+
+        byte[] unknown = bundle("5e08004080ffff98098c");
+        car.accept(unknown, unknown.length, 2005);
+        require(Float.isNaN(car.readings(2005).get(Metric.GEARBOX_TEMP)) && car.lever(2005) == 0, "an unknown gearbox temperature stays blank");
 
         require(PerformanceTelemetry.selectorCode(0, 0, 5) == 5, "a gas G70 getter is always zero, use the announcement");
         require(PerformanceTelemetry.selectorCode(0, 1, 5) == 0, "a confirmed Park wins over an old announcement");

@@ -5,11 +5,11 @@ import one.gendash.PerformanceTelemetry.Frame;
 import one.gendash.PerformanceTelemetry.Metric;
 
 /**
- * Boost, G-force and gear from the car's own messages, checked against a recording from a 2022+ G70.
+ * Boost, G-force, gear and gearbox oil temperature from the car's own messages, checked against a recording from a 2022+ G70.
  * Other cars number their messages differently. See docs/car-messages.md.
  */
 final class CarValues {
-    private static final Metric[] METRICS = {Metric.BOOST, Metric.G_LATERAL, Metric.G_LONGITUDINAL};
+    private static final Metric[] METRICS = {Metric.BOOST, Metric.G_LATERAL, Metric.G_LONGITUDINAL, Metric.GEARBOX_TEMP};
     private static final int ENGINE = 0x20, AIR = 0x22, TURBO = 0x26, STABILITY = 0x30, LEVER = 0x5e, GEARBOX = 0x5f;
     private static final int BUNDLE = 264, HEADER = 11, MESSAGE = 8;
     private static final int DRIVE = 5, MANUAL = 12;
@@ -61,7 +61,7 @@ final class CarValues {
     }
 
     synchronized Frame readings(long now) {
-        float boost = Float.NaN, lateral = Float.NaN, longitudinal = Float.NaN;
+        float boost = Float.NaN, lateral = Float.NaN, longitudinal = Float.NaN, gearbox = Float.NaN;
         if (fresh(TURBO, now) && fresh(AIR, now) && fresh(ENGINE, now)) {
             boost = PerformanceTelemetry.boostPsi(bits(TURBO, 20, 12), bits(AIR, 3, 5), bits(ENGINE, 16, 16) * 0.25f);
         }
@@ -69,7 +69,11 @@ final class CarValues {
             if (bits(STABILITY, 11, 2) == 0) lateral = force(bits(STABILITY, 0, 11));
             if (bits(STABILITY, 24, 2) == 0) longitudinal = force(bits(STABILITY, 13, 11));
         }
-        return Frame.fromValues(METRICS, new float[] {boost, lateral, longitudinal});
+        if (fresh(LEVER, now)) {
+            int code = bits(LEVER, 32, 8);
+            if (code != 0xff) gearbox = code - 40;
+        }
+        return Frame.fromValues(METRICS, new float[] {boost, lateral, longitudinal, gearbox});
     }
 
     /** The lever as the gearbox sees it: 0 P, 5 D, 6 N, 7 R. -1 without a current reading. */

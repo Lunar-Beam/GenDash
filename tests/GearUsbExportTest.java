@@ -16,14 +16,14 @@ import java.util.Comparator;
 import java.util.stream.Stream;
 
 final class GearUsbExportTest {
-    private static final String REPORT = "GenDash gear feedback v1\nrows=1\n"
-            + "# poll,elapsed_ms,hscan_selector_raw,park_raw,speed_kmh_x10,rpm,rpm_age_ms\npoll,200,0,0,480,2400,5\n";
-    private static final GearUsbExport.SaveGuard PARKED = () -> {};
+    private static final byte[] RECORDING = "any recording".getBytes(StandardCharsets.UTF_8);
+    private static File recording;
     private static final String STANDARD = "one.gendash", PREVIEW = "one.gendash.octanepreview";
 
     public static void main(String[] args) throws Exception {
         Path scratch = Files.createTempDirectory(Paths.get("build").toRealPath(), "usb-fixture-");
         try {
+            recording = Files.write(scratch.resolve("recording"), RECORDING).toFile();
             Path port0 = Files.createDirectory(scratch.resolve("usb0"));
             Path port1 = Files.createDirectory(scratch.resolve("usb1"));
             Path table = scratch.resolve("mountinfo");
@@ -37,13 +37,9 @@ final class GearUsbExportTest {
                 }
             }
             write(table, mount(port0, 90, "rw", "vfat"));
-            try { usb.saveReport(REPORT, () -> null, null); throw new AssertionError("legacy report must require a lease"); }
-            catch (GearUsbExport.Unavailable expected) { require(port0.toFile().list().length == 0, "no unguarded legacy file"); }
-            String first = usb.saveReport(REPORT, () -> null, PARKED);
-            String second = usb.saveReport(REPORT + "# second\n", () -> null, PARKED);
-            require(first.matches("GenDash-gear-feedback-[^/]+\\.txt") && !first.equals(second), "save new USB names, never overwrite");
-            require(Arrays.equals(Files.readAllBytes(port0.resolve(first)), REPORT.getBytes(StandardCharsets.UTF_8)), "read back exact report bytes");
-            require(new String(Files.readAllBytes(port0.resolve(second)), StandardCharsets.UTF_8).equals(REPORT + "# second\n"), "full second report");
+            String first = usb.saveAdvanced(recording, () -> null), second = usb.saveAdvanced(recording, () -> null);
+            require(first.matches("GenDash-advanced-[^/]+\\.zip") && !first.equals(second), "save new USB names, never overwrite");
+            require(Arrays.equals(Files.readAllBytes(port0.resolve(first)), RECORDING), "read back exact recording bytes");
             require(port0.toFile().list().length == 2 && port1.toFile().list().length == 0, "only the two selected outputs exist");
 
             SessionLog.Data drive = new SessionLog.Data();
@@ -87,8 +83,8 @@ final class GearUsbExportTest {
             Path spaced = Files.createDirectory(scratch.resolve("Mount Fixture"));
             Path spacedPort = Files.createDirectory(spaced.resolve("usb0"));
             write(table, mount(spacedPort, 97, "rw", "vfat"));
-            String onEscapedPath = new GearUsbExport(spaced.toFile(), table.toFile(), STANDARD).saveReport(REPORT, () -> null, PARKED);
-            require(Arrays.equals(Files.readAllBytes(spacedPort.resolve(onEscapedPath)), REPORT.getBytes(StandardCharsets.UTF_8)),
+            String onEscapedPath = new GearUsbExport(spaced.toFile(), table.toFile(), STANDARD).saveAdvanced(recording, () -> null);
+            require(Arrays.equals(Files.readAllBytes(spacedPort.resolve(onEscapedPath)), RECORDING),
                     "match kernel-escaped mount paths; tests also run from a source folder with spaces");
 
             write(table, mount(port1, 91, "rw", "vfat"));
@@ -99,27 +95,27 @@ final class GearUsbExportTest {
             try {
                 if (!Files.isWritable(port1)) {
                     try {
-                        usb.saveReport(REPORT, () -> null, PARKED);
+                        usb.saveAdvanced(recording, () -> null);
                         throw new AssertionError("app must not write to a protected USB root");
                     } catch (IOException expected) {
                         require(expected.getMessage().contains("USB file creation failed (permission denied)"),
                                 "distinguish USB create permission failure from readback failure");
                     }
                     try {
-                        usb.saveReport(REPORT, () -> new File[]{internal.toFile()}, PARKED);
+                        usb.saveAdvanced(recording, () -> new File[]{internal.toFile()});
                         throw new AssertionError("an internal app-specific path is not USB");
                     } catch (GearUsbExport.Failure expected) {
                         require(expected.getMessage().contains("permission denied"), "USB permission refusal");
                     }
-                    String name = usb.saveReport(REPORT, () -> new File[]{null, internal.toFile(), scoped.toFile()}, PARKED);
-                    require(name.startsWith("Android/data/one.gendash/files/GenDash-gear-feedback-"), "tell owner where USB file really is");
-                    require(Arrays.equals(Files.readAllBytes(port1.resolve(name)), REPORT.getBytes(StandardCharsets.UTF_8)),
+                    String name = usb.saveAdvanced(recording, () -> new File[]{null, internal.toFile(), scoped.toFile()});
+                    require(name.startsWith("Android/data/one.gendash/files/GenDash-advanced-"), "tell owner where USB file really is");
+                    require(Arrays.equals(Files.readAllBytes(port1.resolve(name)), RECORDING),
                             "a mounted USB with a protected root supports an app-assigned folder and exact readback");
                     require(internal.toFile().list().length == 0 && port1.toFile().list().length == 1,
                             "no silent internal destination or partial file at the USB root");
                     write(table, mount(port1, 91, "rw", "vfat") + mount(scoped.getParent(), 96, "rw", "ext4"));
                     try {
-                        usb.saveReport(REPORT, () -> new File[]{scoped.toFile()}, PARKED);
+                        usb.saveAdvanced(recording, () -> new File[]{scoped.toFile()});
                         throw new AssertionError("reject nested mount even with a canonical app-directory path");
                     } catch (GearUsbExport.Unavailable nested) {
                         require(nested.getMessage().contains("separate mount"), "explain nested-mount refusal");
@@ -129,7 +125,7 @@ final class GearUsbExportTest {
                     write(table, mount(port1, 91, "rw", "vfat"));
                     verifyPreviewFallback(scratch, table, port1, scoped, name, drive, csv.toByteArray());
                     try {
-                        usb.saveReport(REPORT, () -> new File[]{port1.resolve("Android/data/" + PREVIEW + "/files").toFile()}, PARKED);
+                        usb.saveAdvanced(recording, () -> new File[]{port1.resolve("Android/data/" + PREVIEW + "/files").toFile()});
                         throw new AssertionError("regular app must not export to the preview directory");
                     } catch (GearUsbExport.Failure expected) {
                         require(expected.getMessage().contains("permission denied"), "regular app rejects sibling folder");
@@ -154,12 +150,12 @@ final class GearUsbExportTest {
         GearUsbExport exporter = new GearUsbExport(storage.toFile(), table.toFile(), PREVIEW);
         String report;
         try {
-            report = exporter.saveReport(REPORT, () -> new File[]{preview.toFile()}, PARKED);
+            report = exporter.saveAdvanced(recording, () -> new File[]{preview.toFile()});
         } catch (IOException rejected) {
             throw new AssertionError("Preview must export to its own framework-provided folder when the USB root is protected", rejected);
         }
-        require(report.startsWith(folder + "GenDash-gear-feedback-")
-                        && Arrays.equals(Files.readAllBytes(port.resolve(report)), REPORT.getBytes(StandardCharsets.UTF_8)),
+        require(report.startsWith(folder + "GenDash-advanced-")
+                        && Arrays.equals(Files.readAllBytes(port.resolve(report)), RECORDING),
                 "report saved under the preview ID with its exact bytes");
         GearUsbExport.AppDirectories candidates = () -> new File[]{stable.toFile(), preview.toFile()};
         for (String kind : new String[]{"drive", "run"}) {
@@ -169,19 +165,19 @@ final class GearUsbExportTest {
                     "the shared " + kind + " writer uses the exact preview destination and CSV bytes");
         }
         try {
-            exporter.saveReport(REPORT, () -> new File[]{stable.toFile()}, PARKED);
+            exporter.saveAdvanced(recording, () -> new File[]{stable.toFile()});
             throw new AssertionError("preview must not export to the regular app's directory");
         } catch (GearUsbExport.Failure expected) {
             require(expected.getMessage().contains("permission denied"), "wrong app folder still fails closed");
         }
         require(stable.toFile().list().length == 1 && preview.toFile().list().length == 3
-                        && Arrays.equals(Files.readAllBytes(port.resolve(stableFile)), REPORT.getBytes(StandardCharsets.UTF_8)),
+                        && Arrays.equals(Files.readAllBytes(port.resolve(stableFile)), RECORDING),
                 "the preview does not change the regular app's USB directory");
         System.out.println("PASS: protected-root preview report, drive and run exports use only the preview package directory.");
     }
 
     private static void refuses(GearUsbExport usb, String label) throws Exception {
-        try { usb.saveReport(REPORT, () -> null, PARKED); throw new AssertionError(label); }
+        try { usb.saveAdvanced(recording, () -> null); throw new AssertionError(label); }
         catch (IOException expected) { require(!expected.getMessage().isEmpty(), "actionable USB failure"); }
     }
 
@@ -190,7 +186,7 @@ final class GearUsbExportTest {
     }
 
     private static String mount(Path port, int id, String flags, String type) {
-        String path = port.toString().replace(" ", "\\040"); // Linux mountinfo escapes spaces in a path.
+        String path = port.toString().replace("\\", "\\134").replace(" ", "\\040"); // Linux mountinfo escapes these in a path.
         return id + " 5 8:1 / " + path + " " + flags + ",nosuid - " + type + " /dev/block/vold/8:1 rw\n";
     }
 }
